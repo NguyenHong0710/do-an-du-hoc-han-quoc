@@ -1,0 +1,58 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class GiayToHoSo extends Model
+{
+    use HasFactory;
+
+    protected $table = 'giay_to_ho_so';
+
+    /** @var list<string> */
+    protected $fillable = [
+        'ho_so_du_hoc_id',
+        'loai_giay_to_id',
+        'trang_thai',
+        'ghi_chu',
+        'ngay_nop',
+        'noi_dung_yeu_cau_bo_sung',
+        'ly_do_khong_yeu_cau',
+        'nguoi_cap_nhat_id',
+        'duong_dan_file',
+    ];
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return [
+            'ho_so_du_hoc_id' => 'integer',
+            'loai_giay_to_id' => 'integer',
+            'ngay_nop' => 'datetime',
+            'nguoi_cap_nhat_id' => 'integer',
+            'created_at' => 'datetime',
+            'updated_at' => 'datetime',
+        ];
+    }
+
+    /** @return BelongsTo<HoSoDuHoc, $this> */
+    public function hoSoDuHoc(): BelongsTo
+    {
+        return $this->belongsTo(HoSoDuHoc::class, 'ho_so_du_hoc_id', 'id');
+    }
+
+    /** @return BelongsTo<LoaiGiayTo, $this> */
+    public function loaiGiayTo(): BelongsTo
+    {
+        return $this->belongsTo(LoaiGiayTo::class, 'loai_giay_to_id', 'id');
+    }
+
+    /** @return BelongsTo<NguoiDung, $this> */
+    public function nguoiCapNhat(): BelongsTo
+    {
+        return $this->belongsTo(NguoiDung::class, 'nguoi_cap_nhat_id', 'id');
+    }
+}

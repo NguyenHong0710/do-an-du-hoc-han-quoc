@@ -1,0 +1,35 @@
+import { useState } from 'react'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { useAuth } from './AuthContext.js'
+import { dashboardPath } from '../api/session.js'
+
+const menu = [['/', 'Trang chủ'], ['/truong-hoc', 'Trường học'], ['/dich-vu', 'Dịch vụ'], ['/tin-tuc', 'Tin tức'], ['/lien-he', 'Liên hệ']]
+
+export default function Header() {
+  const [open, setOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const { user, logout } = useAuth()
+  const navigate = useNavigate()
+
+  async function handleLogout() {
+    setBusy(true)
+    const notice = await logout()
+    setBusy(false)
+    setOpen(false)
+    navigate('/dang-nhap', { replace: true, state: { notice } })
+  }
+
+  return <header>
+    <div className="topbar"><div className="container d-flex justify-content-between gap-3"><span>Mở cánh cửa tri thức. Kết nối tương lai.</span><span className="d-none d-sm-inline">VIỆT NAM <span aria-hidden="true">↔</span> HÀN QUỐC</span></div></div>
+    <nav className="navbar navbar-expand-lg" aria-label="Điều hướng chính"><div className="container">
+      <Link className="navbar-brand brand" to="/" onClick={() => setOpen(false)} aria-label="HANUL — Trang chủ"><span className="brand-mark" aria-hidden="true">H<span>✦</span></span><span>HANUL<small>DU HỌC HÀN QUỐC</small></span></Link>
+      <button className="navbar-toggler" type="button" aria-controls="main-menu" aria-expanded={open} aria-label="Mở hoặc đóng menu" onClick={() => setOpen(!open)}><span className="navbar-toggler-icon" /></button>
+      <div id="main-menu" className={`collapse navbar-collapse ${open ? 'show' : ''}`}>
+        <div className="navbar-nav mx-auto">{menu.map(([path, label]) => <NavLink key={path} to={path} end={path === '/'} onClick={() => setOpen(false)} className="nav-link">{label}</NavLink>)}</div>
+        <div className="nav-actions d-flex gap-2 align-items-center">
+          {user ? <><Link to={dashboardPath(user.role)} className="btn btn-outline-primary btn-sm" onClick={() => setOpen(false)}>Không gian của tôi</Link><button className="btn btn-link btn-sm" disabled={busy} onClick={handleLogout}>{busy ? 'Đang thoát…' : 'Đăng xuất'}</button></> : <Link className="btn btn-primary" to="/dang-nhap" onClick={() => setOpen(false)}>Đăng nhập <span className="ms-2" aria-hidden="true">↗</span></Link>}
+        </div>
+      </div>
+    </div></nav>
+  </header>
+}

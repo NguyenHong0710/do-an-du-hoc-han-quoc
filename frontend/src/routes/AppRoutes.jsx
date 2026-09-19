@@ -1,0 +1,41 @@
+import { Link, Route, Routes } from 'react-router-dom'
+import PublicLayout from '../layouts/PublicLayout.jsx'
+import Home from '../pages/Home.jsx'
+import Login from '../pages/Login.jsx'
+import Dashboard from '../pages/Dashboard.jsx'
+import Placeholder from '../pages/Placeholder.jsx'
+import ProtectedRoute from './ProtectedRoute.jsx'
+
+export default function AppRoutes() {
+  return (
+    <Routes>
+      <Route element={<PublicLayout />}>
+        <Route index element={<Home />} />
+        <Route path="dang-nhap" element={<Login />} />
+        <Route path="truong-hoc" element={<Placeholder title="Trường học" />} />
+        <Route path="dich-vu" element={<Placeholder title="Dịch vụ" />} />
+        <Route path="tin-tuc" element={<Placeholder title="Tin tức" />} />
+        <Route path="lien-he" element={<Placeholder title="Liên hệ" />} />
+
+        <Route element={<ProtectedRoute role="ADMIN" />}>
+          <Route path="admin" element={<Dashboard />} />
+        </Route>
+        <Route element={<ProtectedRoute role="STAFF" />}>
+          <Route path="staff" element={<Dashboard />} />
+        </Route>
+        <Route element={<ProtectedRoute role="STUDENT" />}>
+          <Route path="hoc-sinh" element={<Dashboard />} />
+        </Route>
+
+        <Route path="*" element={
+          <section className="container state-page">
+            <p className="eyebrow">404</p>
+            <h1>Không tìm thấy trang</h1>
+            <p className="text-muted">Đường dẫn này không tồn tại hoặc đã thay đổi.</p>
+            <Link to="/" className="btn btn-primary">Về trang chủ</Link>
+          </section>
+        } />
+      </Route>
+    </Routes>
+  )
+}
