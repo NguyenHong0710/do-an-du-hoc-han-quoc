@@ -1,6 +1,6 @@
-# Frontend — Stage 4A + Stage 4B
+# Frontend — Stage 4A + Stage 4B + Stage 4C
 
-React + Vite, JavaScript, React Router, Axios và Bootstrap. Thương hiệu hiển thị: **HP - Du học Hàn Quốc**; title trình duyệt: **HP | Du học Hàn Quốc**. Nội dung trang chủ là nội dung tạm cho đồ án. Logo chính thức do trung tâm cung cấp được lưu nguyên bản tại `public/hp-logo.png`, dùng trong Header (bao gồm trang đăng nhập), Footer và favicon. Có giao diện công khai, đăng ký học sinh (Stage 4B), đăng nhập, đăng xuất, bảo vệ route và ba dashboard tạm; chưa có CRUD/frontend nghiệp vụ.
+React + Vite, JavaScript, React Router, Axios và Bootstrap. Thương hiệu hiển thị: **HP - Du học Hàn Quốc**; title trình duyệt: **HP | Du học Hàn Quốc**. Nội dung trang chủ là nội dung tạm cho đồ án. Logo chính thức do trung tâm cung cấp được lưu nguyên bản tại `public/hp-logo.png`, dùng trong Header (bao gồm trang đăng nhập), Footer và favicon. Có giao diện công khai, đăng ký học sinh (Stage 4B), đăng nhập, đăng xuất, bảo vệ route, khung quản trị ADMIN riêng và dashboard STAFF/STUDENT tạm; chưa có CRUD/frontend nghiệp vụ.
 
 ## Chạy ứng dụng
 
@@ -55,7 +55,8 @@ tests/
 | `/dang-ky` | Đăng ký học sinh; thành công chuyển về đăng nhập, không tự đăng nhập |
 | `/dang-nhap` | Đăng nhập; tài khoản đã xác nhận được chuyển về dashboard của mình |
 | `/truong-hoc`, `/dich-vu`, `/tin-tuc`, `/lien-he` | Công khai — Nội dung tạm |
-| `/admin` | ADMIN — Bảng điều khiển quản trị |
+| `/admin` | ADMIN — Tổng quan trong layout quản trị riêng |
+| `/admin/hoc-sinh`, `/admin/nhan-vien`, `/admin/truong-chuong-trinh`, `/admin/ho-so`, `/admin/noi-dung` | ADMIN — Placeholder chức năng |
 | `/staff` | STAFF — Staff Dashboard |
 | `/hoc-sinh` | STUDENT — Học sinh Dashboard |
 | Đường dẫn khác | Trang không tìm thấy |
@@ -131,3 +132,17 @@ Backend mới: `app/Http/Controllers/DangKyController.php`, `app/Http/Requests/D
 Frontend mới: `src/pages/Register.jsx`. Frontend cập nhật: `src/routes/AppRoutes.jsx`, `src/components/Header.jsx`, `src/pages/Login.jsx`, `README.md`.
 
 Kiểm tra tại thư mục backend: `php vendor/bin/phpunit --filter 'RegistrationTest|AuthenticationTest'` — PASS 20 tests / 198 assertions (7 test đăng ký mới, 13 test auth cũ). Test dùng SQLite `:memory:` với schema hiện có và helper SQLite sẵn có, không kết nối MariaDB. Bao gồm đăng ký rồi đăng nhập, email trùng, confirmation sai, chặn role/trạng thái từ client, validation, rollback, rate limit. Pint các file PHP thay đổi PASS. Tại frontend: `npm run build` và `npm run lint` PASS. Đã kiểm tra hiển thị form, lỗi confirmation và liên kết đăng nhập/đăng ký trên trình duyệt; chưa kiểm thử tạo tài khoản thật qua UI/MariaDB. Mock API Stage 4A không có endpoint đăng ký; dùng backend Laravel cho luồng này.
+
+## Stage 4C — Khung giao diện quản trị ADMIN
+
+Khu vực `/admin` dùng `AdminLayout` riêng, không nằm trong `PublicLayout`. Sidebar gồm sáu mục có active state, logo HP gốc, liên kết về trang chủ và đăng xuất; topbar hiển thị email từ AuthContext. Tổng quan có bốn card Học sinh/Nhân viên/Hồ sơ du học/Trường, chỉ hiển thị `--` và “Chưa có dữ liệu thống kê”, không có số liệu giả hay API thống kê.
+
+Các route: `/admin`, `/admin/hoc-sinh`, `/admin/nhan-vien`, `/admin/truong-chuong-trinh`, `/admin/ho-so`, `/admin/noi-dung`. Toàn bộ nhóm route (kể cả đường dẫn Admin không tồn tại) được bọc bằng `ProtectedRoute role="ADMIN"` hiện có. Khách về đăng nhập; STAFF/STUDENT về dashboard đúng role. Trang chưa có chức năng hiển thị “Chức năng đang được hoàn thiện.”; không có CRUD.
+
+Desktop dùng sidebar bên trái; dưới 768px có nút mở/đóng menu. CSS riêng được giới hạn bằng class `admin-*`, dùng màu từ `theme.css`. Icon SVG nhỏ được định nghĩa nội bộ, không cài thư viện.
+
+File mới: `src/layouts/AdminLayout.jsx`, `src/layouts/admin.css`, `src/components/AdminIcon.jsx`, `src/pages/admin/AdminOverview.jsx`, `src/pages/admin/AdminPlaceholder.jsx`, `src/routes/adminSections.js`. File sửa: `src/routes/AppRoutes.jsx`, `README.md`.
+
+Kiểm tra trình duyệt với mock API sẵn có: khách bị chuyển về đăng nhập; ADMIN vào Tổng quan, sáu mục sidebar đúng URL/heading/active state; refresh ở Tổng quan và route con vẫn khôi phục phiên; đăng xuất về đăng nhập. STUDENT bị chặn ở toàn bộ sáu route và đường dẫn Admin không tồn tại; STAFF vẫn về `/staff` và bị chặn ở route Admin. Giao diện đã kiểm tra ở laptop và màn hình 390px; menu nhỏ mở/đóng, tự đóng khi chọn mục và không tràn ngang. Kiểm thử không kết nối database thật. Build và lint PASS, không thêm automated test.
+
+Giữ nguyên AuthProvider, Axios/Bearer token, login/register/logout hiện có và ProtectedRoute. Không sửa backend/database/migration/seeder. Dừng tại Stage 4C.

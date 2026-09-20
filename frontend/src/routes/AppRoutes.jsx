@@ -1,5 +1,9 @@
 import { Link, Route, Routes } from 'react-router-dom'
 import PublicLayout from '../layouts/PublicLayout.jsx'
+import AdminLayout from '../layouts/AdminLayout.jsx'
+import AdminOverview from '../pages/admin/AdminOverview.jsx'
+import AdminPlaceholder from '../pages/admin/AdminPlaceholder.jsx'
+import { adminSections } from './adminSections.js'
 import Home from '../pages/Home.jsx'
 import Login from '../pages/Login.jsx'
 import Register from '../pages/Register.jsx'
@@ -10,6 +14,13 @@ import ProtectedRoute from './ProtectedRoute.jsx'
 export default function AppRoutes() {
   return (
     <Routes>
+      <Route element={<ProtectedRoute role="ADMIN" />}>
+        <Route path="admin" element={<AdminLayout />}>
+          <Route index element={<AdminOverview />} />
+          {adminSections.filter(({ path }) => path).map(({ path, title, icon }) => <Route key={path} path={path} element={<AdminPlaceholder title={title} icon={icon} />} />)}
+          <Route path="*" element={<AdminPlaceholder title="Không tìm thấy trang" notFound />} />
+        </Route>
+      </Route>
       <Route element={<PublicLayout />}>
         <Route index element={<Home />} />
         <Route path="dang-nhap" element={<Login />} />
@@ -19,9 +30,6 @@ export default function AppRoutes() {
         <Route path="tin-tuc" element={<Placeholder title="Tin tức" />} />
         <Route path="lien-he" element={<Placeholder title="Liên hệ" />} />
 
-        <Route element={<ProtectedRoute role="ADMIN" />}>
-          <Route path="admin" element={<Dashboard />} />
-        </Route>
         <Route element={<ProtectedRoute role="STAFF" />}>
           <Route path="staff" element={<Dashboard />} />
         </Route>
