@@ -2,6 +2,7 @@ import { Link, Route, Routes } from 'react-router-dom'
 import PublicLayout from '../layouts/PublicLayout.jsx'
 import Home from '../pages/Home.jsx'
 import Login from '../pages/Login.jsx'
+import Register from '../pages/Register.jsx'
 import Dashboard from '../pages/Dashboard.jsx'
 import Placeholder from '../pages/Placeholder.jsx'
 import ProtectedRoute from './ProtectedRoute.jsx'
@@ -12,6 +13,7 @@ export default function AppRoutes() {
       <Route element={<PublicLayout />}>
         <Route index element={<Home />} />
         <Route path="dang-nhap" element={<Login />} />
+        <Route path="dang-ky" element={<Register />} />
         <Route path="truong-hoc" element={<Placeholder title="Trường học" />} />
         <Route path="dich-vu" element={<Placeholder title="Dịch vụ" />} />
         <Route path="tin-tuc" element={<Placeholder title="Tin tức" />} />

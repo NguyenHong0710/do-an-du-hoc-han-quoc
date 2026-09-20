@@ -1,0 +1,52 @@
+/* HP: xanh da trời + trắng chủ đạo; navy chỉ dùng cho chữ và chi tiết phụ. */
+:root {
+  --brand-navy: #344f68;
+  --brand-primary-rgb: 61, 155, 209; /* #3D9BD1 */
+  --brand-primary: rgb(var(--brand-primary-rgb));
+  --brand-sky: var(--brand-primary);
+  --brand-primary-hover-rgb: 39, 135, 190; /* #2787BE */
+  --brand-primary-hover: rgb(var(--brand-primary-hover-rgb));
+  --brand-primary-light: #eaf6fc;
+  --brand-primary-disabled: #9bcde9;
+  --brand-accent: var(--brand-primary);
+  --brand-accent-soft: #a6d8f4;
+  --ink: var(--brand-navy);
+  --muted: #607486;
+  --surface: #ffffff;
+  --canvas: #f8fcfe;
+  --surface-soft: var(--brand-primary-light);
+  --surface-tint: var(--brand-primary-light);
+  --border: #dceaf2;
+  --border-strong: #bddff1;
+  --placeholder: #718292;
+  --on-brand: #ffffff;
+  --accent: var(--brand-accent);
+  --shadow-soft: rgb(var(--brand-primary-rgb), .07);
+  --shadow-panel: rgb(var(--brand-primary-rgb), .04);
+  --focus-ring: rgb(var(--brand-primary-rgb), .18);
+  --art-sky: var(--surface-tint);
+  --art-horizon: var(--surface);
+  --art-sun: var(--brand-accent-soft);
+  --art-mountain-far: #d2edfa;
+  --art-mountain-near: #a1d6f0;
+  --art-buildings: #70b8df;
+  --art-water: #e0f3fc;
+  --art-land: #8dcced;
+  --art-roof: var(--brand-navy);
+  --art-roof-line: #78bbdf;
+  --art-trees: var(--brand-primary);
+  --art-windows: #f4f9fc;
+  --art-wall: #e9eff3;
+  --art-wood: #83bddc;
+  --art-door: #b1ddf2;
+  --art-steps: #d5ebf6;
+  --bs-primary: var(--brand-primary);
+  --bs-primary-rgb: var(--brand-primary-rgb);
+  --bs-body-color: var(--ink);
+  --bs-body-bg: var(--canvas);
+  --bs-body-font-family: Arial, Helvetica, sans-serif;
+  --bs-link-color: var(--brand-primary);
+  --bs-link-color-rgb: var(--brand-primary-rgb);
+  --bs-link-hover-color: var(--brand-primary-hover);
+  --bs-link-hover-color-rgb: var(--brand-primary-hover-rgb);
+}

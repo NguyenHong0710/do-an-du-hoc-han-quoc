@@ -3,11 +3,13 @@
 use App\Http\Controllers\Admin\NhanVienController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ChuongTrinhTruongController;
+use App\Http\Controllers\DangKyController;
 use App\Http\Controllers\HocSinhController;
 use App\Http\Controllers\TruongController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:dang-nhap');
+Route::post('/register', DangKyController::class)->middleware('throttle:dang-ky');
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);

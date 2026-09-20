@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../components/AuthContext.js'
 import AuthStatus from '../components/AuthStatus.jsx'
 import { dashboardPath } from '../api/session.js'
-import seoul from '../assets/seoul.svg'
+import SeoulIllustration from '../assets/SeoulIllustration.jsx'
 
 export default function Login() {
   const { user, status, login } = useAuth()
@@ -42,17 +42,18 @@ export default function Login() {
       <div className="container">
         <div className="login-panel row g-0">
           <aside className="col-lg-6 login-story">
-            <p className="eyebrow">CHÀO MỪNG BẠN ĐẾN VỚI HANUL</p>
+            <p className="eyebrow">CHÀO MỪNG BẠN ĐẾN VỚI HP</p>
             <h2>Hành trình của bạn.<br />Chúng mình cùng bước.</h2>
             <p>Một không gian để kết nối và tiếp tục<br className="d-none d-xl-block" /> hành trình du học Hàn Quốc.</p>
-            <img src={seoul} width="640" height="580" alt="Minh họa thành phố Seoul" />
+            <SeoulIllustration label="Minh họa thành phố Seoul" />
             <span className="story-caption">VIỆT NAM <span aria-hidden="true">—— ✦ ——</span> HÀN QUỐC</span>
           </aside>
           <div className="col-lg-6 login-form-wrap">
             <Link to="/" className="back-link">← Về trang chủ</Link>
             <p className="eyebrow mt-4">KHÔNG GIAN CỦA BẠN</p>
             <h1>Chào mừng trở lại</h1>
-            <p className="text-muted mb-4">Đăng nhập bằng tài khoản đã được cấp.</p>
+            <p className="text-muted mb-4">Đăng nhập bằng tài khoản HP của bạn.</p>
+            {location.state?.registrationSuccess && <div className="alert alert-success" role="status">Đăng ký thành công. Vui lòng đăng nhập bằng tài khoản vừa tạo.</div>}
             {location.state?.notice && <div className="alert alert-warning" role="status">{location.state.notice}</div>}
             {error && <div className="alert alert-danger" role="alert">{error}</div>}
 
@@ -100,6 +101,7 @@ export default function Login() {
                 )}
               </button>
             </form>
+            <p className="text-center small mt-4">Chưa có tài khoản? <Link to="/dang-ky">Đăng ký</Link></p>
             <p className="login-help">
               Bạn cần hỗ trợ về tài khoản?<br />
               <span>Vui lòng liên hệ nhân viên tư vấn của trung tâm.</span>

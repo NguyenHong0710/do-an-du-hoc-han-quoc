@@ -25,6 +25,14 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        RateLimiter::for('dang-ky', fn (Request $request) => Limit::perMinute(5)
+            ->by('dang-ky:'.$request->ip())
+            ->response(fn (Request $request, array $headers) => response()->json([
+                'success' => false,
+                'message' => 'Quá nhiều lần đăng ký. Vui lòng thử lại sau.',
+                'errors' => null,
+            ], 429, $headers)));
+
         RateLimiter::for('dang-nhap', function (Request $request) {
             $email = $request->input('email');
             $email = is_string($email) ? mb_strtolower(trim($email)) : '';

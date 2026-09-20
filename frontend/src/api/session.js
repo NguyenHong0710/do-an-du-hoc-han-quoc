@@ -1,5 +1,5 @@
-export const TOKEN_KEY = 'hanul_token'
-export const AUTH_EXPIRED = 'hanul:auth-expired'
+export const TOKEN_KEY = 'hp_token'
+export const AUTH_EXPIRED = 'hp:auth-expired'
 
 export function getToken() {
   try { return window.sessionStorage.getItem(TOKEN_KEY) } catch { return null }
