@@ -6,6 +6,7 @@ use App\Http\Requests\DangNhapRequest;
 use App\Models\NguoiDung;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
@@ -31,13 +32,13 @@ class AuthController extends Controller
             ], 403);
         }
 
-        $token = $nguoiDung->createToken('dang-nhap');
+        $token = Auth::guard('api')->login($nguoiDung);
 
         return response()->json([
             'success' => true,
             'message' => 'Đăng nhập thành công.',
             'data' => [
-                'token' => $token->plainTextToken,
+                'token' => $token,
                 'token_type' => 'Bearer',
                 'nguoi_dung' => $nguoiDung->only(['id', 'email', 'role', 'trang_thai']),
             ],
@@ -55,9 +56,9 @@ class AuthController extends Controller
         ])->header('Cache-Control', 'no-store');
     }
 
-    public function logout(Request $request): JsonResponse
+    public function logout(): JsonResponse
     {
-        $request->user()->currentAccessToken()->delete();
+        Auth::guard('api')->logout();
 
         return response()->json([
             'success' => true,

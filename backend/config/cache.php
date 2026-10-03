@@ -33,6 +33,12 @@ return [
 
     'stores' => [
 
+        'jwt' => [
+            'driver' => 'file',
+            'path' => storage_path('framework/cache/jwt'),
+            'lock_path' => storage_path('framework/cache/jwt'),
+        ],
+
         'array' => [
             'driver' => 'array',
             'serialize' => false,

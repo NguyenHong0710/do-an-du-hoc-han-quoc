@@ -20,8 +20,7 @@ class RegistrationTest extends TestCase
         $this->assertSame(':memory:', DB::connection()->getDatabaseName());
 
         foreach (['2026_09_18_000001_create_nguoi_dung_table.php', '2026_09_18_000002_create_khu_vuc_table.php',
-            '2026_09_18_000003_create_he_du_hoc_table.php', '2026_09_18_000004_create_nganh_hoc_table.php',
-            '2026_09_19_000004_create_personal_access_tokens_table.php'] as $file) {
+            '2026_09_18_000003_create_he_du_hoc_table.php', '2026_09_18_000004_create_nganh_hoc_table.php'] as $file) {
             (require database_path('migrations/'.$file))->up();
         }
         HocSinhSqliteSchema::create();
@@ -53,7 +52,6 @@ class RegistrationTest extends TestCase
         $this->assertDatabaseHas('hoc_sinh', [
             'nguoi_dung_id' => $account->id, 'ho_ten' => 'Nguyễn Minh Anh', 'so_dien_thoai' => '0912345678',
         ]);
-        $this->assertDatabaseCount('personal_access_tokens', 0);
         $this->getJson('/api/me')->assertUnauthorized();
         $this->postJson('/api/login', ['email' => $account->email, 'password' => 'HocSinh@123'])
             ->assertOk()->assertJsonPath('data.nguoi_dung.role', 'STUDENT');

@@ -6,7 +6,6 @@ use App\Models\NguoiDung;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Testing\TestResponse;
-use Laravel\Sanctum\PersonalAccessToken;
 use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
@@ -19,9 +18,8 @@ class AuthenticationTest extends TestCase
         $this->assertSame('sqlite', DB::connection()->getDriverName());
         $this->assertSame(':memory:', DB::connection()->getDatabaseName());
 
-        // Only build the two auth tables in memory; no Artisan migration commands.
+        // Only build the account table in memory; no Artisan migration commands.
         (require database_path('migrations/2026_09_18_000001_create_nguoi_dung_table.php'))->up();
-        (require database_path('migrations/2026_09_19_000004_create_personal_access_tokens_table.php'))->up();
     }
 
     private function account(string $status = 'HOAT_DONG', string $role = 'ADMIN'): NguoiDung
@@ -54,7 +52,7 @@ class AuthenticationTest extends TestCase
         return $this->json($method, $path, [], ['Authorization' => 'Bearer '.$token]);
     }
 
-    public function test_login_returns_a_real_hashed_sanctum_token_and_safe_account_fields(): void
+    public function test_login_returns_a_signed_jwt_and_safe_account_fields(): void
     {
         $account = $this->account();
         $passwordHash = $account->password;
@@ -67,10 +65,12 @@ class AuthenticationTest extends TestCase
                 'role' => 'ADMIN', 'trang_thai' => 'HOAT_DONG',
             ])->assertJsonMissingPath('data.nguoi_dung.password');
 
-        $token = PersonalAccessToken::findToken($response->json('data.token'));
-        $this->assertNotNull($token);
-        $this->assertTrue($token->tokenable->is($account));
-        $this->assertSame(hash('sha256', explode('|', $response->json('data.token'), 2)[1]), $token->token);
+        $token = $response->json('data.token');
+        $this->assertCount(3, explode('.', $token));
+        $payload = app('tymon.jwt')->setToken($token)->getPayload();
+        $this->assertSame((string) $account->id, $payload->get('sub'));
+        $this->assertSame(1440 * 60, $payload->get('exp') - $payload->get('iat'));
+        $this->assertFalse($payload->hasKey('password'));
         $this->assertSame($passwordHash, $account->fresh()->password);
         $this->assertTrue(Hash::check('DuHocDemo@123', $account->fresh()->password));
         $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
@@ -91,9 +91,8 @@ class AuthenticationTest extends TestCase
         $wrong = $this->login(['password' => 'wrong-password']);
         $unknown = $this->login(['email' => 'unknown@duhoc.test']);
 
-        $wrong->assertUnauthorized()->assertJsonPath('success', false);
+        $wrong->assertUnauthorized()->assertJsonPath('success', false)->assertJsonMissingPath('data.token');
         $unknown->assertUnauthorized()->assertExactJson($wrong->json());
-        $this->assertDatabaseCount('personal_access_tokens', 0);
     }
 
     public function test_locked_account_cannot_login_or_receive_a_token(): void
@@ -102,7 +101,6 @@ class AuthenticationTest extends TestCase
         $this->login()->assertForbidden()->assertExactJson([
             'success' => false, 'message' => 'Tài khoản đã bị khóa.', 'errors' => null,
         ]);
-        $this->assertDatabaseCount('personal_access_tokens', 0);
     }
 
     public function test_invalid_input_has_consistent_validation_json(): void
@@ -143,11 +141,9 @@ class AuthenticationTest extends TestCase
         $this->account();
         $first = $this->login()->json('data.token');
         $second = $this->login()->json('data.token');
-        $this->assertDatabaseCount('personal_access_tokens', 2);
 
         $this->bearer('POST', '/api/logout', $first)->assertOk()->assertJsonPath('success', true);
-        $this->assertNull(PersonalAccessToken::findToken($first));
-        $this->assertDatabaseCount('personal_access_tokens', 1);
+        $this->travel(2)->minutes(); // Blacklist must persist beyond the logout request.
         $this->bearer('GET', '/api/me', $first)->assertUnauthorized();
         $this->bearer('POST', '/api/logout', $first)->assertUnauthorized();
         $this->bearer('GET', '/api/me', $second)->assertOk();
@@ -156,10 +152,21 @@ class AuthenticationTest extends TestCase
     public function test_invalid_or_expired_token_cannot_authenticate(): void
     {
         $account = $this->account();
-        $token = $account->createToken('test')->plainTextToken;
+        $token = app('tymon.jwt')->fromUser($account);
         $this->bearer('GET', '/api/me', 'invalid-token')->assertUnauthorized();
+        $parts = explode('.', $token);
+        $parts[2][0] = $parts[2][0] === 'A' ? 'B' : 'A';
+        $this->bearer('GET', '/api/me', implode('.', $parts))->assertUnauthorized();
         $this->travel(1441)->minutes();
         $this->bearer('GET', '/api/me', $token)->assertUnauthorized();
+    }
+
+    public function test_query_body_and_cookie_tokens_cannot_replace_a_bearer_header(): void
+    {
+        $token = app('tymon.jwt')->fromUser($this->account());
+        $this->getJson('/api/me?token='.$token)->assertUnauthorized();
+        $this->postJson('/api/logout', ['token' => $token])->assertUnauthorized();
+        $this->withUnencryptedCookie('token', $token)->getJson('/api/me')->assertUnauthorized();
     }
 
     public function test_locking_account_disables_its_existing_token(): void

@@ -2,19 +2,30 @@
 
 namespace App\Models;
 
+use App\Support\PhienJwt;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\RoutesNotifications;
-use Laravel\Sanctum\HasApiTokens;
+use PHPOpenSourceSaver\JWTAuth\Contracts\JWTSubject;
 
-class NguoiDung extends Authenticatable
+class NguoiDung extends Authenticatable implements JWTSubject
 {
     // Keep notification routing without the default notifications-table relationship.
-    use HasApiTokens, HasFactory, RoutesNotifications;
+    use HasFactory, RoutesNotifications;
 
     protected $table = 'nguoi_dung';
+
+    public function getJWTIdentifier(): mixed
+    {
+        return $this->getKey();
+    }
+
+    public function getJWTCustomClaims(): array
+    {
+        return ['phien' => PhienJwt::hienTai($this->getKey())];
+    }
 
     // The schema has no remember_token column.
     protected $rememberTokenName = '';

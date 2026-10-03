@@ -12,11 +12,11 @@ class KiemTraVaiTro
 {
     public function handle(Request $request, Closure $next, string ...$vaiTro): Response
     {
-        // Routes must run auth:sanctum before checking roles.
+        // Routes must run auth:api and jwt.hoat_dong before checking roles.
         $nguoiDung = $request->user();
 
         if ($nguoiDung === null) {
-            throw new AuthenticationException(guards: ['sanctum']);
+            throw new AuthenticationException(guards: ['api']);
         }
 
         if (! $nguoiDung instanceof NguoiDung || ! in_array($nguoiDung->role, $vaiTro, true)) {

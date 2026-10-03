@@ -7,7 +7,6 @@ use App\Models\NhanVien;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Testing\TestResponse;
-use Laravel\Sanctum\PersonalAccessToken;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\TestCase;
@@ -23,7 +22,7 @@ class AdminNhanVienTest extends TestCase
         $this->assertSame('sqlite', DB::connection()->getDriverName());
         $this->assertSame(':memory:', DB::connection()->getDatabaseName());
 
-        foreach (['2026_09_18_000001_create_nguoi_dung_table.php', '2026_09_18_000005_create_nhan_vien_table.php', '2026_09_19_000004_create_personal_access_tokens_table.php'] as $file) {
+        foreach (['2026_09_18_000001_create_nguoi_dung_table.php', '2026_09_18_000005_create_nhan_vien_table.php'] as $file) {
             (require database_path('migrations/'.$file))->up();
         }
     }
@@ -69,7 +68,7 @@ class AdminNhanVienTest extends TestCase
 
     private function adminToken(): string
     {
-        return $this->account()->createToken('admin-test')->plainTextToken;
+        return app('tymon.jwt')->fromUser($this->account());
     }
 
     private function assertNoSecrets(mixed $data): void
@@ -91,7 +90,7 @@ class AdminNhanVienTest extends TestCase
     #[DataProvider('deniedRoles')]
     public function test_all_five_routes_require_admin(?string $role, int $status): void
     {
-        $token = $role ? $this->account($role)->createToken('test')->plainTextToken : null;
+        $token = $role ? app('tymon.jwt')->fromUser($this->account($role)) : null;
         foreach ([['GET', ''], ['POST', ''], ['GET', '/999'], ['PUT', '/999'], ['PATCH', '/999/trang-thai']] as [$method, $suffix]) {
             $this->callApi($method, self::URL.$suffix, [], $token)->assertStatus($status)
                 ->assertJsonPath('success', false)->assertJsonPath('errors', null);
@@ -132,7 +131,6 @@ class AdminNhanVienTest extends TestCase
         $this->assertSame($nhanVien->nguoi_dung_id, $response->json('data.nguoi_dung.id'));
         $this->assertTrue(Hash::check('NhanVien@123', $nhanVien->nguoiDung->password));
         $this->assertNotSame('NhanVien@123', $nhanVien->nguoiDung->password);
-        $this->assertDatabaseCount('personal_access_tokens', 1);
     }
 
     public function test_create_rejects_duplicate_email_or_employee_code_without_orphan_account(): void
@@ -263,23 +261,23 @@ class AdminNhanVienTest extends TestCase
     {
         $adminToken = $this->adminToken();
         $staff = $this->staff();
-        $first = $staff->nguoiDung->createToken('device-1')->plainTextToken;
-        $second = $staff->nguoiDung->createToken('device-2')->plainTextToken;
-        $other = $this->staff()->nguoiDung->createToken('other-staff')->plainTextToken;
+        $first = app('tymon.jwt')->fromUser($staff->nguoiDung);
+        $second = app('tymon.jwt')->fromUser($staff->nguoiDung);
+        $other = app('tymon.jwt')->fromUser($this->staff()->nguoiDung);
         $this->callApi('PATCH', self::URL.'/'.$staff->id.'/trang-thai', ['trang_thai' => 'BI_KHOA'], $adminToken)
             ->assertOk()->assertJsonPath('data.nguoi_dung.trang_thai', 'BI_KHOA')->assertJsonPath('data.trang_thai', 'DANG_LAM');
-        $this->assertSame(0, $staff->nguoiDung->tokens()->count());
-        $this->assertNotNull(PersonalAccessToken::findToken($adminToken));
-        $this->assertNotNull(PersonalAccessToken::findToken($other));
+        $this->callApi('GET', '/api/me', [], $adminToken)->assertOk();
+        $this->callApi('GET', '/api/me', [], $other)->assertOk();
         $this->callApi('POST', '/api/login', ['email' => $staff->nguoiDung->email, 'password' => 'MatKhauTest@123'])->assertForbidden();
         $this->callApi('GET', '/api/me', [], $first)->assertUnauthorized();
         $this->callApi('GET', '/api/me', [], $second)->assertUnauthorized();
         $this->callApi('PATCH', self::URL.'/'.$staff->id.'/trang-thai', ['trang_thai' => 'HOAT_DONG'], $adminToken)
             ->assertOk()->assertJsonPath('data.nguoi_dung.trang_thai', 'HOAT_DONG');
-        $this->assertSame(0, $staff->nguoiDung->tokens()->count());
         $this->callApi('GET', '/api/me', [], $first)->assertUnauthorized();
         $this->callApi('GET', '/api/me', [], $second)->assertUnauthorized();
-        $this->callApi('POST', '/api/login', ['email' => $staff->nguoiDung->email, 'password' => 'MatKhauTest@123'])->assertOk();
+        $newToken = $this->callApi('POST', '/api/login', ['email' => $staff->nguoiDung->email, 'password' => 'MatKhauTest@123'])
+            ->assertOk()->json('data.token');
+        $this->callApi('GET', '/api/me', [], $newToken)->assertOk()->assertJsonPath('data.nguoi_dung.id', $staff->nguoi_dung_id);
     }
 
     public function test_status_endpoint_validates_account_enum_and_rejects_role_changes(): void

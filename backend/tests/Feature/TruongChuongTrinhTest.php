@@ -20,8 +20,7 @@ class TruongChuongTrinhTest extends TestCase
         $this->assertSame(':memory:', DB::connection()->getDatabaseName());
         foreach (['2026_09_18_000001_create_nguoi_dung_table.php', '2026_09_18_000002_create_khu_vuc_table.php',
             '2026_09_18_000003_create_he_du_hoc_table.php', '2026_09_18_000004_create_nganh_hoc_table.php',
-            '2026_09_18_000005_create_nhan_vien_table.php', '2026_09_18_000007_create_truong_table.php',
-            '2026_09_19_000004_create_personal_access_tokens_table.php'] as $file) {
+            '2026_09_18_000005_create_nhan_vien_table.php', '2026_09_18_000007_create_truong_table.php'] as $file) {
             (require database_path('migrations/'.$file))->up();
         }
         HocSinhSqliteSchema::create();
@@ -45,7 +44,7 @@ class TruongChuongTrinhTest extends TestCase
 
     private function token(string $role = 'ADMIN'): string
     {
-        return $this->account($role)->createToken('test')->plainTextToken;
+        return app('tymon.jwt')->fromUser($this->account($role));
     }
 
     private function programPayload(array $overrides = []): array

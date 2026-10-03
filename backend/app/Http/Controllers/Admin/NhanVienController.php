@@ -9,6 +9,7 @@ use App\Http\Requests\Admin\TaoNhanVienRequest;
 use App\Http\Resources\NhanVienResource;
 use App\Models\NguoiDung;
 use App\Models\NhanVien;
+use App\Support\PhienJwt;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -126,7 +127,7 @@ class NhanVienController extends Controller
             $nguoiDung->save();
 
             if ($nguoiDung->trang_thai === 'BI_KHOA') {
-                $nguoiDung->tokens()->delete();
+                PhienJwt::thuHoi($nguoiDung->getKey());
             }
 
             return $nhanVien;

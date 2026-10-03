@@ -11,12 +11,12 @@ use Illuminate\Support\Facades\Route;
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:dang-nhap');
 Route::post('/register', DangKyController::class)->middleware('throttle:dang-ky');
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:api', 'jwt.hoat_dong'])->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
 });
 
-Route::prefix('admin/nhan-vien')->middleware(['auth:sanctum', 'vai_tro:ADMIN'])->group(function () {
+Route::prefix('admin/nhan-vien')->middleware(['auth:api', 'jwt.hoat_dong', 'vai_tro:ADMIN'])->group(function () {
     Route::get('/', [NhanVienController::class, 'index']);
     Route::post('/', [NhanVienController::class, 'store']);
     Route::get('/{id}', [NhanVienController::class, 'show'])->whereNumber('id');
@@ -24,7 +24,7 @@ Route::prefix('admin/nhan-vien')->middleware(['auth:sanctum', 'vai_tro:ADMIN'])-
     Route::patch('/{id}/trang-thai', [NhanVienController::class, 'capNhatTrangThai'])->whereNumber('id');
 });
 
-Route::prefix('hoc-sinh')->middleware(['auth:sanctum', 'vai_tro:ADMIN,STAFF'])->group(function () {
+Route::prefix('hoc-sinh')->middleware(['auth:api', 'jwt.hoat_dong', 'vai_tro:ADMIN,STAFF'])->group(function () {
     Route::get('/', [HocSinhController::class, 'index']);
     Route::post('/', [HocSinhController::class, 'store']);
     Route::get('/{id}', [HocSinhController::class, 'show'])->whereNumber('id');
@@ -32,7 +32,7 @@ Route::prefix('hoc-sinh')->middleware(['auth:sanctum', 'vai_tro:ADMIN,STAFF'])->
 });
 
 foreach (['truong' => TruongController::class, 'chuong-trinh-truong' => ChuongTrinhTruongController::class] as $prefix => $controller) {
-    Route::prefix($prefix)->middleware('auth:sanctum')->group(function () use ($controller) {
+    Route::prefix($prefix)->middleware(['auth:api', 'jwt.hoat_dong'])->group(function () use ($controller) {
         Route::get('/', [$controller, 'index'])->middleware('vai_tro:ADMIN,STAFF');
         Route::get('/{id}', [$controller, 'show'])->whereNumber('id')->middleware('vai_tro:ADMIN,STAFF');
         Route::post('/', [$controller, 'store'])->middleware('vai_tro:ADMIN');

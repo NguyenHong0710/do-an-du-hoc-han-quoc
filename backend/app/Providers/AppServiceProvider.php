@@ -2,13 +2,13 @@
 
 namespace App\Providers;
 
-use App\Models\NguoiDung;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
-use Laravel\Sanctum\PersonalAccessToken;
-use Laravel\Sanctum\Sanctum;
+use PHPOpenSourceSaver\JWTAuth\Http\Parser\AuthHeaders;
+use PHPOpenSourceSaver\JWTAuth\Providers\Storage\Illuminate as JwtStorage;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -17,7 +17,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(JwtStorage::class, fn () => (new JwtStorage(
+            Cache::store(config('jwt.cache_store')),
+        ))->setLaravelVersion($this->app->version()));
     }
 
     /**
@@ -43,11 +45,7 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
 
-        // Locking an account also stops its previously issued tokens.
-        Sanctum::authenticateAccessTokensUsing(function (PersonalAccessToken $token, bool $isValid) {
-            return $isValid
-                && $token->tokenable instanceof NguoiDung
-                && $token->tokenable->trang_thai === 'HOAT_DONG';
-        });
+        // Accept tokens only in Authorization: Bearer, never in URLs or request bodies.
+        $this->app['tymon.jwt.parser']->setChain([new AuthHeaders]);
     }
 }

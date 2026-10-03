@@ -16,7 +16,7 @@ Mở http://127.0.0.1:5173. Các package đã được cài ở Stage 4A; `npm i
 
 API mặc định: `http://127.0.0.1:8000/api`. Chỉ khi cần đổi địa chỉ, sao chép `.env.example` thành `.env.local`, chỉnh `VITE_API_BASE_URL`, rồi khởi động lại Vite. Biến `VITE_*` xuất hiện trong trình duyệt, không đặt mật khẩu hoặc token tại đây.
 
-Để đăng nhập thật, cần chạy backend Laravel đã có và dùng tài khoản hiện có. Có thể mở terminal riêng tại `backend` và chạy `php artisan serve --host=127.0.0.1 --port=8000`. Không cần migrate/seed cho frontend. Đăng nhập/đăng xuất thật sẽ tạo/thu hồi Sanctum token theo API hiện có.
+Để đăng nhập thật, cần chạy backend Laravel đã có và dùng tài khoản hiện có. Có thể mở terminal riêng tại `backend` và chạy `php artisan serve --host=127.0.0.1 --port=8000`. Không cần migrate/seed cho frontend. Đăng nhập/đăng xuất thật sẽ tạo/thu hồi JWT theo API hiện có.
 
 ## Package
 

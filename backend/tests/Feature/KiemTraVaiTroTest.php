@@ -20,15 +20,14 @@ class KiemTraVaiTroTest extends TestCase
         $this->assertSame(':memory:', DB::connection()->getDatabaseName());
 
         (require database_path('migrations/2026_09_18_000001_create_nguoi_dung_table.php'))->up();
-        (require database_path('migrations/2026_09_19_000004_create_personal_access_tokens_table.php'))->up();
 
         // These routes exist only in this test application, never in routes/api.php.
-        foreach (['admin' => 'vai_tro:ADMIN', 'nhan-su' => 'vai_tro:ADMIN,STAFF', 'khong-vai-tro' => 'vai_tro'] as $path => $middleware) {
+        foreach (['admin' => 'vai_tro:ADMIN', 'nhan-su' => 'vai_tro:ADMIN,STAFF', 'student' => 'vai_tro:STUDENT', 'khong-vai-tro' => 'vai_tro'] as $path => $middleware) {
             Route::get('/api/kiem-thu/'.$path, fn (Request $request) => response()->json([
                 'success' => true,
                 'message' => 'Được phép truy cập.',
                 'data' => ['role' => $request->user()->role],
-            ]))->middleware(['api', 'auth:sanctum', $middleware]);
+            ]))->middleware(['api', 'auth:api', 'jwt.hoat_dong', $middleware]);
         }
     }
 
@@ -42,7 +41,7 @@ class KiemTraVaiTroTest extends TestCase
             'trang_thai' => 'HOAT_DONG',
         ])->save();
 
-        return $nguoiDung->createToken('kiem-thu-vai-tro')->plainTextToken;
+        return app('tymon.jwt')->fromUser($nguoiDung);
     }
 
     /** @return array<string, array{string, string, int}> */
@@ -55,6 +54,9 @@ class KiemTraVaiTroTest extends TestCase
             'ADMIN vao route ADMIN,STAFF' => ['ADMIN', 'nhan-su', 200],
             'STAFF vao route ADMIN,STAFF' => ['STAFF', 'nhan-su', 200],
             'STUDENT vao route ADMIN,STAFF' => ['STUDENT', 'nhan-su', 403],
+            'ADMIN vao route STUDENT' => ['ADMIN', 'student', 403],
+            'STAFF vao route STUDENT' => ['STAFF', 'student', 403],
+            'STUDENT vao route STUDENT' => ['STUDENT', 'student', 200],
         ];
     }
 
