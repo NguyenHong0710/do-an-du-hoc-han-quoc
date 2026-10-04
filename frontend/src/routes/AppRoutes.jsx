@@ -26,6 +26,7 @@ export default function AppRoutes() {
       </Route>
       <Route element={<PublicLayout />}>
         <Route index element={<Home />} />
+        <Route path="gioi-thieu" element={<Placeholder title="Giới thiệu HP" />} />
         <Route path="dang-nhap" element={<Login />} />
         <Route path="dang-ky" element={<Register />} />
         <Route path="truong-hoc" element={<Placeholder title="Trường học" />} />
