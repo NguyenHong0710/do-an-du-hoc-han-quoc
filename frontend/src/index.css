@@ -36,6 +36,11 @@ main { flex: 1; }
 .skip-link { position: absolute; top: -100px; left: 16px; padding: 12px; background: var(--surface); z-index: 10; }
 .skip-link:focus { top: 8px; }
 .home-hero { padding: 62px 0 65px; overflow: hidden; background: var(--surface); }
+.home-banners { display: grid; gap: 24px; padding-top: 28px; padding-bottom: 28px; }
+.home-banner { margin: 0; overflow: hidden; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.home-banner a { display: block; }
+.home-banner img { display: block; width: 100%; height: auto; }
+.home-banner figcaption { padding: 14px 18px; font-size: 14px; color: var(--ink); overflow-wrap: anywhere; }
 .hero-copy { padding-right: 35px; }
 .tiny-line { width: 22px; height: 1px; background: var(--accent); display: inline-block; vertical-align: middle; margin-right: 9px; }
 .hero-copy h1 { font-family: 'Times New Roman', Times, serif; font-size: clamp(44px, 4.7vw, 65px); font-weight: 500; line-height: 1.2; letter-spacing: -2px; margin-bottom: 24px; }

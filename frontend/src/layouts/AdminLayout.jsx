@@ -14,7 +14,7 @@ export default function AdminLayout() {
   const [busy, setBusy] = useState(false)
   const logoutPending = useRef(false)
   const menuButton = useRef(null)
-  const currentSection = adminSections.find(({ path }) => pathname.replace(/\/$/, '') === `/admin${path ? `/${path}` : ''}`)
+  const currentSection = adminSections.find(({ path }) => pathname.replace(/\/$/, '') === `/admin${path ? `/${path}` : ''}` || (path && pathname.startsWith(`/admin/${path}/`)))
 
   useEffect(() => {
     window.scrollTo(0, 0)

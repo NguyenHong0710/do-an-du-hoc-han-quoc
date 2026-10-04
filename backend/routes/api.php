@@ -2,14 +2,25 @@
 
 use App\Http\Controllers\Admin\NhanVienController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BannerController;
 use App\Http\Controllers\ChuongTrinhTruongController;
 use App\Http\Controllers\DangKyController;
 use App\Http\Controllers\HocSinhController;
+use App\Http\Controllers\PublicBannerController;
 use App\Http\Controllers\TruongController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:dang-nhap');
 Route::post('/register', DangKyController::class)->middleware('throttle:dang-ky');
+
+Route::get('/public/banner', PublicBannerController::class);
+
+Route::prefix('banner')->middleware(['auth:api', 'jwt.hoat_dong', 'vai_tro:ADMIN'])->group(function () {
+    Route::get('/', [BannerController::class, 'index']);
+    Route::post('/', [BannerController::class, 'store']);
+    Route::get('/{id}', [BannerController::class, 'show'])->whereNumber('id');
+    Route::put('/{id}', [BannerController::class, 'update'])->whereNumber('id');
+});
 
 Route::middleware(['auth:api', 'jwt.hoat_dong'])->group(function () {
     Route::get('/me', [AuthController::class, 'me']);

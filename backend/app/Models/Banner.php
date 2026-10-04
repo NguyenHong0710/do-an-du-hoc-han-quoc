@@ -9,6 +9,8 @@ class Banner extends Model
 {
     use HasFactory;
 
+    public const VI_TRI_TRANG_CHU = 'TRANG_CHU';
+
     protected $table = 'banner';
 
     /** @var list<string> */

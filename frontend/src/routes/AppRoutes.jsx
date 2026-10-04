@@ -1,8 +1,9 @@
-import { Link, Route, Routes } from 'react-router-dom'
+import { Link, Navigate, Route, Routes } from 'react-router-dom'
 import PublicLayout from '../layouts/PublicLayout.jsx'
 import AdminLayout from '../layouts/AdminLayout.jsx'
 import AdminOverview from '../pages/admin/AdminOverview.jsx'
 import AdminPlaceholder from '../pages/admin/AdminPlaceholder.jsx'
+import BannerManagement from '../pages/admin/BannerManagement.jsx'
 import { adminSections } from './adminSections.js'
 import Home from '../pages/Home.jsx'
 import Login from '../pages/Login.jsx'
@@ -17,7 +18,9 @@ export default function AppRoutes() {
       <Route element={<ProtectedRoute role="ADMIN" />}>
         <Route path="admin" element={<AdminLayout />}>
           <Route index element={<AdminOverview />} />
-          {adminSections.filter(({ path }) => path).map(({ path, title, icon }) => <Route key={path} path={path} element={<AdminPlaceholder title={title} icon={icon} />} />)}
+          {adminSections.filter(({ path }) => path && path !== 'noi-dung').map(({ path, title, icon }) => <Route key={path} path={path} element={<AdminPlaceholder title={title} icon={icon} />} />)}
+          <Route path="noi-dung" element={<Navigate to="/admin/noi-dung/banner" replace />} />
+          <Route path="noi-dung/banner" element={<BannerManagement />} />
           <Route path="*" element={<AdminPlaceholder title="Không tìm thấy trang" notFound />} />
         </Route>
       </Route>
