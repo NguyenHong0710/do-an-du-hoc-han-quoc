@@ -6,6 +6,8 @@ import AdminPlaceholder from '../pages/admin/AdminPlaceholder.jsx'
 import BannerManagement from '../pages/admin/BannerManagement.jsx'
 import SchoolList from '../pages/admin/SchoolList.jsx'
 import SchoolEditor from '../pages/admin/SchoolEditor.jsx'
+import ProgramList from '../pages/admin/ProgramList.jsx'
+import ProgramEditor from '../pages/admin/ProgramEditor.jsx'
 import RegionManagement from '../pages/admin/RegionManagement.jsx'
 import IndustryManagement from '../pages/admin/IndustryManagement.jsx'
 import { adminSections } from './adminSections.js'
@@ -28,6 +30,9 @@ export default function AppRoutes() {
           <Route path="truong-chuong-trinh/khu-vuc" element={<RegionManagement />} />
           <Route path="truong-chuong-trinh/them" element={<SchoolEditor />} />
           <Route path="truong-chuong-trinh/:id/sua" element={<SchoolEditor />} />
+          <Route path="truong-chuong-trinh/:truongId/chuong-trinh" element={<ProgramList />} />
+          <Route path="truong-chuong-trinh/:truongId/chuong-trinh/them" element={<ProgramEditor />} />
+          <Route path="truong-chuong-trinh/:truongId/chuong-trinh/:id/sua" element={<ProgramEditor />} />
           <Route path="noi-dung" element={<Navigate to="/admin/noi-dung/banner" replace />} />
           <Route path="noi-dung/banner" element={<BannerManagement />} />
           <Route path="*" element={<AdminPlaceholder title="Không tìm thấy trang" notFound />} />

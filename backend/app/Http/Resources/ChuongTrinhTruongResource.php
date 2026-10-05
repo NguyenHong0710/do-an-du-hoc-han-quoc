@@ -10,6 +10,7 @@ class ChuongTrinhTruongResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
+            'co_ho_so' => (bool) $this->ho_so_du_hoc_exists,
             ...$this->resource->only(['id', 'ma_chuong_trinh', 'ten_chuong_trinh', 'truong_id', 'he_du_hoc_id',
                 'nam_tuyen_sinh', 'thang_nhap_hoc', 'gpa_toi_thieu', 'thang_diem_gpa', 'topik_toi_thieu',
                 'nam_tot_nghiep_tu', 'nam_tot_nghiep_den', 'khoang_trong_toi_da', 'hoc_phi_tu', 'hoc_phi_den', 'don_vi_tien',

@@ -5,6 +5,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BannerController;
 use App\Http\Controllers\ChuongTrinhTruongController;
 use App\Http\Controllers\DangKyController;
+use App\Http\Controllers\HeDuHocController;
 use App\Http\Controllers\HocSinhController;
 use App\Http\Controllers\KhuVucController;
 use App\Http\Controllers\NganhHocController;
@@ -16,6 +17,8 @@ Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:da
 Route::post('/register', DangKyController::class)->middleware('throttle:dang-ky');
 
 Route::get('/public/banner', PublicBannerController::class);
+Route::get('/he-du-hoc', [HeDuHocController::class, 'index'])
+    ->middleware(['auth:api', 'jwt.hoat_dong', 'vai_tro:ADMIN,STAFF']);
 Route::prefix('khu-vuc')->middleware(['auth:api', 'jwt.hoat_dong'])->group(function () {
     Route::get('/', [KhuVucController::class, 'index'])->middleware('vai_tro:ADMIN,STAFF');
     Route::get('/{id}', [KhuVucController::class, 'show'])->whereNumber('id')->middleware('vai_tro:ADMIN,STAFF');

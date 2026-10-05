@@ -12,6 +12,8 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class ChuongTrinhTruongController extends Controller
@@ -20,9 +22,18 @@ class ChuongTrinhTruongController extends Controller
 
     private const QUAN_HE = ['truong', 'heDuHoc', 'nganhHoc'];
 
+    private const THANG_NHAP_HOC = [
+        'D4-1' => [3, 6, 9, 12],
+        'D2-1' => [3, 6, 9],
+        'D2-2' => [3, 6, 9],
+        'D2-3' => [3, 9],
+    ];
+
     public function index(Request $request): JsonResponse
     {
         $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'trang_thai' => ['nullable', Rule::in(['NHAP', 'CONG_KHAI', 'AN'])],
             'truong_id' => ['nullable', 'integer', 'exists:truong,id'],
             'he_du_hoc_id' => ['nullable', 'integer', 'exists:he_du_hoc,id'],
             'nganh_hoc_id' => ['nullable', 'integer', 'exists:nganh_hoc,id'],
@@ -30,7 +41,15 @@ class ChuongTrinhTruongController extends Controller
             'page' => ['sometimes', 'integer', 'min:1'],
             'per_page' => ['sometimes', 'integer', 'between:1,100'],
         ]);
-        $query = ChuongTrinhTruong::with(self::QUAN_HE);
+        $query = ChuongTrinhTruong::with(self::QUAN_HE)->withExists('hoSoDuHoc');
+        if (($filters['search'] ?? '') !== '') {
+            $search = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $filters['search']).'%';
+            $query->where(fn ($query) => $query->whereRaw("ma_chuong_trinh LIKE ? ESCAPE '!'", [$search])
+                ->orWhereRaw("ten_chuong_trinh LIKE ? ESCAPE '!'", [$search]));
+        }
+        if (isset($filters['trang_thai'])) {
+            $query->where('trang_thai', $filters['trang_thai']);
+        }
         foreach (['truong_id', 'he_du_hoc_id', 'nam_tuyen_sinh'] as $field) {
             if (isset($filters[$field])) {
                 $query->where($field, $filters[$field]);
@@ -78,7 +97,10 @@ class ChuongTrinhTruongController extends Controller
             $chuongTrinh = DB::transaction(function () use ($data, $industryIds, $id, $snapshot, $schoolIds) {
                 // All program writers must lock the same parent schools, in ascending order.
                 foreach ($schoolIds as $schoolId) {
-                    Truong::whereKey($schoolId)->lockForUpdate()->firstOrFail();
+                    $school = Truong::whereKey($schoolId)->lockForUpdate()->firstOrFail();
+                    if ($id === null && $school->trang_thai === 'AN') {
+                        throw ValidationException::withMessages(['truong_id' => 'Không tạo chương trình mới cho trường đang ẩn.']);
+                    }
                 }
                 $chuongTrinh = $id !== null ? ChuongTrinhTruong::whereKey($id)->lockForUpdate()->firstOrFail() : new ChuongTrinhTruong;
                 if ($snapshot && $snapshot->truong_id !== $chuongTrinh->truong_id) {
@@ -89,9 +111,24 @@ class ChuongTrinhTruongController extends Controller
                 $industriesChanged = $nextIndustryIds !== $oldIndustryIds;
                 $oldSystemId = $chuongTrinh->he_du_hoc_id;
                 $chuongTrinh->fill($data);
+                // Recheck the resulting locked row, including conditions omitted from PUT.
+                if (trim($chuongTrinh->dieu_kien_khac ?? '') !== '') {
+                    $chuongTrinh->can_danh_gia_thu_cong = true;
+                }
                 $system = HeDuHoc::whereKey($chuongTrinh->he_du_hoc_id)->lockForUpdate()->firstOrFail();
                 if (($id === null || $oldSystemId !== $chuongTrinh->he_du_hoc_id) && $system->trang_thai !== 'HOAT_DONG') {
                     throw ValidationException::withMessages(['he_du_hoc_id' => 'Chỉ chọn hệ đang hoạt động.']);
+                }
+                // Preserve existing intake months when neither system nor month changes.
+                // Validate the resulting locked row, including values omitted from partial PUT.
+                if ($id === null || $chuongTrinh->isDirty(['he_du_hoc_id', 'thang_nhap_hoc'])) {
+                    $months = self::THANG_NHAP_HOC[$system->ma_he] ?? [];
+                    if (! in_array($chuongTrinh->thang_nhap_hoc, $months, true)) {
+                        $message = $months
+                            ? 'Hệ '.$system->ma_he.' chỉ tuyển sinh vào tháng '.implode(' hoặc tháng ', $months).'.'
+                            : 'Hệ '.$system->ma_he.' chưa có quy tắc tháng nhập học hiện hành. Vui lòng chọn hệ đang tuyển sinh để đổi tháng.';
+                        throw ValidationException::withMessages(['thang_nhap_hoc' => $message]);
+                    }
                 }
                 if ($system->ma_he === 'D4-1' && $nextIndustryIds !== []) {
                     throw ValidationException::withMessages(['nganh_hoc_ids' => 'Hệ D4-1 không được có ngành. Hãy gửi danh sách rỗng nếu muốn bỏ ngành khi đổi hệ.']);
@@ -127,6 +164,10 @@ class ChuongTrinhTruongController extends Controller
                 if ($duplicate->lockForUpdate()->first(['id'])) {
                     throw ValidationException::withMessages(['truong_id' => 'Đã tồn tại chương trình cùng trường, hệ và kỳ tuyển sinh.']);
                 }
+                // Preserve legacy labels unless the intake identity actually changes.
+                if ($id === null || $chuongTrinh->isDirty(self::TO_HOP)) {
+                    $this->generateLabels($chuongTrinh, Truong::findOrFail($chuongTrinh->truong_id), $system);
+                }
                 $chuongTrinh->save();
                 if ($industryIds !== null) {
                     $chuongTrinh->nganhHoc()->sync($industryIds);
@@ -141,9 +182,29 @@ class ChuongTrinhTruongController extends Controller
         return $this->response($chuongTrinh->refresh(), $id === null ? 'Tạo chương trình thành công.' : 'Cập nhật chương trình thành công.', $id === null ? 201 : 200);
     }
 
+    private function generateLabels(ChuongTrinhTruong $program, Truong $school, HeDuHoc $system): void
+    {
+        $schoolCode = preg_replace('/[^A-Z0-9_]/', '', strtoupper(Str::ascii($school->ma_truong))) ?: 'TRUONG'.$school->id;
+        $systemCode = preg_replace('/[^A-Z0-9]/', '', strtoupper(Str::ascii($system->ma_he))) ?: 'HE'.$system->id;
+        $month = sprintf('%02d', $program->thang_nhap_hoc);
+        $tail = '_'.substr($systemCode, 0, 12).'_'.$program->nam_tuyen_sinh.'_'.$month;
+        $sequence = 1;
+        do {
+            $suffix = $sequence === 1 ? '' : '_'.$sequence;
+            $code = substr($schoolCode, 0, 50 - strlen($tail) - strlen($suffix)).$tail.$suffix;
+            $exists = ChuongTrinhTruong::where('ma_chuong_trinh', $code)
+                ->when($program->exists, fn ($query) => $query->whereKeyNot($program->id))->exists();
+            $sequence++;
+        } while ($exists);
+        // The database unique index remains the final guard against concurrent collisions.
+        $program->ma_chuong_trinh = $code;
+        $nameSuffix = ' - '.$system->ma_he.' - Kỳ tháng '.$month.'/'.$program->nam_tuyen_sinh;
+        $program->ten_chuong_trinh = Str::substr($school->ten_truong, 0, 255 - Str::length($nameSuffix)).$nameSuffix;
+    }
+
     private function response(ChuongTrinhTruong $chuongTrinh, string $message, int $status = 200): JsonResponse
     {
         return response()->json(['success' => true, 'message' => $message,
-            'data' => new ChuongTrinhTruongResource($chuongTrinh->load(self::QUAN_HE))], $status);
+            'data' => new ChuongTrinhTruongResource($chuongTrinh->load(self::QUAN_HE)->loadExists('hoSoDuHoc'))], $status);
     }
 }
