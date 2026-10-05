@@ -7,6 +7,7 @@ import BannerManagement from '../pages/admin/BannerManagement.jsx'
 import SchoolList from '../pages/admin/SchoolList.jsx'
 import SchoolEditor from '../pages/admin/SchoolEditor.jsx'
 import RegionManagement from '../pages/admin/RegionManagement.jsx'
+import IndustryManagement from '../pages/admin/IndustryManagement.jsx'
 import { adminSections } from './adminSections.js'
 import Home from '../pages/Home.jsx'
 import Login from '../pages/Login.jsx'
@@ -23,6 +24,7 @@ export default function AppRoutes() {
           <Route index element={<AdminOverview />} />
           {adminSections.filter(({ path }) => path && path !== 'noi-dung' && path !== 'truong-chuong-trinh').map(({ path, title, icon }) => <Route key={path} path={path} element={<AdminPlaceholder title={title} icon={icon} />} />)}
           <Route path="truong-chuong-trinh" element={<SchoolList />} />
+          <Route path="truong-chuong-trinh/nganh-hoc" element={<IndustryManagement />} />
           <Route path="truong-chuong-trinh/khu-vuc" element={<RegionManagement />} />
           <Route path="truong-chuong-trinh/them" element={<SchoolEditor />} />
           <Route path="truong-chuong-trinh/:id/sua" element={<SchoolEditor />} />

@@ -7,6 +7,7 @@ use App\Http\Controllers\ChuongTrinhTruongController;
 use App\Http\Controllers\DangKyController;
 use App\Http\Controllers\HocSinhController;
 use App\Http\Controllers\KhuVucController;
+use App\Http\Controllers\NganhHocController;
 use App\Http\Controllers\PublicBannerController;
 use App\Http\Controllers\TruongController;
 use Illuminate\Support\Facades\Route;
@@ -49,7 +50,7 @@ Route::prefix('hoc-sinh')->middleware(['auth:api', 'jwt.hoat_dong', 'vai_tro:ADM
     Route::put('/{id}', [HocSinhController::class, 'update'])->whereNumber('id');
 });
 
-foreach (['truong' => TruongController::class, 'chuong-trinh-truong' => ChuongTrinhTruongController::class] as $prefix => $controller) {
+foreach (['nganh-hoc' => NganhHocController::class, 'truong' => TruongController::class, 'chuong-trinh-truong' => ChuongTrinhTruongController::class] as $prefix => $controller) {
     Route::prefix($prefix)->middleware(['auth:api', 'jwt.hoat_dong'])->group(function () use ($controller) {
         Route::get('/', [$controller, 'index'])->middleware('vai_tro:ADMIN,STAFF');
         Route::get('/{id}', [$controller, 'show'])->whereNumber('id')->middleware('vai_tro:ADMIN,STAFF');

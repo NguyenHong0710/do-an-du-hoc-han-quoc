@@ -52,7 +52,7 @@ export default function SchoolList() {
   return <section className="school-admin">
     <div className="admin-page-heading school-heading">
       <div><p className="eyebrow">TRƯỜNG & CHƯƠNG TRÌNH</p><h1>Danh sách trường</h1><p className="text-muted mb-0">Quản lý thông tin, hình ảnh và trạng thái công bố của trường.</p></div>
-      <div className="d-flex flex-wrap align-items-center gap-2"><Link to={`${basePath}/khu-vuc`} className="btn btn-outline-primary btn-sm">Quản lý khu vực</Link><Link to={`${basePath}/them`} className="btn btn-primary">Thêm trường</Link></div>
+      <div className="d-flex flex-wrap align-items-center gap-2"><Link to={`${basePath}/nganh-hoc`} className="btn btn-outline-primary btn-sm">Quản lý ngành học</Link><Link to={`${basePath}/khu-vuc`} className="btn btn-outline-primary btn-sm">Quản lý khu vực</Link><Link to={`${basePath}/them`} className="btn btn-primary">Thêm trường</Link></div>
     </div>
     {state?.notice && <div className="alert alert-success" role="status">{state.notice}</div>}
     <form className="school-filters" onSubmit={(event) => { event.preventDefault(); load({ ...filters, search: filters.search.trim(), page: 1 }) }}>

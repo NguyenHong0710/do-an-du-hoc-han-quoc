@@ -1,0 +1,10 @@
+.industry-filters { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto; }
+.industry-table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+.industry-table { width: 100%; min-width: 780px; margin-bottom: 0; font-size: 13px; }
+.industry-table > :not(caption) > * > * { padding: 16px; vertical-align: middle; border-color: var(--border); }
+.industry-table th { background: var(--surface-soft); color: var(--brand-navy); white-space: nowrap; }
+.industry-table td:nth-child(2) { max-width: 160px; overflow-wrap: anywhere; }
+.industry-table td:nth-child(3) { min-width: 160px; max-width: 260px; overflow-wrap: anywhere; }
+.industry-description { min-width: 180px; max-width: 300px; max-height: 100px; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 1199.98px) { .industry-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 575.98px) { .industry-filters { grid-template-columns: minmax(0, 1fr); } }
