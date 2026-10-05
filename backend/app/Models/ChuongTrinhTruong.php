@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ChuongTrinhTruong extends Model
@@ -19,7 +20,6 @@ class ChuongTrinhTruong extends Model
         'ten_chuong_trinh',
         'truong_id',
         'he_du_hoc_id',
-        'nganh_hoc_id',
         'nam_tuyen_sinh',
         'thang_nhap_hoc',
         'gpa_toi_thieu',
@@ -28,7 +28,8 @@ class ChuongTrinhTruong extends Model
         'nam_tot_nghiep_tu',
         'nam_tot_nghiep_den',
         'khoang_trong_toi_da',
-        'hoc_phi',
+        'hoc_phi_tu',
+        'hoc_phi_den',
         'don_vi_tien',
         'chu_ky_hoc_phi',
         'thong_tin_hoc_bong',
@@ -48,7 +49,6 @@ class ChuongTrinhTruong extends Model
         return [
             'truong_id' => 'integer',
             'he_du_hoc_id' => 'integer',
-            'nganh_hoc_id' => 'integer',
             'nam_tuyen_sinh' => 'integer',
             'thang_nhap_hoc' => 'integer',
             'gpa_toi_thieu' => 'decimal:2',
@@ -57,7 +57,8 @@ class ChuongTrinhTruong extends Model
             'nam_tot_nghiep_tu' => 'integer',
             'nam_tot_nghiep_den' => 'integer',
             'khoang_trong_toi_da' => 'integer',
-            'hoc_phi' => 'decimal:2',
+            'hoc_phi_tu' => 'decimal:2',
+            'hoc_phi_den' => 'decimal:2',
             'ngay_mo_don' => 'date:Y-m-d',
             'han_nop_ho_so' => 'date:Y-m-d',
             'da_xac_minh_day_du' => 'boolean',
@@ -80,10 +81,10 @@ class ChuongTrinhTruong extends Model
         return $this->belongsTo(HeDuHoc::class, 'he_du_hoc_id', 'id');
     }
 
-    /** @return BelongsTo<NganhHoc, $this> */
-    public function nganhHoc(): BelongsTo
+    /** @return BelongsToMany<NganhHoc, $this> */
+    public function nganhHoc(): BelongsToMany
     {
-        return $this->belongsTo(NganhHoc::class, 'nganh_hoc_id', 'id');
+        return $this->belongsToMany(NganhHoc::class, 'chuong_trinh_nganh', 'chuong_trinh_truong_id', 'nganh_hoc_id');
     }
 
     /** @return HasMany<HoSoDuHoc, $this> */

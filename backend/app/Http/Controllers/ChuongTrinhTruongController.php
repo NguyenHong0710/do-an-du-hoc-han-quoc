@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Http\Requests\LuuChuongTrinhTruongRequest;
 use App\Http\Resources\ChuongTrinhTruongResource;
 use App\Models\ChuongTrinhTruong;
+use App\Models\HeDuHoc;
+use App\Models\NganhHoc;
 use App\Models\Truong;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -14,7 +16,7 @@ use Illuminate\Validation\ValidationException;
 
 class ChuongTrinhTruongController extends Controller
 {
-    private const TO_HOP = ['truong_id', 'he_du_hoc_id', 'nganh_hoc_id', 'nam_tuyen_sinh', 'thang_nhap_hoc'];
+    private const TO_HOP = ['truong_id', 'he_du_hoc_id', 'nam_tuyen_sinh', 'thang_nhap_hoc'];
 
     private const QUAN_HE = ['truong', 'heDuHoc', 'nganhHoc'];
 
@@ -29,10 +31,13 @@ class ChuongTrinhTruongController extends Controller
             'per_page' => ['sometimes', 'integer', 'between:1,100'],
         ]);
         $query = ChuongTrinhTruong::with(self::QUAN_HE);
-        foreach (['truong_id', 'he_du_hoc_id', 'nganh_hoc_id', 'nam_tuyen_sinh'] as $field) {
+        foreach (['truong_id', 'he_du_hoc_id', 'nam_tuyen_sinh'] as $field) {
             if (isset($filters[$field])) {
                 $query->where($field, $filters[$field]);
             }
+        }
+        if (isset($filters['nganh_hoc_id'])) {
+            $query->whereHas('nganhHoc', fn ($query) => $query->where('nganh_hoc.id', $filters['nganh_hoc_id']));
         }
         $page = $query->orderByDesc('id')->paginate($filters['per_page'] ?? 15);
 
@@ -60,13 +65,17 @@ class ChuongTrinhTruongController extends Controller
 
     private function save(LuuChuongTrinhTruongRequest $request, ?string $id): JsonResponse
     {
-        $data = $request->validated();
+        $data = $request->safe()->except('nganh_hoc_ids');
+        $industryIds = $request->has('nganh_hoc_ids') ? array_map('intval', $request->validated('nganh_hoc_ids')) : null;
+        if ($industryIds !== null) {
+            sort($industryIds, SORT_NUMERIC);
+        }
         $snapshot = $id !== null ? ChuongTrinhTruong::findOrFail($id) : null;
         $schoolIds = array_unique(array_filter([$snapshot?->truong_id, $data['truong_id'] ?? null]));
         sort($schoolIds, SORT_NUMERIC);
 
         try {
-            $chuongTrinh = DB::transaction(function () use ($data, $id, $snapshot, $schoolIds) {
+            $chuongTrinh = DB::transaction(function () use ($data, $industryIds, $id, $snapshot, $schoolIds) {
                 // All program writers must lock the same parent schools, in ascending order.
                 foreach ($schoolIds as $schoolId) {
                     Truong::whereKey($schoolId)->lockForUpdate()->firstOrFail();
@@ -75,34 +84,53 @@ class ChuongTrinhTruongController extends Controller
                 if ($snapshot && $snapshot->truong_id !== $chuongTrinh->truong_id) {
                     throw ValidationException::withMessages(['truong_id' => 'Chương trình vừa được chuyển trường. Vui lòng tải lại và thử lại.']);
                 }
+                $oldIndustryIds = $id !== null ? $chuongTrinh->nganhHoc()->orderBy('nganh_hoc.id')->pluck('nganh_hoc.id')->all() : [];
+                $nextIndustryIds = $industryIds ?? $oldIndustryIds;
+                $industriesChanged = $nextIndustryIds !== $oldIndustryIds;
+                $oldSystemId = $chuongTrinh->he_du_hoc_id;
                 $chuongTrinh->fill($data);
+                $system = HeDuHoc::whereKey($chuongTrinh->he_du_hoc_id)->lockForUpdate()->firstOrFail();
+                if (($id === null || $oldSystemId !== $chuongTrinh->he_du_hoc_id) && $system->trang_thai !== 'HOAT_DONG') {
+                    throw ValidationException::withMessages(['he_du_hoc_id' => 'Chỉ chọn hệ đang hoạt động.']);
+                }
+                if ($system->ma_he === 'D4-1' && $nextIndustryIds !== []) {
+                    throw ValidationException::withMessages(['nganh_hoc_ids' => 'Hệ D4-1 không được có ngành. Hãy gửi danh sách rỗng nếu muốn bỏ ngành khi đổi hệ.']);
+                }
+                $industries = NganhHoc::whereIn('id', $nextIndustryIds)->orderBy('id')->lockForUpdate()->get();
+                if ($industries->count() !== count($nextIndustryIds)
+                    || $industries->contains(fn ($nganh) => ! in_array($nganh->id, $oldIndustryIds, true) && $nganh->trang_thai !== 'HOAT_DONG')) {
+                    throw ValidationException::withMessages(['nganh_hoc_ids' => 'Ngành mới chọn phải tồn tại và đang hoạt động.']);
+                }
                 $errors = LuuChuongTrinhTruongRequest::loiRangBuoc($chuongTrinh->getAttributes());
                 if ($errors) {
                     throw ValidationException::withMessages($errors);
                 }
-                $dieuKien = ['truong_id', 'he_du_hoc_id', 'nganh_hoc_id', 'nam_tuyen_sinh', 'thang_nhap_hoc',
+                $dieuKien = ['truong_id', 'he_du_hoc_id', 'nam_tuyen_sinh', 'thang_nhap_hoc',
                     'gpa_toi_thieu', 'thang_diem_gpa', 'topik_toi_thieu', 'nam_tot_nghiep_tu', 'nam_tot_nghiep_den',
-                    'khoang_trong_toi_da', 'hoc_phi', 'don_vi_tien', 'chu_ky_hoc_phi', 'dieu_kien_khac'];
-                if ($id !== null && $chuongTrinh->isDirty($dieuKien) && $chuongTrinh->da_xac_minh_day_du
+                    'khoang_trong_toi_da', 'hoc_phi_tu', 'hoc_phi_den', 'don_vi_tien', 'chu_ky_hoc_phi', 'dieu_kien_khac'];
+                if ($id !== null && ($chuongTrinh->isDirty($dieuKien) || $industriesChanged) && $chuongTrinh->da_xac_minh_day_du
                     && ! (isset($data['nguon_du_lieu'], $data['ngay_xac_minh']) && ($data['da_xac_minh_day_du'] ?? false))) {
                     throw ValidationException::withMessages(['da_xac_minh_day_du' => 'Điều kiện đã thay đổi. Đặt chưa xác minh hoặc gửi lại xác nhận cùng nguồn và ngày xác minh.']);
                 }
-                if ($id !== null && $chuongTrinh->isDirty(self::TO_HOP) && $chuongTrinh->hoSoDuHoc()->lockForUpdate()->first(['id'])) {
+                if ($id !== null && ($chuongTrinh->isDirty(self::TO_HOP) || $industriesChanged) && $chuongTrinh->hoSoDuHoc()->lockForUpdate()->first(['id'])) {
                     throw ValidationException::withMessages(['truong_id' => 'Không đổi trường/hệ/ngành/kỳ của chương trình đã có hồ sơ tham chiếu.']);
                 }
 
                 $duplicate = ChuongTrinhTruong::query();
                 foreach (self::TO_HOP as $field) {
-                    // where(field, null) becomes IS NULL; include draft/hidden rows too.
+                    // Include draft and hidden rows when enforcing the intake identity.
                     $duplicate->where($field, $chuongTrinh->getAttribute($field));
                 }
                 if ($id !== null) {
                     $duplicate->whereKeyNot($id);
                 }
                 if ($duplicate->lockForUpdate()->first(['id'])) {
-                    throw ValidationException::withMessages(['truong_id' => 'Đã tồn tại chương trình cùng trường, hệ, ngành và kỳ tuyển sinh.']);
+                    throw ValidationException::withMessages(['truong_id' => 'Đã tồn tại chương trình cùng trường, hệ và kỳ tuyển sinh.']);
                 }
                 $chuongTrinh->save();
+                if ($industryIds !== null) {
+                    $chuongTrinh->nganhHoc()->sync($industryIds);
+                }
 
                 return $chuongTrinh;
             });

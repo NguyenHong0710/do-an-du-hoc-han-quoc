@@ -33,7 +33,10 @@ class LuuChuongTrinhTruongRequest extends FormRequest
             'ten_chuong_trinh' => [...$required, 'string', 'max:255'],
             'truong_id' => [...$required, 'integer', 'exists:truong,id'],
             'he_du_hoc_id' => [...$required, 'integer', 'exists:he_du_hoc,id'],
-            'nganh_hoc_id' => ['nullable', 'integer', 'exists:nganh_hoc,id'],
+            'nganh_hoc_ids' => ['sometimes', 'array', 'list'],
+            'nganh_hoc_ids.*' => ['required', 'integer', 'distinct', 'exists:nganh_hoc,id'],
+            'nganh_hoc_id' => ['prohibited'],
+            'hoc_phi' => ['prohibited'],
             'nam_tuyen_sinh' => [...$required, 'integer', 'between:1900,9999'],
             'thang_nhap_hoc' => [...$required, 'integer', 'between:1,12'],
             'gpa_toi_thieu' => ['nullable', 'numeric', 'decimal:0,2', 'between:0,100'],
@@ -42,7 +45,8 @@ class LuuChuongTrinhTruongRequest extends FormRequest
             'nam_tot_nghiep_tu' => ['nullable', 'integer', 'between:1900,9999'],
             'nam_tot_nghiep_den' => ['nullable', 'integer', 'between:1900,9999'],
             'khoang_trong_toi_da' => ['nullable', 'integer', 'between:0,65535'],
-            'hoc_phi' => ['nullable', 'numeric', 'decimal:0,2', 'between:0,9999999999999.99'],
+            'hoc_phi_tu' => ['nullable', 'numeric', 'decimal:0,2', 'between:0,9999999999999.99'],
+            'hoc_phi_den' => ['nullable', 'numeric', 'decimal:0,2', 'between:0,9999999999999.99'],
             'don_vi_tien' => ['nullable', 'string', 'regex:/^[A-Z]{3}$/'],
             'chu_ky_hoc_phi' => ['nullable', Rule::in(['KHOA_HOC', 'HOC_KY', 'NAM'])],
             'thong_tin_hoc_bong' => ['nullable', 'string', 'max:16000'],
@@ -79,19 +83,22 @@ class LuuChuongTrinhTruongRequest extends FormRequest
         if (($gpa === null) !== ($thang === null) || ($gpa !== null && ($thang <= 0 || $thang > 100 || $gpa < 0 || $gpa > $thang))) {
             $errors['gpa_toi_thieu'] = 'GPA và thang phải cùng có hoặc cùng null; 0 <= GPA <= thang <= 100, thang > 0.';
         }
-        $phi = array_map(fn ($field) => ($state[$field] ?? null) !== null, ['hoc_phi', 'don_vi_tien', 'chu_ky_hoc_phi']);
-        if (count(array_unique($phi)) > 1) {
-            $errors['hoc_phi'] = 'Học phí, tiền tệ và chu kỳ phải cùng có giá trị hoặc cùng null.';
+        $hasFee = isset($state['hoc_phi_tu']) || isset($state['hoc_phi_den']);
+        if ($hasFee !== isset($state['don_vi_tien']) || $hasFee !== isset($state['chu_ky_hoc_phi'])) {
+            $errors['hoc_phi_tu'] = 'Có học phí thì cần tiền tệ và chu kỳ; không có học phí thì cả hai phải null.';
+        }
+        if (isset($state['hoc_phi_tu'], $state['hoc_phi_den']) && $state['hoc_phi_tu'] > $state['hoc_phi_den']) {
+            $errors['hoc_phi_den'] = 'Học phí đến không được nhỏ hơn học phí từ.';
         }
         foreach ([['nam_tot_nghiep_tu', 'nam_tot_nghiep_den'], ['ngay_mo_don', 'han_nop_ho_so']] as [$from, $to]) {
             if (isset($state[$from], $state[$to]) && $state[$from] > $state[$to]) {
                 $errors[$to] = 'Mốc kết thúc không được trước mốc bắt đầu.';
             }
         }
-        if (($state['da_xac_minh_day_du'] ?? false) || ($state['trang_thai'] ?? 'NHAP') === 'CONG_KHAI') {
+        if ($state['da_xac_minh_day_du'] ?? false) {
             foreach (['nguon_du_lieu', 'ngay_xac_minh'] as $field) {
                 if (empty($state[$field])) {
-                    $errors[$field] = 'Cần nguồn và ngày xác minh khi đã xác minh đầy đủ hoặc công khai.';
+                    $errors[$field] = 'Cần nguồn và ngày xác minh khi đã xác minh đầy đủ.';
                 }
             }
         }
@@ -105,6 +112,10 @@ class LuuChuongTrinhTruongRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'array' => 'Danh sách ngành phải là mảng ID.',
+            'list' => 'Danh sách ngành phải là một danh sách tuần tự.',
+            'distinct' => 'Không chọn trùng ngành trong chương trình.',
+            'prohibited' => 'Trường :attribute đã ngừng sử dụng; hãy dùng nganh_hoc_ids hoặc hoc_phi_tu/hoc_phi_den.',
             'required' => 'Trường :attribute là bắt buộc.',
             'string' => 'Trường :attribute phải là chuỗi.',
             'integer' => 'Trường :attribute phải là số nguyên.',

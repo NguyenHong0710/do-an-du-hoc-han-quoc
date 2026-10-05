@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class NganhHoc extends Model
@@ -35,9 +36,9 @@ class NganhHoc extends Model
         return $this->hasMany(HocSinh::class, 'nganh_mong_muon_id', 'id');
     }
 
-    /** @return HasMany<ChuongTrinhTruong, $this> */
-    public function chuongTrinhTruong(): HasMany
+    /** @return BelongsToMany<ChuongTrinhTruong, $this> */
+    public function chuongTrinhTruong(): BelongsToMany
     {
-        return $this->hasMany(ChuongTrinhTruong::class, 'nganh_hoc_id', 'id');
+        return $this->belongsToMany(ChuongTrinhTruong::class, 'chuong_trinh_nganh', 'nganh_hoc_id', 'chuong_trinh_truong_id');
     }
 }

@@ -1,4 +1,24 @@
-# STAGE 3C — Báo cáo tạo và review migration
+# Migration — trạng thái sau Bước 2C (05/10/2026)
+
+Schema hiện tại: **21 bảng nghiệp vụ, 225 cột, 29 FK**. Các thống kê Stage 3C bên dưới là báo cáo lịch sử của bộ migration ban đầu, không phải schema hiện tại.
+
+Ba migration mới, giữ nguyên mọi migration đã chạy trước đó:
+
+1. `2026_10_05_000001_expand_chuong_trinh_nganh_and_hoc_phi.php`: kiểm tra trùng kỳ/D4 có ngành; tạo pivot 3 cột, hai FK RESTRICT, unique cặp, không timestamps; thêm hai mức học phí và backfill từ cột cũ.
+2. `2026_10_05_000002_contract_chuong_trinh_nganh_and_hoc_phi.php`: kiểm tra đầy đủ backfill, thay unique bằng trường/hệ/năm/tháng, bỏ cột ngành/học phí cũ và thay CHECK học phí. GPA giữ nguyên.
+3. `2026_10_05_000003_add_specific_he_du_hoc.php`: thêm D2-1/Cao đẳng, D2-2/Đại học, D2-3/Thạc sĩ; ngừng D2 cũ, không đổi các tham chiếu hiện tại.
+
+Đã chạy `php artisan migrate`: cả ba DONE, batch 5; `migrate:status` đều Ran. Trước migration không có trùng unique mới. Sau migration giữ 4 chương trình và ID, 2 liên kết ngành; học phí hai mức bằng giá trị cũ, tiền tệ/chu kỳ giữ nguyên. Dữ liệu trường/khu vực/học sinh/hồ sơ và danh mục ngành không thay đổi.
+
+**Vận hành/rollback:** dừng các luồng ghi chương trình/danh mục trong toàn bộ expand → contract → catalog. MariaDB DDL có implicit commit, không giả định transaction có thể hoàn tác DDL. Đã lưu snapshot dữ liệu/schema liên quan ngoài repository trước lần chạy development. Nếu DDL lỗi giữa chừng, kiểm tra schema và migration status rồi phục hồi/tiếp tục có kiểm soát; không chạy lại mù quáng hoặc dùng fresh/reset.
+
+Rollback contract từ chối trước DDL nếu có nhiều ngành, học phí khác hai đầu hoặc chỉ một đầu. Rollback expand chỉ xóa pivot/cột mới khi khớp hoàn toàn cấu trúc cũ. Rollback danh mục từ chối khi hệ mới có tham chiếu hoặc đã bị sửa. Không tự chọn một ngành, không đổi khoảng thành một số, không xóa dữ liệu để ép rollback. Chưa chạy rollback DDL trên development; đã test các guard bằng SQLite trong bộ nhớ.
+
+Không sửa/chạy Seeder. Seeder chương trình DEMO cũ thuộc schema trước 2C, không dùng để nhập chương trình sau chuyển đổi. Nhập dữ liệu qua API đã cập nhật; việc cập nhật Seeder không thuộc lượt này.
+
+---
+
+## Báo cáo lịch sử STAGE 3C — trước các migration bổ sung
 
 Đồ án: **XÂY DỰNG WEBSITE TƯ VẤN VÀ QUẢN LÝ HỒ SƠ DU HỌC HÀN QUỐC**.
 

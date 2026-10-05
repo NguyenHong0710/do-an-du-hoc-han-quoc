@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\ChuongTrinhTruong;
 use App\Models\NguoiDung;
 use App\Models\Truong;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -29,12 +30,22 @@ class TruongChuongTrinhTest extends TestCase
             (require database_path('migrations/'.$file))->up();
         }
         HocSinhSqliteSchema::create();
-        TruongSqliteSchema::createCheckedTable('chuong_trinh_truong', '2026_09_18_000008_create_chuong_trinh_truong_table.php');
+        TruongSqliteSchema::createCheckedTable('chuong_trinh_truong', '2026_09_18_000008_create_chuong_trinh_truong_table.php', true);
         TruongSqliteSchema::createCheckedTable('ho_so_du_hoc', '2026_09_18_000009_create_ho_so_du_hoc_table.php');
         DB::table('khu_vuc')->insert(['id' => 1, 'ma_khu_vuc' => 'SEOUL', 'ten_khu_vuc' => 'Seoul']);
-        DB::table('he_du_hoc')->insert(['id' => 1, 'ma_he' => 'D2', 'ten_he' => 'Đại học']);
+        DB::table('he_du_hoc')->insert(['id' => 1, 'ma_he' => 'D2-2', 'ten_he' => 'Đại học']);
         DB::table('nganh_hoc')->insert(['id' => 1, 'ma_nganh' => 'CNTT', 'ten_nganh' => 'Công nghệ thông tin']);
         Truong::create(['ma_truong' => 'T1', 'ten_truong' => 'Trường Seoul', 'khu_vuc_id' => 1]);
+        DB::table('he_du_hoc')->insert([
+            ['id' => 2, 'ma_he' => 'D4-1', 'ten_he' => 'Hệ tiếng', 'trang_thai' => 'HOAT_DONG'],
+            ['id' => 3, 'ma_he' => 'D2-1', 'ten_he' => 'Cao đẳng', 'trang_thai' => 'HOAT_DONG'],
+            ['id' => 4, 'ma_he' => 'D2-3', 'ten_he' => 'Thạc sĩ', 'trang_thai' => 'HOAT_DONG'],
+            ['id' => 5, 'ma_he' => 'D2', 'ten_he' => 'Hệ cũ', 'trang_thai' => 'NGUNG_HOAT_DONG'],
+        ]);
+        DB::table('nganh_hoc')->insert([
+            ['id' => 2, 'ma_nganh' => 'QTKD', 'ten_nganh' => 'Quản trị kinh doanh', 'trang_thai' => 'HOAT_DONG'],
+            ['id' => 3, 'ma_nganh' => 'OLD', 'ten_nganh' => 'Ngành cũ', 'trang_thai' => 'NGUNG_HOAT_DONG'],
+        ]);
         ChuongTrinhTruong::create($this->programPayload());
         Storage::fake('public');
     }
@@ -56,7 +67,7 @@ class TruongChuongTrinhTest extends TestCase
     private function programPayload(array $overrides = []): array
     {
         return array_replace(['ma_chuong_trinh' => 'CT1', 'ten_chuong_trinh' => 'Đại học 2027',
-            'truong_id' => 1, 'he_du_hoc_id' => 1, 'nganh_hoc_id' => null,
+            'truong_id' => 1, 'he_du_hoc_id' => 1, 'nganh_hoc_ids' => [],
             'nam_tuyen_sinh' => 2027, 'thang_nhap_hoc' => 3], $overrides);
     }
 
@@ -317,16 +328,16 @@ class TruongChuongTrinhTest extends TestCase
     public function test_admin_manages_program_fields_and_receives_related_names(): void
     {
         $token = $this->token();
-        $payload = $this->programPayload(['ma_chuong_trinh' => 'CT2', 'nganh_hoc_id' => 1,
+        $payload = $this->programPayload(['ma_chuong_trinh' => 'CT2', 'thang_nhap_hoc' => 9, 'nganh_hoc_ids' => [1],
             'gpa_toi_thieu' => 6.5, 'thang_diem_gpa' => 10, 'topik_toi_thieu' => 0,
             'nam_tot_nghiep_tu' => 2020, 'nam_tot_nghiep_den' => 2026, 'khoang_trong_toi_da' => 36,
-            'hoc_phi' => 5000000, 'don_vi_tien' => 'krw', 'chu_ky_hoc_phi' => 'NAM',
+            'hoc_phi_tu' => 5000000, 'hoc_phi_den' => 5000000, 'don_vi_tien' => 'krw', 'chu_ky_hoc_phi' => 'NAM',
             'thong_tin_hoc_bong' => 'Theo xét tuyển', 'ngay_mo_don' => '2026-10-01', 'han_nop_ho_so' => '2026-12-01',
             'dieu_kien_khac' => 'Phỏng vấn', 'can_danh_gia_thu_cong' => true, 'da_xac_minh_day_du' => true,
             'nguon_du_lieu' => 'https://example.edu/admission', 'ngay_xac_minh' => '2026-09-19', 'trang_thai' => 'CONG_KHAI']);
         $response = $this->api('POST', '/chuong-trinh-truong', $payload, $token);
-        $response->assertCreated()->assertJsonPath('data.hoc_phi', '5000000.00')->assertJsonPath('data.don_vi_tien', 'KRW')
-            ->assertJsonPath('data.nganh_hoc.ten_nganh', 'Công nghệ thông tin')->assertJsonPath('data.he_du_hoc.ten_he', 'Đại học')
+        $response->assertCreated()->assertJsonPath('data.hoc_phi_tu', '5000000.00')->assertJsonPath('data.don_vi_tien', 'KRW')
+            ->assertJsonPath('data.nganh_hoc.0.ten_nganh', 'Công nghệ thông tin')->assertJsonPath('data.he_du_hoc.ten_he', 'Đại học')
             ->assertJsonPath('data.truong.ten_truong', 'Trường Seoul')->assertJsonPath('data.topik_toi_thieu', 0);
         $id = $response->json('data.id');
         $this->api('PUT', '/chuong-trinh-truong/'.$id, ['ma_chuong_trinh' => 'CT2', 'thong_tin_hoc_bong' => 'Cập nhật'], $token)
@@ -347,15 +358,15 @@ class TruongChuongTrinhTest extends TestCase
         $this->api('POST', '/truong', ['ma_truong' => 'BAD', 'ten_truong' => 'Bad', 'khu_vuc_id' => 999], $token)
             ->assertUnprocessable()->assertJsonValidationErrors('khu_vuc_id');
         $this->api('POST', '/chuong-trinh-truong', $this->programPayload([
-            'ma_chuong_trinh' => 'BAD', 'truong_id' => 999, 'he_du_hoc_id' => 999, 'nganh_hoc_id' => 999,
+            'ma_chuong_trinh' => 'BAD', 'truong_id' => 999, 'he_du_hoc_id' => 999, 'nganh_hoc_ids' => [999],
             'thang_nhap_hoc' => 13, 'topik_toi_thieu' => 7, 'trang_thai' => 'INVALID',
-        ]), $token)->assertUnprocessable()->assertJsonValidationErrors(['truong_id', 'he_du_hoc_id', 'nganh_hoc_id', 'thang_nhap_hoc', 'topik_toi_thieu', 'trang_thai']);
+        ]), $token)->assertUnprocessable()->assertJsonValidationErrors(['truong_id', 'he_du_hoc_id', 'nganh_hoc_ids.0', 'thang_nhap_hoc', 'topik_toi_thieu', 'trang_thai']);
         foreach ([
             [['gpa_toi_thieu' => 8], 'gpa_toi_thieu'],
-            [['hoc_phi' => 100], 'hoc_phi'],
+            [['hoc_phi_tu' => 100], 'hoc_phi_tu'],
             [['nam_tot_nghiep_tu' => 2026, 'nam_tot_nghiep_den' => 2020], 'nam_tot_nghiep_den'],
             [['ngay_mo_don' => '2026-12-01', 'han_nop_ho_so' => '2026-10-01'], 'han_nop_ho_so'],
-            [['trang_thai' => 'CONG_KHAI'], 'nguon_du_lieu'],
+            [['da_xac_minh_day_du' => true], 'nguon_du_lieu'],
             [['dieu_kien_khac' => 'Phỏng vấn', 'can_danh_gia_thu_cong' => false], 'can_danh_gia_thu_cong'],
         ] as [$input, $field]) {
             $this->api('PUT', '/chuong-trinh-truong/1', $input, $token)->assertUnprocessable()->assertJsonValidationErrors($field);
@@ -365,19 +376,18 @@ class TruongChuongTrinhTest extends TestCase
         $this->assertSame('10.00', ChuongTrinhTruong::find(1)->thang_diem_gpa);
     }
 
-    public function test_duplicates_are_rejected_even_with_null_major_and_hidden_program(): void
+    public function test_new_intake_identity_ignores_industries_and_includes_hidden_programs(): void
     {
         $token = $this->token();
         ChuongTrinhTruong::find(1)->update(['trang_thai' => 'AN']);
-        $this->api('POST', '/chuong-trinh-truong', $this->programPayload(['ma_chuong_trinh' => 'CT-TRUNG']), $token)
-            ->assertUnprocessable()->assertJsonValidationErrors('truong_id');
+        foreach ([[], [1], [1, 2]] as $ids) {
+            $this->api('POST', '/chuong-trinh-truong', $this->programPayload(['ma_chuong_trinh' => 'OTHER', 'nganh_hoc_ids' => $ids]), $token)
+                ->assertUnprocessable()->assertJsonValidationErrors('truong_id');
+        }
         $this->api('POST', '/chuong-trinh-truong', $this->programPayload(['thang_nhap_hoc' => 9]), $token)
             ->assertUnprocessable()->assertJsonValidationErrors('ma_chuong_trinh');
-        $response = $this->api('POST', '/chuong-trinh-truong', $this->programPayload(['ma_chuong_trinh' => 'CT2', 'nganh_hoc_id' => 1]), $token);
-        $response->assertCreated();
-        $id = $response->json('data.id');
-        $this->api('PUT', '/chuong-trinh-truong/'.$id, ['nganh_hoc_id' => null], $token)->assertUnprocessable();
-        $this->assertSame(1, ChuongTrinhTruong::find($id)->nganh_hoc_id);
+        $created = $this->api('POST', '/chuong-trinh-truong', $this->programPayload(['ma_chuong_trinh' => 'CT2', 'thang_nhap_hoc' => 9, 'nganh_hoc_ids' => [1]]), $token)->assertCreated();
+        $this->api('PUT', '/chuong-trinh-truong/'.$created->json('data.id'), ['thang_nhap_hoc' => 3], $token)->assertUnprocessable();
         $this->api('PUT', '/chuong-trinh-truong/1', ['ma_chuong_trinh' => 'CT1'], $token)->assertOk();
         $this->assertDatabaseCount('chuong_trinh_truong', 2);
     }
@@ -397,5 +407,112 @@ class TruongChuongTrinhTest extends TestCase
         $this->api('PUT', '/chuong-trinh-truong/'.$response->json('data.id'), ['truong_id' => 2], $token)
             ->assertOk()->assertJsonPath('data.truong.ten_truong', 'Trường 2');
         $this->assertSame(3, ChuongTrinhTruong::find(1)->thang_nhap_hoc);
+    }
+
+    public function test_industry_lists_support_each_system_and_partial_updates(): void
+    {
+        $token = $this->token();
+        foreach ([1, 3, 4] as $system) {
+            $created = $this->api('POST', '/chuong-trinh-truong', $this->programPayload([
+                'ma_chuong_trinh' => 'MULTI'.$system, 'he_du_hoc_id' => $system, 'thang_nhap_hoc' => 9,
+                'nganh_hoc_ids' => [2, 1],
+            ]), $token)->assertCreated()->assertJsonPath('data.nganh_hoc_ids', [1, 2])->assertJsonCount(2, 'data.nganh_hoc');
+            $id = $created->json('data.id');
+            $this->api('PUT', '/chuong-trinh-truong/'.$id, ['ten_chuong_trinh' => 'Đổi tên'], $token)
+                ->assertOk()->assertJsonPath('data.nganh_hoc_ids', [1, 2]);
+            $this->api('PUT', '/chuong-trinh-truong/'.$id, ['nganh_hoc_ids' => [2]], $token)
+                ->assertOk()->assertJsonPath('data.nganh_hoc_ids', [2]);
+            $this->api('GET', '/chuong-trinh-truong?nganh_hoc_id=2&he_du_hoc_id='.$system, [], $token)
+                ->assertOk()->assertJsonPath('data.pagination.total', 1)->assertJsonPath('data.items.0.id', $id);
+            $this->api('PUT', '/chuong-trinh-truong/'.$id, ['nganh_hoc_ids' => []], $token)
+                ->assertOk()->assertJsonPath('data.nganh_hoc_ids', []);
+            $this->api('GET', '/chuong-trinh-truong?nganh_hoc_id=2&he_du_hoc_id='.$system, [], $token)
+                ->assertOk()->assertJsonPath('data.pagination.total', 0);
+        }
+        $d4 = $this->programPayload(['ma_chuong_trinh' => 'D4', 'he_du_hoc_id' => 2]);
+        $this->api('POST', '/chuong-trinh-truong', array_replace($d4, ['nganh_hoc_ids' => [1]]), $token)
+            ->assertUnprocessable()->assertJsonValidationErrors('nganh_hoc_ids');
+        $this->api('POST', '/chuong-trinh-truong', $d4, $token)->assertCreated()->assertJsonPath('data.nganh_hoc_ids', []);
+        $this->api('PUT', '/chuong-trinh-truong/1', ['nganh_hoc_ids' => [1, 1]], $token)
+            ->assertUnprocessable()->assertJsonValidationErrors('nganh_hoc_ids.0');
+        $this->api('PUT', '/chuong-trinh-truong/1', ['nganh_hoc_ids' => [1]], $token)->assertOk();
+        $this->api('PUT', '/chuong-trinh-truong/1', ['he_du_hoc_id' => 2, 'thang_nhap_hoc' => 6], $token)->assertUnprocessable();
+        $this->assertDatabaseHas('chuong_trinh_nganh', ['chuong_trinh_truong_id' => 1, 'nganh_hoc_id' => 1]);
+    }
+
+    public function test_inactive_catalog_entries_can_be_retained_but_not_newly_selected(): void
+    {
+        $token = $this->token();
+        $this->api('POST', '/chuong-trinh-truong', $this->programPayload(['ma_chuong_trinh' => 'OLD', 'he_du_hoc_id' => 5]), $token)
+            ->assertUnprocessable()->assertJsonValidationErrors('he_du_hoc_id');
+        $this->api('PUT', '/chuong-trinh-truong/1', ['he_du_hoc_id' => 5], $token)->assertUnprocessable();
+        $this->api('PUT', '/chuong-trinh-truong/1', ['nganh_hoc_ids' => [3]], $token)
+            ->assertUnprocessable()->assertJsonValidationErrors('nganh_hoc_ids');
+        // Simulate references created before the catalog entries were retired.
+        DB::table('chuong_trinh_truong')->where('id', 1)->update(['he_du_hoc_id' => 5]);
+        ChuongTrinhTruong::find(1)->nganhHoc()->attach(3);
+        $this->api('GET', '/chuong-trinh-truong/1', [], $token)->assertOk()->assertJsonPath('data.nganh_hoc_ids', [3]);
+        $this->api('PUT', '/chuong-trinh-truong/1', ['ten_chuong_trinh' => 'Giữ dữ liệu cũ', 'he_du_hoc_id' => 5, 'nganh_hoc_ids' => [3, 1]], $token)
+            ->assertOk()->assertJsonPath('data.nganh_hoc_ids', [1, 3]);
+        $this->api('PUT', '/chuong-trinh-truong/1', ['nganh_hoc_ids' => []], $token)->assertOk();
+        $this->api('PUT', '/chuong-trinh-truong/1', ['nganh_hoc_ids' => [3]], $token)->assertUnprocessable();
+    }
+
+    public function test_fee_ranges_zero_and_gpa_pairs_keep_unknown_values_explicit(): void
+    {
+        $token = $this->token();
+        foreach ([[100, 200], [100, null], [null, 200], [0, 0], [null, null]] as [$from, $to]) {
+            $hasFee = $from !== null || $to !== null;
+            $this->api('PUT', '/chuong-trinh-truong/1', ['hoc_phi_tu' => $from, 'hoc_phi_den' => $to,
+                'don_vi_tien' => $hasFee ? 'KRW' : null, 'chu_ky_hoc_phi' => $hasFee ? 'NAM' : null], $token)
+                ->assertOk()->assertJsonPath('data.hoc_phi_tu', $from === null ? null : number_format($from, 2, '.', ''))
+                ->assertJsonPath('data.hoc_phi_den', $to === null ? null : number_format($to, 2, '.', ''));
+            $this->assertDatabaseHas('chuong_trinh_truong', ['id' => 1, 'hoc_phi_tu' => $from, 'hoc_phi_den' => $to]);
+        }
+        foreach ([['hoc_phi_tu' => 2, 'hoc_phi_den' => 1, 'don_vi_tien' => 'KRW', 'chu_ky_hoc_phi' => 'NAM'],
+            ['hoc_phi_tu' => 0], ['hoc_phi_den' => 0, 'don_vi_tien' => 'KRW'], ['hoc_phi_tu' => 0, 'chu_ky_hoc_phi' => 'NAM'],
+            ['don_vi_tien' => 'KRW'], ['chu_ky_hoc_phi' => 'NAM'],
+            ['hoc_phi_tu' => -1, 'don_vi_tien' => 'KRW', 'chu_ky_hoc_phi' => 'NAM'],
+            ['gpa_toi_thieu' => 0], ['thang_diem_gpa' => 10], ['gpa_toi_thieu' => 5, 'thang_diem_gpa' => 4]] as $invalid) {
+            $this->api('PUT', '/chuong-trinh-truong/1', $invalid, $token)->assertUnprocessable();
+        }
+        $this->api('PUT', '/chuong-trinh-truong/1', ['gpa_toi_thieu' => 0, 'thang_diem_gpa' => 10, 'topik_toi_thieu' => 0], $token)
+            ->assertOk()->assertJsonPath('data.gpa_toi_thieu', '0.00')->assertJsonPath('data.topik_toi_thieu', 0);
+    }
+
+    public function test_publication_and_reverification_apply_to_industries_and_fee_ranges(): void
+    {
+        $token = $this->token();
+        $this->api('PUT', '/chuong-trinh-truong/1', ['trang_thai' => 'CONG_KHAI'], $token)
+            ->assertOk()->assertJsonPath('data.nguon_du_lieu', null)->assertJsonPath('data.ngay_xac_minh', null)
+            ->assertJsonPath('data.da_xac_minh_day_du', false)->assertJsonPath('data.topik_toi_thieu', null);
+        $this->api('PUT', '/chuong-trinh-truong/1', ['da_xac_minh_day_du' => true], $token)
+            ->assertUnprocessable()->assertJsonValidationErrors(['nguon_du_lieu', 'ngay_xac_minh']);
+        $verify = ['da_xac_minh_day_du' => true, 'nguon_du_lieu' => 'https://example.edu/admission', 'ngay_xac_minh' => '2026-10-05'];
+        $this->api('PUT', '/chuong-trinh-truong/1', $verify, $token)->assertOk()->assertJsonPath('data.topik_toi_thieu', null);
+        foreach ([['nganh_hoc_ids' => [1, 2]], ['hoc_phi_tu' => 0, 'don_vi_tien' => 'KRW', 'chu_ky_hoc_phi' => 'NAM']] as $change) {
+            $this->api('PUT', '/chuong-trinh-truong/1', $change, $token)->assertUnprocessable()->assertJsonValidationErrors('da_xac_minh_day_du');
+            $this->api('PUT', '/chuong-trinh-truong/1', $change + $verify, $token)->assertOk()->assertJsonPath('data.da_xac_minh_day_du', true);
+        }
+        $this->api('PUT', '/chuong-trinh-truong/1', ['nganh_hoc_ids' => [], 'da_xac_minh_day_du' => false], $token)
+            ->assertOk()->assertJsonPath('data.da_xac_minh_day_du', false);
+    }
+
+    public function test_pivot_failure_rolls_back_program_and_industry_changes_together(): void
+    {
+        $token = $this->token();
+        $program = ChuongTrinhTruong::find(1);
+        $program->nganhHoc()->attach(1);
+        $before = $program->getAttributes();
+        DB::statement("CREATE TRIGGER reject_test_industry BEFORE INSERT ON chuong_trinh_nganh BEGIN SELECT RAISE(ABORT, 'Simulated pivot failure'); END");
+        $this->withoutExceptionHandling();
+        try {
+            $this->api('PUT', '/chuong-trinh-truong/1', ['ten_chuong_trinh' => 'Không được lưu', 'nganh_hoc_ids' => [2]], $token);
+            $this->fail('Expected pivot write failure.');
+        } catch (QueryException $exception) {
+            $this->assertStringContainsString('Simulated pivot failure', $exception->getMessage());
+        }
+        $this->assertSame($before, $program->fresh()->getAttributes());
+        $this->assertSame([1], $program->nganhHoc()->pluck('nganh_hoc.id')->all());
     }
 }
