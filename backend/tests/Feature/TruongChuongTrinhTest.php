@@ -5,8 +5,12 @@ namespace Tests\Feature;
 use App\Models\ChuongTrinhTruong;
 use App\Models\NguoiDung;
 use App\Models\Truong;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
+use RuntimeException;
 use Tests\Support\HocSinhSqliteSchema;
 use Tests\Support\TruongSqliteSchema;
 use Tests\TestCase;
@@ -20,7 +24,8 @@ class TruongChuongTrinhTest extends TestCase
         $this->assertSame(':memory:', DB::connection()->getDatabaseName());
         foreach (['2026_09_18_000001_create_nguoi_dung_table.php', '2026_09_18_000002_create_khu_vuc_table.php',
             '2026_09_18_000003_create_he_du_hoc_table.php', '2026_09_18_000004_create_nganh_hoc_table.php',
-            '2026_09_18_000005_create_nhan_vien_table.php', '2026_09_18_000007_create_truong_table.php'] as $file) {
+            '2026_09_18_000005_create_nhan_vien_table.php', '2026_09_18_000007_create_truong_table.php',
+            '2026_10_04_000002_change_truong_dia_chi_to_text.php'] as $file) {
             (require database_path('migrations/'.$file))->up();
         }
         HocSinhSqliteSchema::create();
@@ -31,6 +36,7 @@ class TruongChuongTrinhTest extends TestCase
         DB::table('nganh_hoc')->insert(['id' => 1, 'ma_nganh' => 'CNTT', 'ten_nganh' => 'Công nghệ thông tin']);
         Truong::create(['ma_truong' => 'T1', 'ten_truong' => 'Trường Seoul', 'khu_vuc_id' => 1]);
         ChuongTrinhTruong::create($this->programPayload());
+        Storage::fake('public');
     }
 
     private function account(string $role): NguoiDung
@@ -100,6 +106,8 @@ class TruongChuongTrinhTest extends TestCase
         $response = $this->api('POST', '/truong', ['ma_truong' => 'T2', 'ten_truong' => 'Trường mới',
             'khu_vuc_id' => 1, 'website' => 'https://example.edu', 'thong_tin_ky_tuc_xa' => 'Có ký túc xá'], $token);
         $response->assertCreated()->assertJsonPath('data.khu_vuc.ten_khu_vuc', 'Seoul')->assertJsonPath('data.trang_thai', 'NHAP');
+        $response->assertJsonPath('data.hinh_anh', null)->assertJsonPath('data.hinh_anh_url', null);
+        $response->assertJsonPath('data.website', null);
         $id = $response->json('data.id');
         $this->api('PUT', '/truong/'.$id, ['ma_truong' => 'T2', 'ten_truong' => 'Tên đã sửa', 'website' => null], $token)
             ->assertOk()->assertJsonPath('data.ten_truong', 'Tên đã sửa')->assertJsonPath('data.website', null);
@@ -109,6 +117,201 @@ class TruongChuongTrinhTest extends TestCase
         $this->api('GET', '/truong/999', [], $token)->assertNotFound()->assertJsonPath('errors', null);
         $this->api('POST', '/truong', ['ma_truong' => 'T2', 'ten_truong' => 'Trùng', 'khu_vuc_id' => 1], $token)
             ->assertUnprocessable()->assertJsonValidationErrors('ma_truong');
+    }
+
+    public function test_school_multiline_address_limit_and_ignored_website_input(): void
+    {
+        $token = $this->token();
+        $address = str_repeat('Địa chỉ cơ sở chính; ', 20)."\nCơ sở thứ hai: Địa chỉ khác";
+        $created = $this->api('POST', '/truong', ['ma_truong' => 'MULTI', 'ten_truong' => 'Trường nhiều cơ sở',
+            'khu_vuc_id' => 1, 'dia_chi' => $address, 'website' => 'https://example.edu'], $token)
+            ->assertCreated()->assertJsonPath('data.dia_chi', $address)->assertJsonPath('data.website', null);
+        $id = $created->json('data.id');
+        $this->assertDatabaseHas('truong', ['id' => $id, 'dia_chi' => $address, 'website' => null]);
+
+        // Existing website data stays intact even if an old client sends a replacement.
+        DB::table('truong')->where('id', $id)->update(['website' => 'https://legacy.example.edu']);
+        $updatedAddress = str_repeat('A', 4998)."\nB";
+        $this->api('PUT', '/truong/'.$id, ['dia_chi' => $updatedAddress, 'website' => 'not a URL'], $token)
+            ->assertOk()->assertJsonPath('data.dia_chi', $updatedAddress)->assertJsonPath('data.website', 'https://legacy.example.edu');
+        $this->api('GET', '/truong/'.$id, [], $token)->assertOk()->assertJsonPath('data.dia_chi', $updatedAddress);
+        $this->assertDatabaseHas('truong', ['id' => $id, 'dia_chi' => $updatedAddress, 'website' => 'https://legacy.example.edu']);
+        $this->api('PUT', '/truong/'.$id, ['dia_chi' => str_repeat('A', 5001)], $token)
+            ->assertUnprocessable()->assertJsonValidationErrors('dia_chi');
+        $this->assertDatabaseHas('truong', ['id' => $id, 'dia_chi' => $updatedAddress]);
+    }
+
+    public function test_address_migration_preserves_data_and_refuses_unsafe_rollback(): void
+    {
+        $migration = require database_path('migrations/2026_10_04_000002_change_truong_dia_chi_to_text.php');
+        $school = Truong::findOrFail(1);
+        $school->update(['dia_chi' => str_repeat('Đ', 256)."\nCơ sở khác"]);
+        $before = $school->fresh()->getAttributes();
+        try {
+            $migration->down();
+            $this->fail('Rollback must refuse addresses longer than 255 characters.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('địa chỉ dài hơn 255 ký tự', $exception->getMessage());
+        }
+        $this->assertSame($before, $school->fresh()->getAttributes());
+        $this->assertSame('text', Schema::getColumnType('truong', 'dia_chi'));
+
+        $school->update(['dia_chi' => str_repeat('Đ', 253)."\nB"]);
+        Truong::create(['ma_truong' => 'NULL_ADDRESS', 'ten_truong' => 'Chưa nhập địa chỉ', 'khu_vuc_id' => 1]);
+        $before = DB::table('truong')->orderBy('id')->get()->toJson();
+        $migration->down();
+        $this->assertSame($before, DB::table('truong')->orderBy('id')->get()->toJson());
+        $migration->up();
+        $this->assertSame('text', Schema::getColumnType('truong', 'dia_chi'));
+        $this->assertTrue(collect(Schema::getColumns('truong'))->firstWhere('name', 'dia_chi')['nullable']);
+        $this->assertSame($before, DB::table('truong')->orderBy('id')->get()->toJson());
+    }
+
+    public function test_region_catalog_permissions_and_safe_fields_include_inactive_regions(): void
+    {
+        DB::table('khu_vuc')->insert(['id' => 2, 'ma_khu_vuc' => 'OLD', 'ten_khu_vuc' => 'Khu vực cũ', 'trang_thai' => 'NGUNG_HOAT_DONG']);
+        $studentToken = $this->token('STUDENT');
+        foreach ([['GET', ''], ['GET', '/1'], ['POST', ''], ['PUT', '/1']] as [$method, $suffix]) {
+            $this->api($method, '/khu-vuc'.$suffix)->assertUnauthorized();
+            $this->api($method, '/khu-vuc'.$suffix, [], $studentToken)->assertForbidden();
+        }
+        foreach (['ADMIN', 'STAFF'] as $role) {
+            $token = $this->token($role);
+            $response = $this->api('GET', '/khu-vuc', [], $token)->assertOk()->assertJsonCount(2, 'data.items');
+            $this->assertSame(['id', 'ma_khu_vuc', 'ten_khu_vuc', 'trang_thai'], array_keys($response->json('data.items.0')));
+            $response->assertJsonFragment(['ma_khu_vuc' => 'OLD', 'trang_thai' => 'NGUNG_HOAT_DONG']);
+            $this->api('GET', '/khu-vuc/2', [], $token)->assertOk()->assertJsonPath('data.trang_thai', 'NGUNG_HOAT_DONG');
+            if ($role === 'STAFF') {
+                $this->api('POST', '/khu-vuc', ['ma_khu_vuc' => 'NEW', 'ten_khu_vuc' => 'Mới'], $token)->assertForbidden();
+                $this->api('PUT', '/khu-vuc/1', ['trang_thai' => 'NGUNG_HOAT_DONG'], $token)->assertForbidden();
+            }
+        }
+        $this->assertDatabaseCount('khu_vuc', 2);
+        $this->assertDatabaseHas('khu_vuc', ['id' => 1, 'trang_thai' => 'HOAT_DONG']);
+    }
+
+    public function test_admin_manages_regions_without_losing_school_or_student_links(): void
+    {
+        $token = $this->token();
+        $created = $this->api('POST', '/khu-vuc', ['ma_khu_vuc' => '  busan  ', 'ten_khu_vuc' => '  Busan  '], $token)
+            ->assertCreated()->assertJsonPath('data.ma_khu_vuc', 'BUSAN')->assertJsonPath('data.ten_khu_vuc', 'Busan')
+            ->assertJsonPath('data.trang_thai', 'HOAT_DONG');
+        $id = $created->json('data.id');
+        $this->assertDatabaseHas('khu_vuc', ['id' => $id, 'ma_khu_vuc' => 'BUSAN', 'ten_khu_vuc' => 'Busan']);
+        $this->api('PUT', '/khu-vuc/'.$id, ['ma_khu_vuc' => ' busan ', 'ten_khu_vuc' => ' Busan '], $token)->assertOk();
+        $this->api('PUT', '/khu-vuc/'.$id, ['ten_khu_vuc' => '  Tên đã sửa  '], $token)
+            ->assertOk()->assertJsonPath('data.ten_khu_vuc', 'Tên đã sửa')->assertJsonPath('data.ma_khu_vuc', 'BUSAN');
+
+        $student = $this->account('STUDENT')->hocSinh()->create(['ho_ten' => 'Test', 'khu_vuc_mong_muon_id' => 1]);
+        $this->api('PUT', '/khu-vuc/1', ['trang_thai' => 'NGUNG_HOAT_DONG'], $token)
+            ->assertOk()->assertJsonPath('data.trang_thai', 'NGUNG_HOAT_DONG')->assertJsonPath('data.ma_khu_vuc', 'SEOUL');
+        $this->assertDatabaseHas('truong', ['id' => 1, 'khu_vuc_id' => 1]);
+        $this->assertDatabaseHas('hoc_sinh', ['id' => $student->id, 'khu_vuc_mong_muon_id' => 1]);
+        $this->api('GET', '/khu-vuc', [], $token)->assertOk()->assertJsonFragment(['id' => 1, 'ma_khu_vuc' => 'SEOUL', 'ten_khu_vuc' => 'Seoul', 'trang_thai' => 'NGUNG_HOAT_DONG']);
+        $this->api('PUT', '/truong/1', ['ten_truong' => 'Tên mới', 'khu_vuc_id' => 1], $token)
+            ->assertOk()->assertJsonPath('data.khu_vuc.id', 1);
+        $this->api('PUT', '/khu-vuc/1', ['trang_thai' => 'HOAT_DONG'], $token)->assertOk();
+        $this->api('GET', '/khu-vuc/999', [], $token)->assertNotFound();
+        $this->api('PUT', '/khu-vuc/999', ['ten_khu_vuc' => 'Không tồn tại'], $token)->assertNotFound();
+        $this->api('DELETE', '/khu-vuc/1', [], $token)->assertStatus(405);
+        $this->assertDatabaseCount('khu_vuc', 2);
+    }
+
+    public function test_region_validation_rejects_duplicates_invalid_status_and_schema_limits(): void
+    {
+        $token = $this->token();
+        $this->api('POST', '/khu-vuc', [], $token)->assertUnprocessable()->assertJsonValidationErrors(['ma_khu_vuc', 'ten_khu_vuc']);
+        $this->api('POST', '/khu-vuc', ['ma_khu_vuc' => ' seoul ', 'ten_khu_vuc' => ' Seoul '], $token)
+            ->assertUnprocessable()->assertJsonValidationErrors(['ma_khu_vuc', 'ten_khu_vuc']);
+        DB::table('khu_vuc')->insert(['id' => 2, 'ma_khu_vuc' => 'OTHER', 'ten_khu_vuc' => 'Khác']);
+        $this->api('PUT', '/khu-vuc/2', ['ma_khu_vuc' => ' seoul ', 'ten_khu_vuc' => ' Seoul '], $token)
+            ->assertUnprocessable()->assertJsonValidationErrors(['ma_khu_vuc', 'ten_khu_vuc']);
+        foreach ([['ma_khu_vuc' => str_repeat('A', 31), 'ten_khu_vuc' => str_repeat('B', 151)],
+            ['ma_khu_vuc' => '   ', 'ten_khu_vuc' => '   '], ['trang_thai' => 'INVALID'], ['trang_thai' => null]] as $invalid) {
+            $this->api('PUT', '/khu-vuc/2', $invalid, $token)->assertUnprocessable()->assertJsonValidationErrors(array_keys($invalid));
+        }
+        $this->api('POST', '/khu-vuc', ['ma_khu_vuc' => 'NEW', 'ten_khu_vuc' => 'Mới', 'trang_thai' => 'INVALID'], $token)
+            ->assertUnprocessable()->assertJsonValidationErrors('trang_thai');
+        $this->assertDatabaseCount('khu_vuc', 2);
+        $this->assertDatabaseHas('khu_vuc', ['id' => 2, 'ma_khu_vuc' => 'OTHER', 'ten_khu_vuc' => 'Khác', 'trang_thai' => 'HOAT_DONG']);
+    }
+
+    public function test_school_search_and_status_region_filters_combine_without_leaking_other_matches(): void
+    {
+        $token = $this->token();
+        DB::table('khu_vuc')->insert(['id' => 2, 'ma_khu_vuc' => 'BUSAN', 'ten_khu_vuc' => 'Busan']);
+        $school = Truong::create(['ma_truong' => 'FIND%_CODE', 'ten_truong' => 'Tên riêng', 'ten_tieng_han' => '한국학교', 'khu_vuc_id' => 1, 'trang_thai' => 'CONG_KHAI']);
+        Truong::create(['ma_truong' => 'FIND_OTHER', 'ten_truong' => 'Trường khác', 'ten_tieng_han' => '한국학교', 'khu_vuc_id' => 2, 'trang_thai' => 'AN']);
+        foreach (['FIND', 'Tên riêng', '한국학교', '%_'] as $search) {
+            $this->api('GET', '/truong?'.http_build_query(['search' => $search, 'khu_vuc_id' => 1, 'trang_thai' => 'CONG_KHAI']), [], $token)
+                ->assertOk()->assertJsonPath('data.pagination.total', 1)->assertJsonPath('data.items.0.id', $school->id);
+        }
+        foreach (['NHAP', 'CONG_KHAI', 'AN'] as $status) {
+            $this->api('GET', '/truong?trang_thai='.$status, [], $token)
+                ->assertOk()->assertJsonPath('data.pagination.total', 1)->assertJsonPath('data.items.0.trang_thai', $status);
+        }
+        $this->api('GET', '/truong', [], $token)->assertOk()->assertJsonPath('data.pagination.total', 3);
+        $this->api('GET', '/truong?trang_thai=INVALID', [], $token)->assertUnprocessable()->assertJsonValidationErrors('trang_thai');
+    }
+
+    private function schoolImage(): UploadedFile
+    {
+        return UploadedFile::fake()->createWithContent('school.png', base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=',
+        ));
+    }
+
+    public function test_school_multipart_upload_keeps_old_images_and_rejects_invalid_uploads(): void
+    {
+        $token = $this->token();
+        $created = $this->withToken($token)->withHeader('Accept', 'application/json')->post('/api/truong', [
+            'ma_truong' => 'PHOTO', 'ten_truong' => 'Trường có ảnh', 'khu_vuc_id' => 1, 'hinh_anh' => $this->schoolImage(),
+        ])->assertCreated();
+        $id = $created->json('data.id');
+        $oldPath = $created->json('data.hinh_anh');
+        $this->assertStringStartsWith('truong/', $oldPath);
+        $created->assertJsonPath('data.hinh_anh_url', Storage::disk('public')->url($oldPath));
+        $this->assertDatabaseHas('truong', ['id' => $id, 'hinh_anh' => $oldPath]);
+        Storage::disk('public')->assertExists($oldPath);
+        $this->api('PUT', '/truong/'.$id, ['ten_truong' => 'Đổi tên'], $token)->assertOk()->assertJsonPath('data.hinh_anh', $oldPath);
+        $this->api('PUT', '/truong/'.$id, ['hinh_anh' => null, 'trang_thai' => 'AN'], $token)->assertOk()->assertJsonPath('data.hinh_anh', $oldPath);
+        foreach (['truong/arbitrary.png', UploadedFile::fake()->createWithContent('fake.png', 'not an image'),
+            UploadedFile::fake()->createWithContent('image.svg', '<svg xmlns="http://www.w3.org/2000/svg"></svg>'), $this->schoolImage()->size(4097)] as $invalid) {
+            $this->api('PUT', '/truong/'.$id, ['hinh_anh' => $invalid], $token)->assertUnprocessable()->assertJsonValidationErrors('hinh_anh');
+        }
+        $this->assertCount(1, Storage::disk('public')->allFiles());
+        $this->app['auth']->forgetGuards();
+        $this->flushHeaders();
+        $updated = $this->withToken($token)->withHeader('Accept', 'application/json')
+            ->post('/api/truong/'.$id, ['_method' => 'PUT', 'hinh_anh' => $this->schoolImage()])->assertOk();
+        $newPath = $updated->json('data.hinh_anh');
+        $this->assertNotSame($oldPath, $newPath);
+        Storage::disk('public')->assertExists([$oldPath, $newPath]);
+        $this->api('GET', '/truong/'.$id, [], $token)->assertOk()->assertJsonPath('data.hinh_anh_url', Storage::disk('public')->url($newPath));
+    }
+
+    public function test_failed_school_save_cleans_only_the_new_upload(): void
+    {
+        $token = $this->token();
+        $school = Truong::findOrFail(1);
+        $school->update(['hinh_anh' => 'truong/original.png']);
+        Storage::disk('public')->put('truong/original.png', 'keep');
+        Storage::disk('public')->put('truong/unrelated.png', 'keep');
+        $files = Storage::disk('public')->allFiles();
+        Truong::updating(function () {
+            throw new RuntimeException('Simulated school save failure');
+        });
+        $this->withoutExceptionHandling();
+        try {
+            $this->api('PUT', '/truong/1', ['hinh_anh' => $this->schoolImage()], $token);
+            $this->fail('Expected save failure.');
+        } catch (RuntimeException $exception) {
+            $this->assertSame('Simulated school save failure', $exception->getMessage());
+        } finally {
+            Truong::flushEventListeners();
+        }
+        $this->assertSame($files, Storage::disk('public')->allFiles());
+        $this->assertSame('truong/original.png', $school->fresh()->hinh_anh);
     }
 
     public function test_admin_manages_program_fields_and_receives_related_names(): void

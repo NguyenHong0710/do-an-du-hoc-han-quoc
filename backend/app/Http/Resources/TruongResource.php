@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Storage;
 
 class TruongResource extends JsonResource
 {
@@ -13,6 +14,7 @@ class TruongResource extends JsonResource
             ...$this->resource->only(['id', 'ma_truong', 'ten_truong', 'ten_tieng_han', 'hinh_anh', 'gioi_thieu',
                 'dia_chi', 'khu_vuc_id', 'website', 'trang_thai', 'thong_tin_ky_tuc_xa', 'created_at', 'updated_at']),
             'khu_vuc' => $this->khuVuc?->only(['id', 'ma_khu_vuc', 'ten_khu_vuc']),
+            'hinh_anh_url' => $this->hinh_anh ? Storage::disk('public')->url($this->hinh_anh) : null,
         ];
     }
 }
