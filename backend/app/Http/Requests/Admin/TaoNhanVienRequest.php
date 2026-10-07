@@ -25,7 +25,7 @@ class TaoNhanVienRequest extends FormRequest
     {
         return [
             'email' => ['bail', 'required', 'string', 'email:rfc', 'max:254', Rule::unique('nguoi_dung', 'email')],
-            'password' => ['bail', 'required', 'string', Password::min(8)->letters()->numbers(),
+            'password' => ['bail', 'required', 'string', ...($this->isMethod('POST') ? ['confirmed'] : []), Password::min(8)->letters()->numbers(),
                 function (string $attribute, mixed $value, Closure $fail) {
                     // Bcrypt accepts at most 72 bytes and cannot hash NUL bytes.
                     if (strlen($value) > 72 || str_contains($value, "\0")) {
@@ -33,6 +33,7 @@ class TaoNhanVienRequest extends FormRequest
                     }
                 },
             ],
+            ...($this->isMethod('POST') ? ['password_confirmation' => ['required', 'string']] : []),
             'ho_ten' => ['required', 'string', 'max:255'],
             'ma_nhan_vien' => ['required', 'string', 'max:30', Rule::unique('nhan_vien', 'ma_nhan_vien')],
             'so_dien_thoai' => ['nullable', 'string', 'max:20'],
@@ -55,6 +56,8 @@ class TaoNhanVienRequest extends FormRequest
             'email.unique' => 'Email đã được sử dụng.',
             'ma_nhan_vien.unique' => 'Mã nhân viên đã được sử dụng.',
             'password.min' => 'Mật khẩu phải có ít nhất :min ký tự.',
+            'password.confirmed' => 'Xác nhận mật khẩu không khớp.',
+            'password_confirmation.required' => 'Vui lòng xác nhận mật khẩu.',
             'password.letters' => 'Mật khẩu phải có ít nhất một chữ cái.',
             'password.numbers' => 'Mật khẩu phải có ít nhất một chữ số.',
             'max' => 'Trường :attribute vượt quá độ dài cho phép (:max ký tự).',

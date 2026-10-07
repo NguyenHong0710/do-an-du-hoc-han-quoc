@@ -1,0 +1,16 @@
+.employee-admin { min-width: 0; max-width: 100%; }
+.employee-admin .employee-filters { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; }
+.employee-filters > div { min-width: 0; }
+.employee-table-wrap { width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+.employee-table { width: 100%; min-width: 880px; margin: 0; font-size: 13px; }
+.employee-table th, .employee-table td { padding: 16px; vertical-align: middle; }
+.employee-table th { white-space: nowrap; }
+.employee-table td { overflow-wrap: anywhere; max-width: 240px; }
+.employee-editor legend { font-size: 18px; font-weight: 600; margin-bottom: 18px; }
+@media (max-width: 991.98px) {
+  .employee-admin .employee-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 575.98px) {
+  .employee-admin .employee-filters { grid-template-columns: minmax(0, 1fr); }
+  .employee-admin .school-pagination { flex-wrap: wrap; gap: 12px; }
+}

@@ -53,6 +53,7 @@ class AdminNhanVienTest extends TestCase
         return array_replace([
             'email' => 'nhanvien@duhoc.test',
             'password' => 'NhanVien@123',
+            'password_confirmation' => 'NhanVien@123',
             'ho_ten' => 'Trần Thị Lan',
             'ma_nhan_vien' => 'NV-MOI',
         ], $attributes);
@@ -113,6 +114,8 @@ class AdminNhanVienTest extends TestCase
             ->assertOk()->assertJsonPath('data.pagination.total', 1)->assertJsonPath('data.items.0.id', $first->id);
         $this->callApi('GET', self::URL.'?search='.urlencode($second->nguoiDung->email), [], $token)
             ->assertOk()->assertJsonPath('data.pagination.total', 1)->assertJsonPath('data.items.0.id', $second->id);
+        $this->callApi('GET', self::URL.'?search='.urlencode($second->ma_nhan_vien), [], $token)
+            ->assertOk()->assertJsonPath('data.pagination.total', 1)->assertJsonPath('data.items.0.id', $second->id);
         $this->callApi('GET', self::URL.'?per_page=1&page=2', [], $token)->assertOk()->assertJsonPath('data.items.0.id', $first->id);
         $this->callApi('GET', self::URL.'?search=%25', [], $token)->assertOk()->assertJsonPath('data.pagination.total', 0);
     }
@@ -145,19 +148,57 @@ class AdminNhanVienTest extends TestCase
         $this->assertDatabaseCount('nhan_vien', 1);
     }
 
+    public function test_create_requires_matching_password_confirmation(): void
+    {
+        $token = $this->adminToken();
+        $missing = $this->payload();
+        unset($missing['password_confirmation']);
+        $this->callApi('POST', self::URL, $missing, $token)->assertUnprocessable()
+            ->assertJsonValidationErrors(['password', 'password_confirmation']);
+        $this->callApi('POST', self::URL, $this->payload(['password_confirmation' => 'Different@123']), $token)
+            ->assertUnprocessable()->assertJsonValidationErrors('password');
+        $this->assertDatabaseCount('nguoi_dung', 1);
+        $this->assertDatabaseCount('nhan_vien', 0);
+    }
+
+    public function test_working_status_changes_keep_account_status_and_password(): void
+    {
+        $token = $this->adminToken();
+        $staff = $this->staff();
+        $hash = $staff->nguoiDung->password;
+        foreach (['HOAT_DONG', 'BI_KHOA'] as $accountStatus) {
+            $staff->nguoiDung->forceFill(['trang_thai' => $accountStatus])->save();
+            foreach (['NGHI_LAM', 'DANG_LAM'] as $status) {
+                $this->callApi('PUT', self::URL.'/'.$staff->id, ['trang_thai' => $status], $token)
+                    ->assertOk()->assertJsonPath('data.trang_thai', $status)
+                    ->assertJsonPath('data.nguoi_dung.trang_thai', $accountStatus);
+                $this->assertSame($hash, $staff->nguoiDung->fresh()->password);
+            }
+        }
+    }
+
+    public function test_delete_is_not_available_and_keeps_both_records(): void
+    {
+        $token = $this->adminToken();
+        $staff = $this->staff();
+        $this->callApi('DELETE', self::URL.'/'.$staff->id, [], $token)->assertStatus(405);
+        $this->assertDatabaseHas('nhan_vien', ['id' => $staff->id]);
+        $this->assertDatabaseHas('nguoi_dung', ['id' => $staff->nguoi_dung_id]);
+    }
+
     public function test_validation_rejects_missing_invalid_or_oversized_fields(): void
     {
         $token = $this->adminToken();
         $this->callApi('POST', self::URL, [], $token)->assertUnprocessable()
             ->assertJsonValidationErrors(['email', 'password', 'ho_ten', 'ma_nhan_vien']);
         $this->callApi('POST', self::URL, $this->payload([
-            'email' => 'invalid', 'password' => 'short', 'ho_ten' => str_repeat('a', 256),
+            'email' => 'invalid', 'password' => 'short', 'password_confirmation' => 'short', 'ho_ten' => str_repeat('a', 256),
             'ma_nhan_vien' => str_repeat('a', 31), 'so_dien_thoai' => str_repeat('1', 21),
             'ngay_vao_lam' => '2026-02-30', 'trang_thai' => 'HOAT_DONG', 'ghi_chu' => str_repeat('a', 16001),
         ]), $token)->assertUnprocessable()->assertJsonValidationErrors([
             'email', 'password', 'ho_ten', 'ma_nhan_vien', 'so_dien_thoai', 'ngay_vao_lam', 'trang_thai', 'ghi_chu',
         ]);
-        $this->callApi('POST', self::URL, $this->payload(['password' => str_repeat('á', 40).'1']), $token)
+        $this->callApi('POST', self::URL, $this->payload(['password' => str_repeat('á', 40).'1', 'password_confirmation' => str_repeat('á', 40).'1']), $token)
             ->assertUnprocessable()->assertJsonValidationErrors('password');
         $this->callApi('GET', self::URL.'?per_page=101&page=0&trang_thai=BI_KHOA', [], $token)
             ->assertUnprocessable()->assertJsonValidationErrors(['per_page', 'page', 'trang_thai']);

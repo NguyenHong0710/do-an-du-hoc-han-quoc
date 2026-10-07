@@ -45,6 +45,7 @@ class NhanVienController extends Controller
             $search = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $filters['search']).'%';
             $query->where(function (Builder $query) use ($search) {
                 $query->whereRaw("ho_ten LIKE ? ESCAPE '!'", [$search])
+                    ->orWhereRaw("ma_nhan_vien LIKE ? ESCAPE '!'", [$search])
                     ->orWhereHas('nguoiDung', fn ($account) => $account->whereRaw("email LIKE ? ESCAPE '!'", [$search]));
             });
         }

@@ -10,6 +10,8 @@ import ProgramList from '../pages/admin/ProgramList.jsx'
 import ProgramEditor from '../pages/admin/ProgramEditor.jsx'
 import RegionManagement from '../pages/admin/RegionManagement.jsx'
 import IndustryManagement from '../pages/admin/IndustryManagement.jsx'
+import EmployeeList from '../pages/admin/EmployeeList.jsx'
+import EmployeeEditor from '../pages/admin/EmployeeEditor.jsx'
 import { adminSections } from './adminSections.js'
 import Home from '../pages/Home.jsx'
 import PublicSchoolList from '../pages/public/PublicSchoolList.jsx'
@@ -27,7 +29,10 @@ export default function AppRoutes() {
       <Route element={<ProtectedRoute role="ADMIN" />}>
         <Route path="admin" element={<AdminLayout />}>
           <Route index element={<AdminOverview />} />
-          {adminSections.filter(({ path }) => path && path !== 'noi-dung' && path !== 'truong-chuong-trinh').map(({ path, title, icon }) => <Route key={path} path={path} element={<AdminPlaceholder title={title} icon={icon} />} />)}
+          {adminSections.filter(({ path }) => path && path !== 'noi-dung' && path !== 'truong-chuong-trinh' && path !== 'nhan-vien').map(({ path, title, icon }) => <Route key={path} path={path} element={<AdminPlaceholder title={title} icon={icon} />} />)}
+          <Route path="nhan-vien" element={<EmployeeList />} />
+          <Route path="nhan-vien/them" element={<EmployeeEditor />} />
+          <Route path="nhan-vien/:id/sua" element={<EmployeeEditor />} />
           <Route path="truong-chuong-trinh" element={<SchoolList />} />
           <Route path="truong-chuong-trinh/nganh-hoc" element={<IndustryManagement />} />
           <Route path="truong-chuong-trinh/khu-vuc" element={<RegionManagement />} />
