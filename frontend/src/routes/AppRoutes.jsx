@@ -14,6 +14,7 @@ import { adminSections } from './adminSections.js'
 import Home from '../pages/Home.jsx'
 import PublicSchoolList from '../pages/public/PublicSchoolList.jsx'
 import PublicSchoolDetail from '../pages/public/PublicSchoolDetail.jsx'
+import PublicSchoolCompare from '../pages/public/PublicSchoolCompare.jsx'
 import Login from '../pages/Login.jsx'
 import Register from '../pages/Register.jsx'
 import Dashboard from '../pages/Dashboard.jsx'
@@ -47,6 +48,7 @@ export default function AppRoutes() {
         <Route path="dang-ky" element={<Register />} />
         <Route path="truong-hoc" element={<PublicSchoolList />} />
         <Route path="truong-hoc/:id" element={<PublicSchoolDetail />} />
+        <Route path="so-sanh-truong" element={<PublicSchoolCompare />} />
         <Route path="dich-vu" element={<Placeholder title="Dịch vụ" />} />
         <Route path="tin-tuc" element={<Placeholder title="Tin tức" />} />
         <Route path="lien-he" element={<Placeholder title="Liên hệ" />} />

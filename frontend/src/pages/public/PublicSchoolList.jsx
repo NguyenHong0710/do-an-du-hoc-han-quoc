@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import api from '../../api/client.js'
 import SchoolImage from './SchoolImage.jsx'
+import SchoolCompareBar, { SchoolCompareChoice } from './SchoolCompareBar.jsx'
+import useSchoolComparison from './useSchoolComparison.js'
+import { comparisonLink, comparisonParams } from './compare.js'
 import { schoolPath, unknown } from './schools.js'
 import './schools.css'
 
@@ -21,7 +24,8 @@ function Filters({ params, regions, onSearch, onReset }) {
 
 export default function PublicSchoolList() {
   const [params, setParams] = useSearchParams()
-  const query = params.toString()
+  const comparison = useSchoolComparison()
+  const query = new URLSearchParams([...params].filter(([key]) => ['search', 'khu_vuc_id', 'page', 'per_page'].includes(key))).toString()
   const [result, setResult] = useState(null)
   const [retry, setRetry] = useState(0)
 
@@ -38,7 +42,7 @@ export default function PublicSchoolList() {
   function search(event) {
     event.preventDefault()
     const values = new FormData(event.currentTarget)
-    const next = new URLSearchParams()
+    const next = comparisonParams(params)
     for (const name of ['search', 'khu_vuc_id']) {
       const value = values.get(name).trim()
       if (value) next.set(name, value)
@@ -55,14 +59,14 @@ export default function PublicSchoolList() {
   const loading = !result || result.query !== query
   const data = !loading && result.data
   const pagination = data?.pagination
-  return <div className="public-schools">
+  return <div className={`public-schools${comparison.ids.length || comparison.warning ? ' has-school-comparison' : ''}`}>
     <header className="public-school-heading"><div className="container">
       <p className="eyebrow">KHÁM PHÁ MÔI TRƯỜNG HỌC TẬP</p>
       <h1>Trường Hàn Quốc</h1>
       <p>Tìm hiểu các trường và chương trình tuyển sinh để chuẩn bị cho hành trình du học của bạn.</p>
     </div></header>
     <div className="container public-school-content">
-      <Filters key={`${query}:${retry}`} params={params} regions={result?.data?.khu_vuc || []} onSearch={search} onReset={() => { setParams({}); setRetry((value) => value + 1) }} />
+      <Filters key={`${query}:${retry}`} params={params} regions={result?.data?.khu_vuc || []} onSearch={search} onReset={() => { setParams(comparisonParams(params)); setRetry((value) => value + 1) }} />
       {loading ? <p className="public-school-state" role="status">Đang tải danh sách trường…</p>
         : result.error ? <div className="public-school-state" role="alert"><p>{result.error}</p><button className="btn btn-outline-primary" onClick={() => { setResult(null); setRetry((value) => value + 1) }}>Thử lại</button></div>
           : <>
@@ -72,10 +76,11 @@ export default function PublicSchoolList() {
                 <SchoolImage school={school} />
                 <div className="public-school-card-body">
                   <p className="public-school-region">{school.khu_vuc?.ten_khu_vuc || unknown}</p>
-                  <h2><Link to={`${schoolPath}/${school.id}`}>{school.ten_truong}</Link></h2>
+                  <h2><Link to={comparisonLink(`${schoolPath}/${school.id}`, params)}>{school.ten_truong}</Link></h2>
                   {school.ten_tieng_han && <p lang="ko">{school.ten_tieng_han}</p>}
                   <p className="public-school-address-preview">{school.dia_chi || 'Địa chỉ đang được cập nhật'}</p>
-                  <Link className="btn btn-outline-primary" to={`${schoolPath}/${school.id}`} aria-label={`Xem chi tiết ${school.ten_truong}`}>Xem chi tiết <span aria-hidden="true">→</span></Link>
+                  <Link className="btn btn-outline-primary" to={comparisonLink(`${schoolPath}/${school.id}`, params)} aria-label={`Xem chi tiết ${school.ten_truong}`}>Xem chi tiết <span aria-hidden="true">→</span></Link>
+                  <SchoolCompareChoice school={school} comparison={comparison} />
                 </div>
               </article>)}</div>}
             {pagination.last_page > 1 && <nav className="public-school-pagination" aria-label="Phân trang trường">
@@ -85,5 +90,6 @@ export default function PublicSchoolList() {
             </nav>}
           </>}
     </div>
+    <SchoolCompareBar comparison={comparison} />
   </div>
 }

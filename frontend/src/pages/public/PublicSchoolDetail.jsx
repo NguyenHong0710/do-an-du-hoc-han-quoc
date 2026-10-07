@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import api from '../../api/client.js'
 import SchoolImage from './SchoolImage.jsx'
+import SchoolCompareBar, { SchoolCompareChoice } from './SchoolCompareBar.jsx'
+import useSchoolComparison from './useSchoolComparison.js'
+import { comparisonLink } from './compare.js'
 import { formatDate, formatTopik, formatTuition, schoolPath, unknown } from './schools.js'
 import './schools.css'
 
@@ -37,6 +40,7 @@ function Program({ program }) {
 
 export default function PublicSchoolDetail() {
   const { id } = useParams()
+  const comparison = useSchoolComparison()
   const [result, setResult] = useState(null)
   const [retry, setRetry] = useState(0)
   useEffect(() => {
@@ -51,8 +55,8 @@ export default function PublicSchoolDetail() {
 
   const loading = !result || result.id !== id
   const school = !loading && result.school
-  return <div className="public-schools"><div className="container public-school-content">
-    <Link className="public-school-back" to={schoolPath}>← Danh sách trường</Link>
+  return <div className={`public-schools${comparison.ids.length || comparison.warning ? ' has-school-comparison' : ''}`}><div className="container public-school-content">
+    <Link className="public-school-back" to={comparisonLink(schoolPath, comparison.params)}>← Danh sách trường</Link>
     {loading ? <p className="public-school-state" role="status">Đang tải thông tin trường…</p>
       : result.error ? <div className="public-school-state" role="alert"><h1>{result.notFound ? 'Không tìm thấy trường' : 'Chưa tải được thông tin'}</h1><p>{result.error}</p>{!result.notFound && <button className="btn btn-outline-primary" onClick={() => { setResult(null); setRetry((value) => value + 1) }}>Thử lại</button>}</div>
         : <>
@@ -62,6 +66,7 @@ export default function PublicSchoolDetail() {
               {school.ten_tieng_han && <p lang="ko">{school.ten_tieng_han}</p>}
               <p className="public-school-region">{school.khu_vuc?.ten_khu_vuc || unknown}</p>
               <h2>Địa chỉ / Cơ sở</h2><p className="public-school-text">{school.dia_chi || unknown}</p>
+              <SchoolCompareChoice school={school} comparison={comparison} />
             </div>
           </header>
           {school.gioi_thieu?.trim() && <section className="public-school-section" aria-labelledby="school-intro">
@@ -73,5 +78,5 @@ export default function PublicSchoolDetail() {
           </section>
           {school.thong_tin_ky_tuc_xa?.trim() && <section className="public-school-section" aria-labelledby="school-dorm"><h2 id="school-dorm">Ký túc xá</h2><p className="public-school-text">{school.thong_tin_ky_tuc_xa}</p></section>}
         </>}
-  </div></div>
+  </div><SchoolCompareBar comparison={comparison} /></div>
 }
