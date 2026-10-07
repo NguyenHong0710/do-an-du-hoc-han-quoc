@@ -130,6 +130,30 @@ class TruongChuongTrinhTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('ma_truong');
     }
 
+    public function test_school_introduction_round_trips_as_plain_text_independently_of_programs(): void
+    {
+        $token = $this->token();
+        $intro = "Lịch sử và vị trí\r\nThông tin tổng quan\r\n\r\nMôi trường học tập & thế mạnh";
+        $created = $this->api('POST', '/truong', ['ma_truong' => 'INTRO', 'ten_truong' => 'Trường giới thiệu',
+            'khu_vuc_id' => 1, 'trang_thai' => 'CONG_KHAI', 'gioi_thieu' => $intro], $token)
+            ->assertCreated()->assertJsonPath('data.gioi_thieu', $intro);
+        $id = $created->json('data.id');
+        $this->assertDatabaseHas('truong', ['id' => $id, 'gioi_thieu' => $intro]);
+        $this->api('GET', '/truong/'.$id, [], $token)->assertOk()->assertJsonPath('data.gioi_thieu', $intro);
+        $updated = "Đoạn giới thiệu đã sửa\nDòng tiếp theo\n\nĐoạn thứ hai";
+        $this->api('PUT', '/truong/'.$id, ['gioi_thieu' => $updated], $token)
+            ->assertOk()->assertJsonPath('data.gioi_thieu', $updated);
+        $this->assertDatabaseHas('truong', ['id' => $id, 'gioi_thieu' => $updated]);
+        $this->api('GET', '/truong/'.$id, [], $token)->assertJsonPath('data.gioi_thieu', $updated);
+        $this->api('GET', '/public/truong/'.$id)->assertOk()->assertJsonPath('data.gioi_thieu', $updated)
+            ->assertJsonCount(0, 'data.chuong_trinh');
+        foreach (['', null] as $empty) {
+            $this->api('PUT', '/truong/'.$id, ['gioi_thieu' => $empty], $token)->assertOk();
+            $this->assertDatabaseHas('truong', ['id' => $id, 'gioi_thieu' => null]);
+            $this->api('GET', '/public/truong/'.$id)->assertOk()->assertJsonPath('data.gioi_thieu', null);
+        }
+    }
+
     public function test_school_multiline_address_limit_and_ignored_website_input(): void
     {
         $token = $this->token();

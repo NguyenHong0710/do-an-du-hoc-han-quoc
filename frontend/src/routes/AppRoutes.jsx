@@ -12,6 +12,8 @@ import RegionManagement from '../pages/admin/RegionManagement.jsx'
 import IndustryManagement from '../pages/admin/IndustryManagement.jsx'
 import { adminSections } from './adminSections.js'
 import Home from '../pages/Home.jsx'
+import PublicSchoolList from '../pages/public/PublicSchoolList.jsx'
+import PublicSchoolDetail from '../pages/public/PublicSchoolDetail.jsx'
 import Login from '../pages/Login.jsx'
 import Register from '../pages/Register.jsx'
 import Dashboard from '../pages/Dashboard.jsx'
@@ -43,7 +45,8 @@ export default function AppRoutes() {
         <Route path="gioi-thieu" element={<Placeholder title="Giới thiệu HP" />} />
         <Route path="dang-nhap" element={<Login />} />
         <Route path="dang-ky" element={<Register />} />
-        <Route path="truong-hoc" element={<Placeholder title="Trường học" />} />
+        <Route path="truong-hoc" element={<PublicSchoolList />} />
+        <Route path="truong-hoc/:id" element={<PublicSchoolDetail />} />
         <Route path="dich-vu" element={<Placeholder title="Dịch vụ" />} />
         <Route path="tin-tuc" element={<Placeholder title="Tin tức" />} />
         <Route path="lien-he" element={<Placeholder title="Liên hệ" />} />

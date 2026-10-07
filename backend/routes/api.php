@@ -10,6 +10,7 @@ use App\Http\Controllers\HocSinhController;
 use App\Http\Controllers\KhuVucController;
 use App\Http\Controllers\NganhHocController;
 use App\Http\Controllers\PublicBannerController;
+use App\Http\Controllers\PublicTruongController;
 use App\Http\Controllers\TruongController;
 use Illuminate\Support\Facades\Route;
 
@@ -17,6 +18,8 @@ Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:da
 Route::post('/register', DangKyController::class)->middleware('throttle:dang-ky');
 
 Route::get('/public/banner', PublicBannerController::class);
+Route::get('/public/truong', [PublicTruongController::class, 'index']);
+Route::get('/public/truong/{id}', [PublicTruongController::class, 'show'])->whereNumber('id');
 Route::get('/he-du-hoc', [HeDuHocController::class, 'index'])
     ->middleware(['auth:api', 'jwt.hoat_dong', 'vai_tro:ADMIN,STAFF']);
 Route::prefix('khu-vuc')->middleware(['auth:api', 'jwt.hoat_dong'])->group(function () {
