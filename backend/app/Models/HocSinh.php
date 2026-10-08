@@ -42,6 +42,9 @@ class HocSinh extends Model
     protected function casts(): array
     {
         return [
+            'cho_phep_chinh_sua' => 'boolean',
+            'hoan_tat_luc' => 'datetime',
+            'phien_ban_ho_so' => 'integer',
             'nguoi_dung_id' => 'integer',
             'ngay_sinh' => 'date:Y-m-d',
             'nam_tot_nghiep' => 'integer',

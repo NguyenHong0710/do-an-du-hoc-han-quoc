@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\HocSinh;
+use App\Support\QuyTacHoSoHocSinh;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -31,26 +32,11 @@ class TaoHocSinhRequest extends FormRequest
             'email' => ['bail', 'required', 'string', 'email:rfc', 'max:254', Rule::unique('nguoi_dung', 'email')],
             'password' => ['bail', 'required', ...$this->passwordRules(), 'confirmed'],
             'password_confirmation' => ['required', 'string'],
-            'ho_ten' => ['required', 'string', 'max:255'],
-            'so_dien_thoai' => ['nullable', 'string', 'max:20'],
-            'ngay_sinh' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:1000-01-01', 'before_or_equal:today'],
-            'gioi_tinh' => ['nullable', Rule::in(['NAM', 'NU', 'KHAC', 'KHONG_CUNG_CAP'])],
-            'dia_chi' => ['nullable', 'string', 'max:255'],
-            'cccd' => ['nullable', 'string', 'max:20', Rule::unique('hoc_sinh', 'cccd')],
-            'nguoi_lien_he' => ['nullable', 'string', 'max:255'],
-            'so_dien_thoai_nguoi_lien_he' => ['nullable', 'string', 'max:20'],
-            'truong_da_tot_nghiep' => ['nullable', 'string', 'max:255'],
-            'nam_tot_nghiep' => ['nullable', 'integer', 'between:1,65535'],
-            'diem_trung_binh' => ['nullable', 'numeric', 'decimal:0,2', 'between:0,100'],
-            'thang_diem_gpa' => ['nullable', 'numeric', 'decimal:0,2', 'gt:0', 'max:100'],
-            'trinh_do_tieng_han' => ['nullable', 'string', 'max:255'],
-            'trinh_do_topik' => ['nullable', 'integer', 'between:0,6'],
-            'khoang_trong_hoc_tap' => ['nullable', 'integer', 'between:0,65535'],
-            'thoi_diem_khai_bao' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:1000-01-01'],
-            'he_du_hoc_mong_muon_id' => ['nullable', 'integer', Rule::exists('he_du_hoc', 'id')],
-            'nganh_mong_muon_id' => ['nullable', 'integer', Rule::exists('nganh_hoc', 'id')],
-            'khu_vuc_mong_muon_id' => ['nullable', 'integer', Rule::exists('khu_vuc', 'id')],
-            'ghi_chu_nguyen_vong' => ['nullable', 'string', 'max:16000'],
+            ...QuyTacHoSoHocSinh::rules(),
+            'cho_phep_chinh_sua' => ['missing'],
+            'hoan_tat_luc' => ['missing'],
+            'phien_ban_ho_so' => ['missing'],
+            'phien_ban_hien_tai' => ['missing'],
             'role' => ['missing'],
             'nguoi_dung_id' => ['missing'],
             'nguoi_dung' => ['missing'],

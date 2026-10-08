@@ -3,12 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\CapNhatHocSinhRequest;
+use App\Http\Requests\CapNhatQuyenChinhSuaHocSinhRequest;
 use App\Http\Requests\CapNhatTrangThaiHocSinhRequest;
 use App\Http\Requests\TaoHocSinhRequest;
 use App\Http\Resources\HocSinhResource;
 use App\Models\HocSinh;
 use App\Models\NguoiDung;
 use App\Support\PhienJwt;
+use App\Support\QuyTacHoSoHocSinh;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -16,6 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -100,6 +103,7 @@ class HocSinhController extends Controller
         try {
             $hocSinh = DB::transaction(function () use ($data, $id) {
                 $hocSinh = $this->hocSinhStudent()->lockForUpdate()->findOrFail($id);
+                QuyTacHoSoHocSinh::kiemTraPhienBan($hocSinh, (int) $data['phien_ban_hien_tai']);
                 // Recheck the resulting GPA/declaration data after acquiring the row lock.
                 $errors = TaoHocSinhRequest::loiHocTap(array_replace($hocSinh->getAttributes(), $data));
                 if ($errors) {
@@ -109,8 +113,19 @@ class HocSinhController extends Controller
                 if (array_key_exists('email', $data)) {
                     $nguoiDung->email = $data['email'];
                 }
+                $hocSinh->fill(Arr::only($data, array_keys(QuyTacHoSoHocSinh::rules())));
+                if ($hocSinh->isDirty()) {
+                    // Study constraints have already passed above. Check the full resulting
+                    // profile, while still allowing incomplete Admin updates to be saved.
+                    $state = array_replace($hocSinh->getRawOriginal(), Arr::only($data, array_keys(QuyTacHoSoHocSinh::rules())));
+                    $dayDu = Validator::make($state, QuyTacHoSoHocSinh::hoanTatRules($hocSinh->id))->passes();
+                    $hocSinh->hoan_tat_luc = $dayDu ? ($hocSinh->hoan_tat_luc ?? now()) : null;
+                }
+                if ($hocSinh->isDirty() || $nguoiDung->isDirty('email')) {
+                    $hocSinh->phien_ban_ho_so++;
+                }
                 $nguoiDung->save();
-                $hocSinh->fill(Arr::except($data, ['email']))->save();
+                $hocSinh->save();
 
                 return $hocSinh;
             });
@@ -137,6 +152,26 @@ class HocSinhController extends Controller
         });
 
         return $this->response($hocSinh, 'Cập nhật trạng thái tài khoản học sinh thành công.');
+    }
+
+    public function capNhatQuyenChinhSua(CapNhatQuyenChinhSuaHocSinhRequest $request, string $id): JsonResponse
+    {
+        $hocSinh = DB::transaction(function () use ($request, $id) {
+            $hocSinh = $this->hocSinhStudent()->lockForUpdate()->findOrFail($id);
+            QuyTacHoSoHocSinh::kiemTraPhienBan($hocSinh, (int) $request->validated('phien_ban_hien_tai'));
+            $hocSinh->cho_phep_chinh_sua = (bool) $request->validated('cho_phep_chinh_sua');
+            if ($hocSinh->cho_phep_chinh_sua) {
+                $hocSinh->hoan_tat_luc = null;
+            }
+            if ($hocSinh->isDirty()) {
+                $hocSinh->phien_ban_ho_so++;
+                $hocSinh->save();
+            }
+
+            return $hocSinh;
+        });
+
+        return $this->response($hocSinh, 'Đã cập nhật quyền chỉnh sửa hồ sơ cá nhân.');
     }
 
     private function response(HocSinh $hocSinh, string $message, int $status = 200): JsonResponse

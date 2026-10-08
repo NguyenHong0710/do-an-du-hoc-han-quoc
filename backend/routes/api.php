@@ -7,6 +7,7 @@ use App\Http\Controllers\ChuongTrinhTruongController;
 use App\Http\Controllers\DangKyController;
 use App\Http\Controllers\HeDuHocController;
 use App\Http\Controllers\HocSinhController;
+use App\Http\Controllers\HoSoCaNhanController;
 use App\Http\Controllers\KhuVucController;
 use App\Http\Controllers\NganhHocController;
 use App\Http\Controllers\PublicBannerController;
@@ -55,6 +56,14 @@ Route::prefix('hoc-sinh')->middleware(['auth:api', 'jwt.hoat_dong', 'vai_tro:ADM
     Route::get('/{id}', [HocSinhController::class, 'show'])->whereNumber('id');
     Route::put('/{id}', [HocSinhController::class, 'update'])->whereNumber('id');
     Route::patch('/{id}/trang-thai', [HocSinhController::class, 'capNhatTrangThai'])->whereNumber('id');
+    Route::patch('/{id}/quyen-chinh-sua', [HocSinhController::class, 'capNhatQuyenChinhSua'])->whereNumber('id');
+});
+
+Route::prefix('student/ho-so-ca-nhan')->middleware(['auth:api', 'jwt.hoat_dong', 'vai_tro:STUDENT'])->group(function () {
+    Route::get('/', [HoSoCaNhanController::class, 'show']);
+    Route::patch('/', [HoSoCaNhanController::class, 'update']);
+    Route::post('/hoan-tat', [HoSoCaNhanController::class, 'hoanTat']);
+    Route::get('/danh-muc', [HoSoCaNhanController::class, 'danhMuc']);
 });
 
 foreach (['nganh-hoc' => NganhHocController::class, 'truong' => TruongController::class, 'chuong-trinh-truong' => ChuongTrinhTruongController::class] as $prefix => $controller) {

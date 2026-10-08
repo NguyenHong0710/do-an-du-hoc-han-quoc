@@ -27,11 +27,11 @@ function StudentLoader({ id }) {
   return <section className="student-admin">
     <div className="admin-page-heading"><p className="eyebrow">HỌC SINH</p><h1>{id ? 'Chỉnh sửa học sinh' : 'Thêm học sinh'}</h1><p className="text-muted">Các trường có dấu * là bắt buộc. Có thể bổ sung thông tin còn thiếu sau.</p></div>
     {error ? <div className="alert alert-danger" role="alert">{error} <button className="btn btn-link btn-sm" onClick={() => { setError(''); setRevision((current) => current + 1) }}>Thử lại</button> <Link to={studentPath}>Về danh sách</Link></div>
-      : !id || student ? <StudentForm student={student} /> : <p className="text-muted" role="status">Đang tải thông tin học sinh…</p>}
+      : !id || student ? <StudentForm key={revision} student={student} onReload={() => { setStudent(null); setRevision((current) => current + 1) }} /> : <p className="text-muted" role="status">Đang tải thông tin học sinh…</p>}
   </section>
 }
 
-function StudentForm({ student }) {
+function StudentForm({ student, onReload }) {
   const navigate = useNavigate()
   const [initial] = useState(() => studentValues(student))
   const [values, setValues] = useState(() => ({ ...initial, ...(!student ? { password: '', password_confirmation: '' } : {}) }))
@@ -41,6 +41,7 @@ function StudentForm({ student }) {
   const [errors, setErrors] = useState({})
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [conflict, setConflict] = useState(false)
   const submitting = useRef(false)
   const emailInput = useRef(null)
 
@@ -61,7 +62,7 @@ function StudentForm({ student }) {
 
   async function submit(event) {
     event.preventDefault()
-    if (submitting.current) return
+    if (submitting.current || conflict) return
     const validation = {}
     if (!values.ho_ten.trim()) validation.ho_ten = ['Vui lòng nhập họ và tên.']
     if (!student && values.password !== values.password_confirmation) validation.password_confirmation = ['Xác nhận mật khẩu không khớp.']
@@ -75,10 +76,12 @@ function StudentForm({ student }) {
       const payload = Object.fromEntries(Object.entries(values)
         .filter(([name, value]) => !student || value !== initial[name])
         .map(([name, value]) => [name, name.startsWith('password') ? value : value.trim() || null]))
+      if (student) payload.phien_ban_hien_tai = student.phien_ban_ho_so
       const { data } = student ? await api.put(`/hoc-sinh/${student.id}`, payload) : await api.post('/hoc-sinh', payload)
       if (!data.success) throw new Error('Chưa thể xác nhận lưu thành công.')
       navigate(`${studentPath}/${data.data.id}`, { replace: true, state: { notice: data.message } })
     } catch (failure) {
+      if (failure.response?.status === 409) setConflict(true)
       if (failure.response?.status === 422) setErrors(failure.response.data.errors || {})
       setError(failure.response?.status === 422 ? 'Vui lòng kiểm tra các trường được báo lỗi.' : failure.response?.data?.message || 'Không lưu được học sinh. Vui lòng thử lại.')
     } finally { submitting.current = false; setBusy(false) }
@@ -112,7 +115,9 @@ function StudentForm({ student }) {
 
   return <form onSubmit={submit} aria-busy={busy}>
     {!student && <div className="alert alert-info">Học sinh đã tự đăng ký? <Link to={`${studentPath}?search=${encodeURIComponent(values.email.trim())}`}>Tìm trong danh sách và mở bản ghi hiện có</Link> trước khi tạo mới.</div>}
+    {student && <div className="alert alert-info">Khi sửa thông tin hồ sơ, dữ liệu đầy đủ và hợp lệ sẽ được đánh dấu hoàn tất; nếu đã hoàn tất thì giữ mốc cũ. Thiếu thông tin bắt buộc sẽ chuyển về chưa hoàn tất. Quyền chỉnh sửa của học sinh được giữ nguyên. Chỉ đổi email không thay đổi trạng thái hoàn tất.</div>}
     {error && <div className="alert alert-danger" role="alert">{error}{errors.email && <div><Link to={`${studentPath}?search=${encodeURIComponent(values.email.trim())}`}>Tìm email này trong danh sách học sinh</Link>. Nếu không có kết quả, hãy kiểm tra lại email; hệ thống không tạo thêm tài khoản với email đã được sử dụng.</div>}</div>}
+    {conflict && <div className="alert alert-warning">Thông tin đang nhập chưa được lưu. Có thể sao chép lại trước khi tải dữ liệu mới. <button type="button" className="btn btn-outline-primary btn-sm" onClick={() => { if (window.confirm('Bỏ thay đổi chưa lưu và tải lại hồ sơ mới nhất?')) onReload() }}>Tải lại hồ sơ</button></div>}
     <fieldset disabled={busy} className="student-panel">
       <legend>Tài khoản</legend>
       {student && <p className="text-muted small">Trạng thái: {student.nguoi_dung.trang_thai === 'HOAT_DONG' ? 'Hoạt động' : 'Bị khóa'}.</p>}
@@ -127,6 +132,6 @@ function StudentForm({ student }) {
       {group.title === 'Nguyện vọng du học' && catalogError && <div className="alert alert-warning" role="alert">{catalogError} <button type="button" className="btn btn-link btn-sm" onClick={() => { setCatalogError(''); setCatalogRevision((current) => current + 1) }}>Thử tải lại</button></div>}
       <div className="row g-3">{group.fields.map(renderField)}</div>
     </fieldset>)}
-    <div className="student-actions"><button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Đang lưu…' : student ? 'Lưu thay đổi' : 'Tạo học sinh'}</button>{!busy && <Link className="btn btn-outline-primary" to={student ? `${studentPath}/${student.id}` : studentPath}>Hủy</Link>}</div>
+    <div className="student-actions"><button type="submit" className="btn btn-primary" disabled={busy || conflict}>{busy ? 'Đang lưu…' : student ? 'Lưu thay đổi' : 'Tạo học sinh'}</button>{!busy && <Link className="btn btn-outline-primary" to={student ? `${studentPath}/${student.id}` : studentPath}>Hủy</Link>}</div>
   </form>
 }

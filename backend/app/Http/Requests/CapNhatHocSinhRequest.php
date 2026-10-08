@@ -18,8 +18,15 @@ class CapNhatHocSinhRequest extends TaoHocSinhRequest
         $rules['cccd'] = ['nullable', 'string', 'max:20', Rule::unique('hoc_sinh', 'cccd')->ignore($this->hocSinh->id)];
         $rules['password'] = ['missing'];
         $rules['password_confirmation'] = ['missing'];
+        $rules['phien_ban_hien_tai'] = ['required', 'integer', 'min:0'];
         array_unshift($rules['ho_ten'], 'sometimes');
 
         return $rules;
+    }
+
+    public function after(): array
+    {
+        // Validate the merged study data only after the row/version is locked.
+        return [];
     }
 }

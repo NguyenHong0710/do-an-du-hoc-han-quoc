@@ -23,6 +23,7 @@ import PublicSchoolCompare from '../pages/public/PublicSchoolCompare.jsx'
 import Login from '../pages/Login.jsx'
 import Register from '../pages/Register.jsx'
 import Dashboard from '../pages/Dashboard.jsx'
+import StudentProfile from '../pages/student/StudentProfile.jsx'
 import Placeholder from '../pages/Placeholder.jsx'
 import ProtectedRoute from './ProtectedRoute.jsx'
 
@@ -69,7 +70,7 @@ export default function AppRoutes() {
           <Route path="staff" element={<Dashboard />} />
         </Route>
         <Route element={<ProtectedRoute role="STUDENT" />}>
-          <Route path="hoc-sinh" element={<Dashboard />} />
+          <Route path="hoc-sinh" element={<StudentProfile />} />
         </Route>
 
         <Route path="*" element={

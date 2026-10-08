@@ -1,0 +1,19 @@
+.student-profile { min-width: 0; padding-top: 48px; padding-bottom: 60px; overflow-wrap: anywhere; }
+.student-profile > *, .student-profile form > * { min-width: 0; max-width: 100%; }
+.student-profile h1 { font-size: clamp(26px, 5vw, 36px); }
+.student-profile .profile-panel { min-width: 0; margin-bottom: 24px; padding: 28px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+.student-profile .profile-panel h2, .student-profile .profile-panel legend { font-size: 19px; font-weight: 600; margin-bottom: 20px; }
+.student-profile .profile-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 28px; margin: 0; }
+.student-profile .profile-grid > * { min-width: 0; }
+.student-profile .profile-field-wide { grid-column: 1 / -1; }
+.student-profile dt { color: var(--muted); font-size: 13px; font-weight: 500; margin-bottom: 6px; }
+.student-profile dd { margin: 0; white-space: pre-wrap; }
+.student-profile .form-control, .student-profile .form-select { min-width: 0; width: 100%; max-width: 100%; }
+.student-profile .form-select { min-height: 49px; }
+.student-profile .profile-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.student-profile .profile-actions > *, .student-profile .btn { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 575.98px) {
+  .student-profile { padding-top: 28px; }
+  .student-profile .profile-panel { padding: 18px; }
+  .student-profile .profile-grid { grid-template-columns: minmax(0, 1fr); }
+}

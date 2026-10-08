@@ -31,5 +31,6 @@ class HocSinhSqliteSchema
         foreach ($queries as $query) {
             DB::statement($query['query'], $query['bindings']);
         }
+        (require database_path('migrations/2026_10_08_000001_add_profile_controls_to_hoc_sinh.php'))->up();
     }
 }
