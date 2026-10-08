@@ -49,11 +49,12 @@ Route::prefix('admin/nhan-vien')->middleware(['auth:api', 'jwt.hoat_dong', 'vai_
     Route::patch('/{id}/trang-thai', [NhanVienController::class, 'capNhatTrangThai'])->whereNumber('id');
 });
 
-Route::prefix('hoc-sinh')->middleware(['auth:api', 'jwt.hoat_dong', 'vai_tro:ADMIN,STAFF'])->group(function () {
+Route::prefix('hoc-sinh')->middleware(['auth:api', 'jwt.hoat_dong', 'vai_tro:ADMIN'])->group(function () {
     Route::get('/', [HocSinhController::class, 'index']);
     Route::post('/', [HocSinhController::class, 'store']);
     Route::get('/{id}', [HocSinhController::class, 'show'])->whereNumber('id');
     Route::put('/{id}', [HocSinhController::class, 'update'])->whereNumber('id');
+    Route::patch('/{id}/trang-thai', [HocSinhController::class, 'capNhatTrangThai'])->whereNumber('id');
 });
 
 foreach (['nganh-hoc' => NganhHocController::class, 'truong' => TruongController::class, 'chuong-trinh-truong' => ChuongTrinhTruongController::class] as $prefix => $controller) {

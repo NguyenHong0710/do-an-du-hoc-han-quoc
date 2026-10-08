@@ -15,7 +15,7 @@ class TaoHocSinhRequest extends FormRequest
 
     public function authorize(): bool
     {
-        return in_array($this->user()?->role, ['ADMIN', 'STAFF'], true);
+        return $this->user()?->role === 'ADMIN';
     }
 
     protected function prepareForValidation(): void
@@ -29,7 +29,8 @@ class TaoHocSinhRequest extends FormRequest
     {
         return [
             'email' => ['bail', 'required', 'string', 'email:rfc', 'max:254', Rule::unique('nguoi_dung', 'email')],
-            'password' => ['bail', 'required', ...$this->passwordRules()],
+            'password' => ['bail', 'required', ...$this->passwordRules(), 'confirmed'],
+            'password_confirmation' => ['required', 'string'],
             'ho_ten' => ['required', 'string', 'max:255'],
             'so_dien_thoai' => ['nullable', 'string', 'max:20'],
             'ngay_sinh' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:1000-01-01', 'before_or_equal:today'],
@@ -113,6 +114,7 @@ class TaoHocSinhRequest extends FormRequest
             'required' => 'Trường :attribute là bắt buộc.',
             'string' => 'Trường :attribute phải là chuỗi.',
             'email.email' => 'Email không hợp lệ.',
+            'email.unique' => 'Email đã được sử dụng. Vui lòng tìm học sinh hiện có trong danh sách trước khi tạo tài khoản mới.',
             'unique' => 'Giá trị :attribute đã được sử dụng.',
             'exists' => 'Giá trị :attribute không tồn tại trong danh mục tương ứng.',
             'integer' => 'Trường :attribute phải là số nguyên.',
@@ -129,6 +131,7 @@ class TaoHocSinhRequest extends FormRequest
             'password.min' => 'Mật khẩu phải có ít nhất :min ký tự.',
             'password.letters' => 'Mật khẩu phải có chữ cái.',
             'password.numbers' => 'Mật khẩu phải có chữ số.',
+            'password.confirmed' => 'Xác nhận mật khẩu không khớp.',
         ];
     }
 }

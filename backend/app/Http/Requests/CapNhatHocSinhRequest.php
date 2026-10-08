@@ -16,7 +16,8 @@ class CapNhatHocSinhRequest extends TaoHocSinhRequest
             Rule::unique('nguoi_dung', 'email')->ignore($this->hocSinh->nguoi_dung_id),
         ];
         $rules['cccd'] = ['nullable', 'string', 'max:20', Rule::unique('hoc_sinh', 'cccd')->ignore($this->hocSinh->id)];
-        $rules['password'] = ['bail', 'nullable', ...$this->passwordRules()];
+        $rules['password'] = ['missing'];
+        $rules['password_confirmation'] = ['missing'];
         array_unshift($rules['ho_ten'], 'sometimes');
 
         return $rules;

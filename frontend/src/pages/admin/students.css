@@ -1,0 +1,41 @@
+.student-admin { width: 100%; min-width: 0; max-width: 100%; }
+/* Keep each page block within the Admin content box, including forms/fieldsets. */
+.student-admin > * { min-width: 0; max-width: 100%; }
+.student-admin .student-heading { display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; }
+.student-admin .student-heading > * { min-width: 0; max-width: 100%; }
+.student-admin .admin-page-heading { overflow-wrap: anywhere; }
+.student-admin .student-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.student-admin .student-actions > *, .student-admin .student-pagination > * { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.student-admin .form-control, .student-admin .form-select { width: 100%; min-width: 0; max-width: 100%; }
+.student-admin .form-select { min-height: 49px; border-color: var(--border-strong); font-size: 13px; }
+.student-admin .student-filters { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; gap: 16px; align-items: end; margin-bottom: 26px; }
+.student-admin .student-filters > div { min-width: 0; }
+.student-admin .student-filters .btn { min-height: 49px; }
+/* The table's 1040px minimum must not contribute to ancestor inline sizing. */
+.student-admin .student-table-wrap { width: 100%; min-width: 0; max-width: 100%; contain: inline-size; overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+.student-admin .student-table { min-width: 1040px; width: 100%; margin: 0; font-size: 13px; }
+.student-admin .student-table th, .student-admin .student-table td { padding: 16px; vertical-align: middle; }
+.student-admin .student-table th { white-space: nowrap; }
+.student-admin .student-table td { max-width: 240px; overflow-wrap: anywhere; }
+.student-admin .student-table td:last-child { min-width: 230px; }
+.student-admin .student-status { display: inline-block; padding: 5px 11px; border-radius: 5px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.student-admin .student-status-HOAT_DONG { color: #fff; background: #186a48; }
+.student-admin .student-status-BI_KHOA { color: #8a2432; background: #fce9ec; }
+.student-admin .student-pagination { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 16px; margin-top: 26px; font-size: 13px; }
+.student-admin .student-panel { min-width: 0; padding: 28px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 20px; }
+.student-admin .student-panel legend, .student-admin .student-panel h2 { font-size: 18px; font-weight: 600; margin-bottom: 18px; }
+.student-admin .student-panel fieldset { min-width: 0; }
+.student-admin .student-panel .row > * { min-width: 0; }
+.student-admin .student-panel .form-text { font-size: 12px; line-height: 1.7; }
+.student-admin .student-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 28px; margin: 0; }
+.student-admin .student-detail-grid > div { min-width: 0; }
+.student-admin .student-detail-grid dt { font-size: 13px; color: var(--muted); font-weight: 500; margin-bottom: 5px; }
+.student-admin .student-detail-grid dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.student-admin .alert { overflow-wrap: anywhere; }
+@media (max-width: 1199.98px) { .student-admin .student-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 575.98px) {
+  .student-admin .student-heading { flex-direction: column; align-items: flex-start; }
+  .student-admin .student-heading > div { width: 100%; }
+  .student-admin .student-filters, .student-admin .student-detail-grid { grid-template-columns: minmax(0, 1fr); }
+  .student-admin .student-panel { padding: 18px; }
+}
