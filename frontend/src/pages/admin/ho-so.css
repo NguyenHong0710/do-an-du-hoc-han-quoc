@@ -1,0 +1,25 @@
+.ho-so-admin { width: 100%; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.ho-so-admin > *, .ho-so-admin form, .ho-so-admin .ho-so-grid > * { min-width: 0; max-width: 100%; }
+.ho-so-admin .ho-so-heading, .ho-so-admin .ho-so-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.ho-so-admin .ho-so-heading { justify-content: space-between; }
+.ho-so-admin .ho-so-heading > *, .ho-so-admin .ho-so-actions > * { min-width: 0; max-width: 100%; }
+.ho-so-admin .btn { white-space: normal; overflow-wrap: anywhere; }
+.ho-so-admin .form-control, .ho-so-admin .form-select { width: 100%; min-width: 0; max-width: 100%; }
+.ho-so-admin .form-select { min-height: 49px; }
+.ho-so-admin .ho-so-filters { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 18px; align-items: end; margin-bottom: 24px; }
+.ho-so-admin .ho-so-filters > * { min-width: 0; }
+.ho-so-admin .ho-so-table-wrap { min-width: 0; width: 100%; max-width: 100%; contain: inline-size; overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+.ho-so-admin .ho-so-table { width: 100%; min-width: 930px; margin: 0; font-size: 13px; }
+.ho-so-admin .ho-so-table td, .ho-so-admin .ho-so-table th { padding: 16px; vertical-align: middle; max-width: 280px; }
+.ho-so-admin .ho-so-panel { min-width: 0; background: var(--surface); padding: 26px; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 24px; }
+.ho-so-admin .ho-so-panel h2 { font-size: 19px; margin-bottom: 20px; }
+.ho-so-admin .ho-so-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+.ho-so-admin dl { margin: 0; }
+.ho-so-admin dt { font-size: 13px; color: var(--muted); font-weight: 500; margin-bottom: 6px; }
+.ho-so-admin dd, .ho-so-admin .ho-so-note p { margin: 0; white-space: pre-wrap; }
+.ho-so-admin .ho-so-wide { grid-column: 1 / -1; }
+.ho-so-admin .ho-so-note { border-top: 1px solid var(--border); padding: 16px 0; }
+@media (max-width: 575.98px) {
+  .ho-so-admin .ho-so-grid, .ho-so-admin .ho-so-filters { grid-template-columns: minmax(0, 1fr); }
+  .ho-so-admin .ho-so-panel { padding: 18px; }
+}

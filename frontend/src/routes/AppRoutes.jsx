@@ -15,6 +15,9 @@ import EmployeeEditor from '../pages/admin/EmployeeEditor.jsx'
 import StudentList from '../pages/admin/StudentList.jsx'
 import StudentEditor from '../pages/admin/StudentEditor.jsx'
 import StudentDetail from '../pages/admin/StudentDetail.jsx'
+import HoSoDanhSach from '../pages/admin/HoSoDanhSach.jsx'
+import HoSoChinhSua from '../pages/admin/HoSoChinhSua.jsx'
+import HoSoChiTiet from '../pages/admin/HoSoChiTiet.jsx'
 import { adminSections } from './adminSections.js'
 import Home from '../pages/Home.jsx'
 import PublicSchoolList from '../pages/public/PublicSchoolList.jsx'
@@ -33,7 +36,11 @@ export default function AppRoutes() {
       <Route element={<ProtectedRoute role="ADMIN" />}>
         <Route path="admin" element={<AdminLayout />}>
           <Route index element={<AdminOverview />} />
-          {adminSections.filter(({ path }) => path && path !== 'noi-dung' && path !== 'truong-chuong-trinh' && path !== 'nhan-vien' && path !== 'hoc-sinh').map(({ path, title, icon }) => <Route key={path} path={path} element={<AdminPlaceholder title={title} icon={icon} />} />)}
+          {adminSections.filter(({ path }) => path && path !== 'noi-dung' && path !== 'truong-chuong-trinh' && path !== 'nhan-vien' && path !== 'hoc-sinh' && path !== 'ho-so').map(({ path, title, icon }) => <Route key={path} path={path} element={<AdminPlaceholder title={title} icon={icon} />} />)}
+          <Route path="ho-so" element={<HoSoDanhSach />} />
+          <Route path="ho-so/them" element={<HoSoChinhSua />} />
+          <Route path="ho-so/:id" element={<HoSoChiTiet />} />
+          <Route path="ho-so/:id/sua" element={<HoSoChinhSua />} />
           <Route path="hoc-sinh" element={<StudentList />} />
           <Route path="hoc-sinh/them" element={<StudentEditor />} />
           <Route path="hoc-sinh/:id" element={<StudentDetail />} />
