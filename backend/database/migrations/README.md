@@ -1,5 +1,47 @@
 # Migration — trạng thái sau Bước 2C (05/10/2026)
 
+## Đăng ký trường thông thường — migration mới CHƯA CHẠY
+
+`2026_10_12_000001_add_manual_registration_history.php`: thêm một cột ngày nộp thực tế và sự kiện GHI_NHAN_NOP_THU_CONG; CHECK bảo toàn nhánh B1/B2/C3. Không sửa migration đã chạy, không backfill. Cần chạy ở lượt vận hành riêng sau backup/kiểm chứng; chưa chạy trên database thực tế trong lượt này. [API, schema và triển khai](../../../docs/API_DANG_KY_TRUONG_DON_GIAN.md).
+
+C3 đã Ran batch 17/18/19 theo báo cáo vận hành ngày 12/10/2026; mục C3 bên dưới ghi lại trạng thái lúc lập trình trước lần chạy đó.
+
+## Phần C3 — ba migration mới chưa chạy
+
+Thứ tự: `2026_10_11_000007_create_lan_nop_ho_so_truong_table.php` → `2026_10_11_000008_create_chi_tiet_lan_nop_truong_table.php` → `2026_10_11_000009_expand_lich_su_dang_ky_truong_c3.php`. Hai bảng/23 cột/6 FK/5 UNIQUE; mở rộng ENUM và CHECK lịch sử theo nhánh B1/B2/C3. Không sửa các migration đã Ran, không backfill. SQL đã biên dịch ngoại tuyến; chưa thực thi DDL C3.
+
+Chỉ chạy sau khi được phép, sao lưu/kiểm chứng khôi phục và dừng luồng ghi; chạy lần lượt từng file, kiểm tra sau từng bước. Nếu lỗi DDL, dừng kiểm tra schema/status, không tự chạy lại/rollback. [Schema, API và vận hành C3](../../../docs/API_NOP_HO_SO_TRUONG_C3.md).
+
+## Phần C2 — đã Ran batch 14/15/16
+
+Thứ tự: `2026_10_11_000004_create_yeu_cau_giay_to_truong_table.php` → `2026_10_11_000005_extend_phien_ban_giay_to_c2.php` → `2026_10_11_000006_create_lich_su_yeu_cau_giay_to_table.php`. Thêm hai bảng checklist/lịch sử trường và chủ sở hữu phiên bản riêng: 34 cột, 11 FK RESTRICT, 2 UNIQUE, 6 CHECK nghiệp vụ. Không backfill; không có xác nhận DA_NOP. Xem [schema, API, vận hành và kiểm thử C2](../../../docs/API_GIAY_TO_TRUONG_C2.md).
+
+Migration 000005 đổi chủ chung sang nullable và thêm CHECK đúng một chủ. Để tương thích MariaDB, tháo rồi tạo lại đúng ba FK C1 liên quan, giữ tên/cột/RESTRICT. Khi được phép chạy phải sao lưu và dừng luồng ghi suốt ba migration; DDL không có rollback giao dịch đầy đủ. Nếu lỗi, dừng kiểm tra schema/status trước khi tiếp tục. C2 đã chạy thành công sau sao lưu và kiểm chứng khôi phục trên MariaDB riêng; 49 FK cũ được giữ, tổng 60 FK, dữ liệu cũ không đổi.
+
+## Phần C1 — đã Ran batch 11/12/13, đối chiếu 11/10/2026
+
+Thứ tự: `2026_10_11_000001_create_phien_ban_giay_to_table.php` → `2026_10_11_000002_create_lich_su_giay_to_table.php` → `2026_10_11_000003_extend_giay_to_ho_so_c1.php`. Thêm 15 + 14 + 4 cột, 8 FK RESTRICT; giữ UNIQUE hồ sơ–loại giấy tờ. FK ghép bảo đảm phiên bản hiện hành/lịch sử thuộc đúng giấy tờ. CHECK bảo vệ metadata duyệt, lý do và bản giấy. Không sửa migration cũ hoặc backfill dữ liệu.
+
+Migration mở rộng dừng trước DDL nếu có đường dẫn file cũ; down từ chối khi đã có dữ liệu C1 cần giữ. Đã chạy cả ba migration C1 trên MariaDB sau khi người dùng cho phép, kiểm tra cấu trúc/FK/UNIQUE/CHECK/index và dữ liệu cũ. DDL có implicit commit: gặp lỗi phải dừng kiểm tra, không tự rollback/chạy lại.
+
+Truy vấn chỉ đọc xác nhận MariaDB `du_hoc_han_quoc`, B1 Ran batch 7/8, B2 Ran batch 9/10; 20 đầu mục và 36 dòng tiến độ giữ nguyên. Hướng dẫn, schema, thứ tự chạy và kiểm tra sau migration tại [API C1](../../../docs/API_GIAY_TO_HO_SO_C1.md). Không chạy migration trong lần lập trình C1; không fresh/refresh/reset/wipe/Seeder.
+
+## Phần B2 — đã Ran batch 9 và 10, đối chiếu 11/10/2026
+
+B1 đã Ran: `2026_10_09_000001` batch 7 và `2026_10_09_000002` batch 8. B2 đã Ran: `2026_10_09_000003_expand_lich_su_dang_ky_truong_b2.php` batch 9 rồi `2026_10_09_000004_create_lich_su_chon_truong_table.php` batch 10. Migration đầu mở ENUM/CHECK và thêm 3 snapshot nullable; migration sau tạo lịch sử lựa chọn 9 cột/5 FK RESTRICT. Không backfill hoặc sửa dữ liệu. Down từ chối khi có lịch sử B2 cần giữ.
+
+Schema mục tiêu B2: **24 bảng nghiệp vụ, 265 cột, 41 FK**. Thống kê các giai đoạn bên dưới là lịch sử. Hoàn tất migration trước khi sử dụng code B2; nếu lỗi DDL, dừng kiểm tra schema/status. Hướng dẫn và giới hạn kiểm thử tại [API B2](../../../docs/API_DANG_KY_TRUONG_B2.md). Không chạy fresh/refresh/reset/wipe/Seeder.
+
+## Phần B1 — 09/10/2026, đã Ran batch 7 và 8
+
+Thêm `2026_10_09_000001_create_dang_ky_truong_table.php` (17 cột, 5 FK) và `2026_10_09_000002_create_lich_su_dang_ky_truong_table.php` (8 cột, 2 FK), theo đúng thứ tự. UNIQUE hồ sơ–chương trình, mọi FK RESTRICT, CHECK các mốc/người chốt/lý do và sự kiện B1. Không backfill, không sửa migration cũ, không sửa dữ liệu hiện hữu, không Seeder. Sáu trạng thái ở schema nhưng API B1 chỉ CHUAN_BI → RUT.
+
+Schema mục tiêu sau B1: 23 bảng nghiệp vụ, 253 cột (225 nền Bước 2C + 3 hồ sơ cá nhân ngày 08/10 + 25 B1), 36 FK. Đây là thống kê mã nguồn, không xác nhận database đã migrate. Code chương trình mới cần bảng đăng ký nên phải migrate trước khi sử dụng. Các thống kê Bước 2C bên dưới là lịch sử.
+
+Hướng dẫn chạy từng migration và kiểm tra thủ công: [API đăng ký trường](../../../docs/API_DANG_KY_TRUONG.md). Không dùng migrate:fresh/reset. Rollback theo thứ tự lịch sử → đăng ký sẽ xóa dữ liệu hai bảng mới; không thực hiện khi có lịch sử cần giữ. DDL MariaDB có implicit commit: khi lỗi một phần, kiểm tra schema trước khi tiếp tục.
+
+---
+
 Schema hiện tại: **21 bảng nghiệp vụ, 225 cột, 29 FK**. Các thống kê Stage 3C bên dưới là báo cáo lịch sử của bộ migration ban đầu, không phải schema hiện tại.
 
 Ba migration mới, giữ nguyên mọi migration đã chạy trước đó:

@@ -1,0 +1,76 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Resources\DangKyTruongResource;
+use App\Models\HocSinh;
+use App\Models\HoSoDuHoc;
+use App\Support\CapNhatKetQuaTruong;
+use App\Support\QuyenDangKyTruong;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+class GhiNhanDangKyTruongController extends Controller
+{
+    public function update(Request $request, string $hoSo, string $dangKy): JsonResponse
+    {
+        $snapshot = QuyenDangKyTruong::hoSo($request->user())->findOrFail($hoSo);
+        $snapshot->dangKyTruong()->findOrFail($dangKy);
+        $date = ['date_format:Y-m-d\TH:i:sP'];
+        $rules = [
+            'phien_ban_cap_nhat' => ['required', 'integer', 'min:1'],
+            'trang_thai_hien_tai' => ['required', Rule::in(['CHUAN_BI', 'DA_NOP', 'CHO_PHONG_VAN'])],
+            'trang_thai' => ['required', Rule::in(['DA_NOP', 'CHO_PHONG_VAN', 'DAU', 'TRUOT'])],
+            'ngay_nop' => $request->input('trang_thai_hien_tai') === 'CHUAN_BI' ? ['required', ...$date] : ['missing'],
+            'ngay_phong_van' => $request->input('trang_thai') === 'CHO_PHONG_VAN' ? ['required', ...$date] : ['missing'],
+            'ngay_ket_qua' => in_array($request->input('trang_thai'), ['DAU', 'TRUOT'], true) ? ['required', ...$date] : ['missing'],
+            'noi_dung_ket_qua' => in_array($request->input('trang_thai'), ['DAU', 'TRUOT'], true) ? ['required', 'string', 'max:4000'] : ['missing'],
+        ];
+        foreach (array_diff(array_keys($request->all()), array_keys($rules)) as $field) {
+            $rules[$field] = ['missing'];
+        }
+        $data = $request->validate($rules, [
+            'ngay_nop.required' => 'Cần nhập ngày giờ thực tế đã nộp hồ sơ cho trường. Nếu chưa biết, hãy xác minh trước khi cập nhật; hệ thống không tự điền ngày nộp.',
+            'missing' => 'Không được gửi :attribute qua thao tác này.',
+        ]);
+
+        $registration = DB::transaction(function () use ($request, $snapshot, $dangKy, $data) {
+            HocSinh::whereKey($snapshot->hoc_sinh_id)->lockForUpdate()->firstOrFail();
+            $file = HoSoDuHoc::whereKey($snapshot->id)->lockForUpdate()->firstOrFail();
+            QuyenDangKyTruong::kiemTraGhi($request->user(), $file);
+            $row = $file->dangKyTruong()->whereKey($dangKy)->lockForUpdate()->firstOrFail();
+            $latest = $row->lichSu()->orderByDesc('id')->lockForUpdate()->first();
+            if ($row->trang_thai !== $data['trang_thai_hien_tai'] || (int) $data['phien_ban_cap_nhat'] !== $latest?->id) {
+                QuyenDangKyTruong::loi('Đăng ký đã thay đổi. Hãy tải lại trước khi cập nhật; không ghi trùng hoặc ghi đè lịch sử.');
+            }
+            if ($row->trang_thai === 'CHUAN_BI') {
+                $clean = collect($row->only(['ngay_nop', 'chot_giay_to_luc', 'nguoi_chot_giay_to_id', 'ngay_phong_van', 'ngay_ket_qua', 'noi_dung_ket_qua', 'ngay_rut', 'ly_do_rut']))->every(fn ($v) => $v === null);
+                if (! $clean || $row->lanNop()->exists()) {
+                    QuyenDangKyTruong::loi('Đăng ký đã có thông tin nộp/kết quả cần rà soát. Không ghi đè dữ liệu hiện có.');
+                }
+                $submitted = CarbonImmutable::parse($data['ngay_nop'])->utc();
+                // Historical facts may predate data entry; never substitute created_at or now().
+                if ($submitted->isFuture()) {
+                    throw ValidationException::withMessages(['ngay_nop' => 'Ngày nộp thực tế không được ở tương lai.']);
+                }
+                $row->fill(['trang_thai' => 'DA_NOP', 'ngay_nop' => $submitted, 'nguoi_cap_nhat_id' => $request->user()->id])->save();
+                $row->lichSu()->create(['su_kien' => 'GHI_NHAN_NOP_THU_CONG', 'trang_thai_truoc' => 'CHUAN_BI',
+                    'trang_thai_sau' => 'DA_NOP', 'ngay_nop_thuc_te' => $submitted, 'nguoi_thuc_hien_id' => $request->user()->id]);
+            } elseif ($data['trang_thai'] === 'DA_NOP') {
+                QuyenDangKyTruong::loi('Ngày nộp đã được ghi nhận. Không sửa ngày nộp hoặc ghi lại sự kiện.');
+            }
+            if ($data['trang_thai'] !== 'DA_NOP') {
+                CapNhatKetQuaTruong::apply($row, $request->user(), [...$data, 'trang_thai_hien_tai' => $row->trang_thai]);
+            }
+
+            return $row;
+        }, 3);
+
+        return response()->json(['success' => true, 'message' => 'Đã ghi nhận thông tin đăng ký trường.',
+            'data' => new DangKyTruongResource($registration->load(['chuongTrinhTruong.truong', 'chuongTrinhTruong.heDuHoc']))]);
+    }
+}

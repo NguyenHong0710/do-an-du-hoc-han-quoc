@@ -1,4 +1,5 @@
 *
 !private/
+!ho-so-private/
 !public/
 !.gitignore

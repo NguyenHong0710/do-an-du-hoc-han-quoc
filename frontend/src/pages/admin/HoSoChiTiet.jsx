@@ -3,6 +3,9 @@ import { Link, useLocation, useParams } from 'react-router-dom'
 import api from '../../api/client.js'
 import { chuyenTrangThai, hoSoApi, hoSoPath, ngayHoSo, trangThaiHoSo } from './hoSo.js'
 import './ho-so.css'
+import DangKyTruongPanel from '../registrations/DangKyTruongPanel.jsx'
+import GiayToHoSoPanel from '../documents/GiayToHoSoPanel.jsx'
+import TienDoHoSoPanel from '../timeline/TienDoHoSoPanel.jsx'
 
 export default function HoSoChiTiet() {
   const { id } = useParams()
@@ -33,12 +36,15 @@ function Detail({ id }) {
           <div><dt>Nhân viên phụ trách</dt><dd>{file.nhan_vien ? `${file.nhan_vien.ho_ten} — ${file.nhan_vien.ma_nhan_vien}` : 'Chưa phân công'}</dd></div>
           <div><dt>Ngày bắt đầu</dt><dd>{ngayHoSo(file.ngay_bat_dau)}</dd></div><div><dt>Trạng thái</dt><dd>{trangThaiHoSo[file.trang_thai]}</dd></div>
           <div><dt>Chương trình</dt><dd>{file.chuong_trinh_truong?.ten_chuong_trinh || 'Chưa chọn chương trình'}</dd></div>
-          <div><dt>Dữ liệu hồ sơ</dt><dd>{file.so_giay_to} yêu cầu giấy tờ · {file.so_buoc_tien_do}/18 bước tiến độ</dd></div>
+          <div><dt>Dữ liệu hồ sơ</dt><dd>{file.so_giay_to} yêu cầu giấy tờ · Đã khởi tạo {file.so_buoc_tien_do} bước tiến độ</dd></div>
           <div className="ho-so-wide"><dt>Ghi chú tổng quát</dt><dd>{file.ghi_chu || 'Chưa có ghi chú'}</dd></div>
         </dl><p className="small text-muted mt-3 mb-0">Trạng thái hành chính không phải tiến độ xử lý. Đã đóng không có nghĩa là đã hoàn thành toàn bộ giấy tờ.</p></section>
         {(file.so_buoc_tien_do !== 18 || !file.so_giay_to) && <div className="alert alert-warning">Hồ sơ cũ chưa đủ dữ liệu khởi tạo. Phần A không tự bổ sung hoặc kế thừa dữ liệu vào hồ sơ cũ.</div>}
         {!file.nhan_vien?.du_dieu_kien && <div className="alert alert-warning">Nhân viên phụ trách hiện tại không đủ điều kiện hoặc chưa được phân công. Hãy chọn nhân viên đang làm việc, tài khoản hoạt động trước khi mở lại.</div>}
         <StatusForm key={`${revision}-${file.trang_thai}`} file={file} onSaved={(updated) => { setFile(updated); setNotice(`Đã chuyển hồ sơ sang “${trangThaiHoSo[updated.trang_thai]}”.`) }} reload={reload} />
+        <DangKyTruongPanel key={`${file.id}-${file.trang_thai}-${file.nhan_vien_id}`} hoSoId={file.id} onOfficialChanged={reload} />
+        <TienDoHoSoPanel key={`tien-do-${file.id}-${file.trang_thai}-${file.nhan_vien_id}`} hoSoId={file.id} />
+        <GiayToHoSoPanel key={`giay-to-${file.id}-${file.trang_thai}-${file.nhan_vien_id}`} hoSoId={file.id} />
         <section className="ho-so-panel"><h2>Ghi chú hồ sơ</h2>{file.ghi_chu_ho_so.length ? file.ghi_chu_ho_so.map((note) => <article className="ho-so-note" key={note.id}><p>{note.noi_dung}</p><small className="text-muted">{note.nguoi_tao} · {new Date(note.created_at).toLocaleString('vi-VN')} · {note.cho_hoc_sinh_xem ? 'Cho học sinh xem' : 'Nội bộ'}</small></article>) : <p className="text-muted">Chưa có ghi chú. Lý do thay đổi trạng thái được lưu tại đây.</p>}</section>
       </>}
   </section>

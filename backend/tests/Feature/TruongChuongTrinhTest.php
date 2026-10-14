@@ -23,6 +23,7 @@ class TruongChuongTrinhTest extends TestCase
         parent::setUp();
         $this->assertSame('sqlite', DB::connection()->getDriverName());
         $this->assertSame(':memory:', DB::connection()->getDatabaseName());
+        DB::connection()->getPdo()->sqliteCreateFunction('CHAR_LENGTH', fn ($value) => $value === null ? null : mb_strlen($value), 1);
         foreach (['2026_09_18_000001_create_nguoi_dung_table.php', '2026_09_18_000002_create_khu_vuc_table.php',
             '2026_09_18_000003_create_he_du_hoc_table.php', '2026_09_18_000004_create_nganh_hoc_table.php',
             '2026_09_18_000005_create_nhan_vien_table.php', '2026_09_18_000007_create_truong_table.php',
@@ -32,6 +33,7 @@ class TruongChuongTrinhTest extends TestCase
         HocSinhSqliteSchema::create();
         TruongSqliteSchema::createCheckedTable('chuong_trinh_truong', '2026_09_18_000008_create_chuong_trinh_truong_table.php', true);
         TruongSqliteSchema::createCheckedTable('ho_so_du_hoc', '2026_09_18_000009_create_ho_so_du_hoc_table.php');
+        TruongSqliteSchema::createCheckedTable('dang_ky_truong', '2026_10_09_000001_create_dang_ky_truong_table.php');
         DB::table('khu_vuc')->insert(['id' => 1, 'ma_khu_vuc' => 'SEOUL', 'ten_khu_vuc' => 'Seoul']);
         DB::table('he_du_hoc')->insert(['id' => 1, 'ma_he' => 'D2-2', 'ten_he' => 'Đại học']);
         DB::table('nganh_hoc')->insert(['id' => 1, 'ma_nganh' => 'CNTT', 'ten_nganh' => 'Công nghệ thông tin']);

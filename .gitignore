@@ -1,1 +1,26 @@
 ﻿.vscode/
+
+# Local environment and private connection credentials.
+.env
+.env.*
+!.env.example
+*.private.*
+auth.json
+.npmrc
+.netrc
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Database copies and local audit evidence must never be published.
+*.sql
+*.sql.*
+*.dump
+*.dump.*
+*.bak
+*.sqlite*
+backup/
+backups/
+audit/
+audits/

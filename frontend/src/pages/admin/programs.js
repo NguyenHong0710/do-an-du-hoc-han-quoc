@@ -4,7 +4,7 @@ export const programBasePath = '/admin/truong-chuong-trinh'
 export const programStatuses = { NHAP: 'Nháp', CONG_KHAI: 'Công khai', AN: 'Ẩn' }
 export const feeCycles = { KHOA_HOC: 'Khóa học', HOC_KY: 'Học kỳ', NAM: 'Năm' }
 
-const monthsBySystem = { 'D4-1': [3, 6, 9, 12], 'D2-1': [3, 6, 9], 'D2-2': [3, 6, 9], 'D2-3': [3, 9] }
+const monthsBySystem = { 'D4-1': [3, 6, 9, 12], 'D2-1': [3, 9], 'D2-2': [3, 9], 'D2-3': [3, 9] }
 export function intakeMonths(systemCode) {
   return monthsBySystem[systemCode] || []
 }

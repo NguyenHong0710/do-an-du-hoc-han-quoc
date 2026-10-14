@@ -27,6 +27,8 @@ import Login from '../pages/Login.jsx'
 import Register from '../pages/Register.jsx'
 import Dashboard from '../pages/Dashboard.jsx'
 import StudentProfile from '../pages/student/StudentProfile.jsx'
+import HoSoDangKy from '../pages/registrations/HoSoDangKy.jsx'
+import HoSoTienDo from '../pages/timeline/HoSoTienDo.jsx'
 import Placeholder from '../pages/Placeholder.jsx'
 import ProtectedRoute from './ProtectedRoute.jsx'
 
@@ -75,9 +77,21 @@ export default function AppRoutes() {
 
         <Route element={<ProtectedRoute role="STAFF" />}>
           <Route path="staff" element={<Dashboard />} />
+          <Route path="staff/tien-do" element={<HoSoTienDo />} />
+          <Route path="staff/ho-so/:id/tien-do" element={<HoSoTienDo />} />
+          <Route path="staff/dang-ky-truong" element={<HoSoDangKy />} />
+          <Route path="staff/ho-so/:id/dang-ky-truong" element={<HoSoDangKy />} />
+          <Route path="staff/giay-to" element={<HoSoDangKy giayTo />} />
+          <Route path="staff/ho-so/:id/giay-to" element={<HoSoDangKy giayTo />} />
         </Route>
         <Route element={<ProtectedRoute role="STUDENT" />}>
           <Route path="hoc-sinh" element={<StudentProfile />} />
+          <Route path="hoc-sinh/tien-do" element={<HoSoTienDo />} />
+          <Route path="hoc-sinh/ho-so/:id/tien-do" element={<HoSoTienDo />} />
+          <Route path="hoc-sinh/dang-ky-truong" element={<HoSoDangKy />} />
+          <Route path="hoc-sinh/ho-so/:id/dang-ky-truong" element={<HoSoDangKy />} />
+          <Route path="hoc-sinh/giay-to" element={<HoSoDangKy giayTo />} />
+          <Route path="hoc-sinh/ho-so/:id/giay-to" element={<HoSoDangKy giayTo />} />
         </Route>
 
         <Route path="*" element={

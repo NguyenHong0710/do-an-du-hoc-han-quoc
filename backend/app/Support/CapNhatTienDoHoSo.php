@@ -1,0 +1,146 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\GiaiDoanHoSo;
+use App\Models\HocSinh;
+use App\Models\HoSoDuHoc;
+use App\Models\NguoiDung;
+use App\Models\TienDoHoSo;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
+
+class CapNhatTienDoHoSo
+{
+    public static function ready(): bool
+    {
+        return Schema::hasColumns('tien_do_ho_so', ['noi_dung_cong_khai', 'phien_ban']) && Schema::hasTable('lich_su_tien_do_ho_so');
+    }
+
+    public static function requireReady(): void
+    {
+        if (! self::ready()) {
+            QuyenDangKyTruong::loi('Chức năng cập nhật và lịch sử tiến độ chưa sẵn sàng. Bạn vẫn có thể xem Timeline; vui lòng liên hệ quản trị viên.', 503);
+        }
+    }
+
+    public static function update(NguoiDung $user, string $hoSo, string $tienDo, array $data): TienDoHoSo
+    {
+        abort_unless(in_array($user->role, ['ADMIN', 'STAFF'], true), 403);
+        $snapshot = QuyenDangKyTruong::hoSo($user)->findOrFail($hoSo);
+        $snapshot->tienDoHoSo()->findOrFail($tienDo);
+        self::requireReady();
+
+        return DB::transaction(function () use ($user, $snapshot, $tienDo, $data) {
+            // Match creation's catalog -> student -> dossier order; guard structure under lock.
+            $catalog = GiaiDoanHoSo::orderBy('id')->sharedLock()->get();
+            HocSinh::whereKey($snapshot->hoc_sinh_id)->lockForUpdate()->firstOrFail();
+            $file = HoSoDuHoc::whereKey($snapshot->id)->lockForUpdate()->firstOrFail();
+            QuyenDangKyTruong::kiemTraGhi($user, $file);
+            $row = $file->tienDoHoSo()->whereKey($tienDo)->lockForUpdate()->firstOrFail();
+            $stage = $catalog->firstWhere('id', $row->giai_doan_ho_so_id);
+            if (! $stage || $stage->cach_xac_dinh !== 'THU_CONG'
+                || in_array($stage->ma_giai_doan, ['CHUAN_BI_XU_LY_GIAY_TO', 'CHUAN_BI_GIAY_TO'], true)) {
+                self::invalid('trang_thai', 'Không được cập nhật trực tiếp bước tính từ giấy tờ hoặc bước con.');
+            }
+            $tree = TinhTienDoHoSo::calculate($catalog, $file->tienDoHoSo()->get(), collect(), false, true);
+            if (! $tree['tong_hop']['du_cau_truc']) {
+                QuyenDangKyTruong::loi('Dữ liệu hoặc cấu trúc Timeline chưa hợp lệ. Cần rà soát trước khi cập nhật.');
+            }
+            $latest = $row->lichSu()->orderByDesc('phien_ban')->lockForUpdate()->first();
+            if (($latest?->phien_ban ?? 0) !== $row->phien_ban) {
+                QuyenDangKyTruong::loi('Phiên bản và lịch sử tiến độ không khớp. Cần rà soát dữ liệu.');
+            }
+            if ((int) $data['phien_ban'] !== $row->phien_ban) {
+                QuyenDangKyTruong::loi('Tiến độ đã được thay đổi. Hãy tải lại; không ghi đè phiên bản cũ.');
+            }
+            $next = self::values($data, $stage->ma_giai_doan);
+            $before = self::snapshot($row);
+            $after = [...$next];
+            foreach (['ngay_bat_dau', 'ngay_hoan_thanh'] as $field) {
+                $after[$field] = $next[$field]?->format('Y-m-d H:i:s');
+            }
+            if ($before === $after) {
+                QuyenDangKyTruong::loi('Thông tin không thay đổi. Không tạo lịch sử trùng.');
+            }
+            $reason = self::text($data['ly_do_thay_doi'] ?? null);
+            $correction = ($before['trang_thai'] === 'COMPLETED' && $after['trang_thai'] !== 'COMPLETED')
+                || ($before['trang_thai'] !== 'NOT_STARTED' && $after['trang_thai'] === 'NOT_STARTED')
+                || ($before['trang_thai'] === 'NOT_APPLICABLE' && $after['trang_thai'] !== 'NOT_APPLICABLE');
+            foreach (['ngay_bat_dau', 'ngay_hoan_thanh'] as $field) {
+                $correction = $correction || ($before[$field] !== null && $before[$field] !== $after[$field]);
+            }
+            if ($correction && $reason === null) {
+                self::invalid('ly_do_thay_doi', 'Cần lý do khi mở lại, đính chính ngày đã ghi hoặc khôi phục bước không áp dụng.');
+            }
+            $row->fill($next);
+            $row->nguoi_cap_nhat_id = $user->id;
+            $row->phien_ban++;
+            $row->save();
+            $history = ['ho_so_du_hoc_id' => $file->id, 'phien_ban' => $row->phien_ban,
+                'nguoi_cap_nhat_id' => $user->id, 'ly_do_thay_doi' => $reason];
+            foreach (['truoc' => $before, 'sau' => $after] as $side => $values) {
+                foreach ($values as $key => $value) {
+                    $history[$key.'_'.$side] = $value;
+                }
+            }
+            $row->lichSu()->create($history);
+
+            return $row;
+        }, 3);
+    }
+
+    private static function values(array $data, string $code): array
+    {
+        $start = $data['ngay_bat_dau'] === null ? null : CarbonImmutable::parse($data['ngay_bat_dau'])->utc();
+        $end = $data['ngay_hoan_thanh'] === null ? null : CarbonImmutable::parse($data['ngay_hoan_thanh'])->utc();
+        $state = $data['trang_thai'];
+        if (in_array($state, ['PROCESSING', 'COMPLETED'], true) && ! $start) {
+            self::invalid('ngay_bat_dau', 'Cần ngày bắt đầu thực tế. Hệ thống không tự lấy ngày hiện tại.');
+        }
+        if ($start?->isFuture()) {
+            self::invalid('ngay_bat_dau', 'Ngày bắt đầu thực tế không được ở tương lai.');
+        }
+        if ($state === 'COMPLETED' && (! $end || $end->isFuture() || $start->gt($end))) {
+            self::invalid('ngay_hoan_thanh', 'Ngày hoàn thành thực tế phải từ ngày bắt đầu đến thời điểm hiện tại.');
+        }
+        if ($state !== 'COMPLETED' && $end !== null) {
+            self::invalid('ngay_hoan_thanh', 'Bước chưa hoàn thành phải để ngày hoàn thành trống; mốc cũ được giữ trong lịch sử.');
+        }
+        $public = self::text($data['noi_dung_cong_khai']);
+        $exemption = self::text($data['ly_do_khong_ap_dung']);
+        if ($state === 'NEEDS_SUPPLEMENT' && $public === null) {
+            self::invalid('noi_dung_cong_khai', 'Cần nhập nội dung bổ sung để học sinh biết việc cần làm.');
+        }
+        if ($state === 'NOT_APPLICABLE' && ($exemption === null || in_array($code, ['NHAN_VISA', 'XUAT_CANH'], true))) {
+            self::invalid('ly_do_khong_ap_dung', $exemption === null ? 'Cần lý do không áp dụng.' : 'Không được miễn bước Nhận Visa hoặc Xuất cảnh để hoàn tất hồ sơ.');
+        }
+        if ($state !== 'NOT_APPLICABLE' && $exemption !== null) {
+            self::invalid('ly_do_khong_ap_dung', 'Chỉ nhập lý do không áp dụng khi chọn trạng thái Không áp dụng.');
+        }
+
+        return ['trang_thai' => $state, 'ngay_bat_dau' => $start, 'ngay_hoan_thanh' => $end,
+            'ghi_chu' => self::text($data['ghi_chu']), 'noi_dung_cong_khai' => $public, 'ly_do_khong_ap_dung' => $exemption];
+    }
+
+    public static function snapshot(TienDoHoSo $row): array
+    {
+        return ['trang_thai' => $row->trang_thai, 'ngay_bat_dau' => $row->ngay_bat_dau?->format('Y-m-d H:i:s'),
+            'ngay_hoan_thanh' => $row->ngay_hoan_thanh?->format('Y-m-d H:i:s'), 'ghi_chu' => $row->ghi_chu,
+            'noi_dung_cong_khai' => $row->noi_dung_cong_khai, 'ly_do_khong_ap_dung' => $row->ly_do_khong_ap_dung];
+    }
+
+    private static function text(?string $value): ?string
+    {
+        $value = trim($value ?? '');
+
+        return $value === '' ? null : $value;
+    }
+
+    private static function invalid(string $field, string $message): never
+    {
+        throw ValidationException::withMessages([$field => $message]);
+    }
+}

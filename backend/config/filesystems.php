@@ -30,6 +30,14 @@ return [
 
     'disks' => [
 
+        'ho_so_private' => [
+            'driver' => 'local',
+            'root' => storage_path('app/ho-so-private'),
+            'visibility' => 'private',
+            'serve' => false,
+            'throw' => true,
+        ],
+
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),

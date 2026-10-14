@@ -7,7 +7,7 @@ use LogicException;
 
 class TruongSqliteSchema
 {
-    public static function createCheckedTable(string $table, string $migration, bool $finalProgram = false): void
+    public static function createCheckedTable(string $table, string $migration, bool $finalProgram = false, bool $finalHistory = false, bool $submissionHistory = false): void
     {
         if (config('app.env') !== 'testing' || DB::connection()->getDriverName() !== 'sqlite' || DB::connection()->getDatabaseName() !== ':memory:') {
             throw new LogicException('This helper only supports SQLite in-memory tests.');
@@ -34,6 +34,20 @@ class TruongSqliteSchema
                     ['"chuong_trinh_truong_ky_unique"', '"chuong_trinh_truong_he_idx"', ''], $query['query']);
             }
             unset($query);
+        }
+        if ($finalHistory) {
+            $expansion = require database_path('migrations/2026_10_09_000003_expand_lich_su_dang_ky_truong_b2.php');
+            $query = $queries[0]['query'];
+            $position = strpos($query, ', CONSTRAINT chk_lich_su_dang_ky_truong_b1 CHECK');
+            if ($table !== 'lich_su_dang_ky_truong' || $position === false) {
+                throw new LogicException('Review the B2 history CHECK adaptation.');
+            }
+            $prefix = str_replace("'TAO', 'RUT'", "'TAO', 'RUT', 'CAP_NHAT_KET_QUA'", substr($query, 0, $position));
+            $prefix = preg_replace('/, foreign key/', ', "ngay_phong_van" datetime, "ngay_ket_qua" datetime, "noi_dung_ket_qua" text, foreign key', $prefix, 1);
+            $queries[0]['query'] = $prefix.', CONSTRAINT chk_lich_su_dang_ky_truong_b2 CHECK ('.$expansion::HISTORY_CHECK.'))';
+        }
+        if ($submissionHistory) {
+            $queries = NopTruongSqliteSchema::history($queries);
         }
         foreach ($queries as $query) {
             DB::statement($query['query'], $query['bindings']);

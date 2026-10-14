@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class TienDoHoSo extends Model
 {
@@ -22,6 +23,7 @@ class TienDoHoSo extends Model
         'ghi_chu',
         'ly_do_khong_ap_dung',
         'nguoi_cap_nhat_id',
+        'noi_dung_cong_khai',
     ];
 
     /** @return array<string, string> */
@@ -33,6 +35,7 @@ class TienDoHoSo extends Model
             'ngay_bat_dau' => 'datetime',
             'ngay_hoan_thanh' => 'datetime',
             'nguoi_cap_nhat_id' => 'integer',
+            'phien_ban' => 'integer',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];
@@ -54,5 +57,10 @@ class TienDoHoSo extends Model
     public function nguoiCapNhat(): BelongsTo
     {
         return $this->belongsTo(NguoiDung::class, 'nguoi_cap_nhat_id', 'id');
+    }
+
+    public function lichSu(): HasMany
+    {
+        return $this->hasMany(LichSuTienDoHoSo::class, 'tien_do_ho_so_id');
     }
 }

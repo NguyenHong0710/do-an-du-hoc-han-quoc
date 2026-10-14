@@ -57,7 +57,7 @@ function ProgramForm({ school, program, systems, industries, path }) {
   const [busy, setBusy] = useState(false)
   const submitting = useRef(false)
   const errorSummary = useRef(null)
-  const locked = Boolean(program?.co_ho_so)
+  const locked = Boolean(program?.co_ho_so || program?.co_dang_ky)
   const system = systems.find((item) => String(item.id) === String(values.he_du_hoc_id))
   const languageProgram = system?.ma_he === 'D4-1'
   const months = intakeMonths(system?.ma_he)
@@ -119,7 +119,7 @@ function ProgramForm({ school, program, systems, industries, path }) {
 
   return <form className="program-editor" onSubmit={submit} aria-busy={busy}>
     {error && <div ref={errorSummary} tabIndex={-1} className="alert alert-danger" role="alert">{error}{Object.keys(errors).length > 0 && <ul className="mb-0 mt-2">{Object.entries(errors).map(([name, messages]) => <li key={name}>{messages[0]}</li>)}</ul>}</div>}
-    {locked && <div className="alert alert-info">Chương trình đã có hồ sơ du học nên không thể thay đổi hệ, kỳ tuyển sinh và ngành.</div>}
+    {locked && <div className="alert alert-info">Chương trình đã có hồ sơ hoặc đăng ký trường tham chiếu (kể cả đã rút), nên không thể thay đổi hệ, kỳ tuyển sinh và ngành.</div>}
     {program && school.trang_thai === 'AN' && <div className="alert alert-warning">Trường đang ẩn. Bạn vẫn có thể cập nhật chương trình hiện có.</div>}
     <fieldset disabled={busy}>
       <section className="school-editor program-section" aria-labelledby="program-info-heading"><h2 id="program-info-heading">A. Thông tin chương trình</h2><div className="row g-3">

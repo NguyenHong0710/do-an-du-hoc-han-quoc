@@ -1,0 +1,159 @@
+<?php
+
+namespace App\Support;
+
+use Illuminate\Support\Collection;
+
+class TinhTienDoHoSo
+{
+    private const NAMES = ['Tiếp nhận hồ sơ', 'Tư vấn & chọn trường', 'Chuẩn bị & xử lý giấy tờ',
+        'Nộp hồ sơ cho trường', 'Phỏng vấn trường', 'Nhận Invoice', 'Đóng học phí', 'Nhận Code / Thư mời',
+        'Nộp hồ sơ xin Visa', 'Chờ kết quả Visa', 'Nhận Visa', 'Chuẩn bị xuất cảnh', 'Xuất cảnh',
+        'Chuẩn bị giấy tờ', 'Dịch thuật hồ sơ', 'Xin tem tím', 'Xin tem vàng', 'Hoàn thiện hồ sơ'];
+
+    // Read model only: never persist derived statuses, dates or percentages.
+    public static function calculate(Collection $catalog, Collection $rows, Collection $documents, bool $confirmed, bool $internal): array
+    {
+        $stages = $catalog->keyBy('ma_giai_doan');
+        $progress = $rows->keyBy('giai_doan_ho_so_id');
+        $codes = [...KhoiTaoHoSoDuHoc::CHINH, ...KhoiTaoHoSoDuHoc::CON];
+        $warnings = [];
+        $doc = self::documents($documents, $confirmed);
+        foreach ($doc['canh_bao'] as $warning) {
+            $warnings[] = $warning;
+        }
+        $parentId = $stages->get('CHUAN_BI_XU_LY_GIAY_TO')?->id;
+        $nodes = [];
+        foreach ($codes as $index => $code) {
+            $stage = $stages->get($code);
+            $row = $stage ? $progress->get($stage->id) : null;
+            $child = $index >= 13;
+            $order = $child ? $index - 12 : $index + 1;
+            $method = $code === 'CHUAN_BI_XU_LY_GIAY_TO' ? 'TU_BUOC_CON' : ($code === 'CHUAN_BI_GIAY_TO' ? 'TU_GIAY_TO' : 'THU_CONG');
+            $valid = $stage && $row && $stage->thu_tu === $order && $stage->cach_xac_dinh === $method
+                && $stage->giai_doan_cha_id === ($child ? $parentId : null) && (! $child || $parentId !== null);
+            $state = $method === 'THU_CONG' ? $row?->trang_thai : null;
+            if ($valid && $method === 'THU_CONG') {
+                $valid = in_array($state, ['NOT_STARTED', 'PROCESSING', 'COMPLETED', 'NEEDS_SUPPLEMENT', 'NOT_APPLICABLE'], true)
+                    && ($state !== 'PROCESSING' || $row->ngay_bat_dau !== null)
+                    && ($state !== 'NEEDS_SUPPLEMENT' || trim($row->noi_dung_cong_khai ?? $row->ghi_chu ?? '') !== '')
+                    && ($state !== 'NOT_APPLICABLE' || trim($row->ly_do_khong_ap_dung ?? '') !== '')
+                    && ($state === 'COMPLETED' ? ($row->ngay_bat_dau && $row->ngay_hoan_thanh && $row->ngay_bat_dau->lte($row->ngay_hoan_thanh)) : $row->ngay_hoan_thanh === null);
+            } elseif ($valid) {
+                $valid = $row->trang_thai === null && $row->ngay_bat_dau === null && $row->ngay_hoan_thanh === null;
+            }
+            $nodeWarnings = [];
+            if (! $valid) {
+                $nodeWarnings[] = ['ma' => 'BUOC_KHONG_DAY_DU', 'giai_doan' => $code, 'noi_dung' => 'Bước bị thiếu hoặc dữ liệu/cấu trúc chưa hợp lệ. Cần rà soát, không tự bổ sung.'];
+                $state = null;
+            }
+            $percent = $valid && $method === 'THU_CONG' && $state !== 'NOT_APPLICABLE' ? ($state === 'COMPLETED' ? 100.0 : 0.0) : null;
+            if ($valid && $method === 'TU_GIAY_TO') {
+                $state = $doc['trang_thai_hieu_luc'];
+                $percent = $doc['phan_tram'];
+                $nodeWarnings = $doc['canh_bao'];
+            }
+            $nodes[$code] = [
+                'id' => $row?->id, 'ma_giai_doan' => $code, 'ten_giai_doan' => $stage?->ten_giai_doan ?? self::NAMES[$index],
+                'thu_tu' => $order, 'cach_xac_dinh' => $method, 'du_lieu_hop_le' => (bool) $valid,
+                'trang_thai_hieu_luc' => $state, 'phan_tram' => $percent,
+                'phan_tram_tam_tinh' => $method === 'TU_GIAY_TO' ? $doc['phan_tram_tam_tinh'] : null,
+                'ngay_bat_dau' => $valid && $method === 'THU_CONG' ? $row->ngay_bat_dau?->toISOString() : null,
+                'ngay_hoan_thanh' => $valid && $method === 'THU_CONG' ? $row->ngay_hoan_thanh?->toISOString() : null,
+                // Initialization timestamps are not updates to a stage's business progress.
+                'cap_nhat_luc' => $method === 'THU_CONG' && $row?->nguoi_cap_nhat_id ? $row->updated_at?->toISOString() : null,
+                'noi_dung_cong_khai' => $row?->noi_dung_cong_khai,
+                'phien_ban' => $internal ? $row?->phien_ban : null,
+                ...($internal ? ['ghi_chu' => $row?->ghi_chu, 'ly_do_khong_ap_dung' => $row?->ly_do_khong_ap_dung,
+                    'nguoi_cap_nhat_id' => $row?->nguoi_cap_nhat_id] : []),
+                'can_cap_nhat' => false, 'canh_bao' => $nodeWarnings, 'buoc_con' => [],
+            ];
+            array_push($warnings, ...$nodeWarnings);
+        }
+        $children = collect(KhoiTaoHoSoDuHoc::CON)->map(fn ($code) => $nodes[$code]);
+        $parent = &$nodes['CHUAN_BI_XU_LY_GIAY_TO'];
+        $parent['buoc_con'] = $children->all();
+        if ($parent['du_lieu_hop_le'] && $children->every(fn ($node) => $node['du_lieu_hop_le'])) {
+            $parent['trang_thai_hieu_luc'] = self::aggregateState($children);
+            $parent['phan_tram'] = self::average($children);
+        } else {
+            $parent['du_lieu_hop_le'] = false;
+            $parent['trang_thai_hieu_luc'] = null;
+            $parent['canh_bao'][] = ['ma' => 'THIEU_BUOC_CON', 'noi_dung' => 'Chưa đủ dữ liệu hợp lệ của năm bước con để tổng hợp.'];
+        }
+        unset($parent);
+        $main = collect(KhoiTaoHoSoDuHoc::CHINH)->map(fn ($code) => $nodes[$code]);
+        $structureValid = $catalog->count() === 18 && $rows->count() === 18 && $stages->count() === 18
+            && $progress->count() === 18 && $main->every(fn ($node) => $node['du_lieu_hop_le']);
+        if (! $structureValid) {
+            $warnings[] = ['ma' => 'TIMELINE_KHONG_DAY_DU', 'noi_dung' => 'Timeline chưa khớp đủ bộ chuẩn 13 giai đoạn chính và 5 bước con. Chưa thể tính tỷ lệ tổng.'];
+        }
+        $applicable = $main->where('trang_thai_hieu_luc', '!=', 'NOT_APPLICABLE');
+        if ($applicable->isEmpty()) {
+            $warnings[] = ['ma' => 'KHONG_CO_GIAI_DOAN_AP_DUNG', 'noi_dung' => 'Tất cả giai đoạn không áp dụng; không quy đổi thành 100%.'];
+        }
+
+        return ['items' => $main->all(), 'tong_hop' => [
+            'so_giai_doan_chinh' => 13, 'so_ban_ghi_da_khoi_tao' => $rows->count(),
+            'so_giai_doan_hoan_thanh' => $main->where('trang_thai_hieu_luc', 'COMPLETED')->count(),
+            'so_giai_doan_khong_ap_dung' => $main->where('trang_thai_hieu_luc', 'NOT_APPLICABLE')->count(),
+            'so_giai_doan_ap_dung' => $structureValid ? $applicable->count() : null,
+            'du_cau_truc' => $structureValid, 'phan_tram' => $structureValid ? self::average($main) : null,
+        ], 'giay_to' => $doc, 'canh_bao' => collect($warnings)->unique(fn ($w) => $w['ma'].($w['giai_doan'] ?? ''))->values()->all()];
+    }
+
+    private static function documents(Collection $documents, bool $confirmed): array
+    {
+        $total = $documents->count();
+        $applied = $documents->where('trang_thai', '!=', 'NOT_REQUIRED');
+        $n = $applied->count();
+        $m = $applied->where('trang_thai', 'COMPLETED')->count();
+        $valid = $documents->every(fn ($d) => in_array($d->trang_thai, ['NOT_SUBMITTED', 'SUBMITTED', 'PROCESSING', 'COMPLETED', 'NEEDS_SUPPLEMENT', 'NOT_REQUIRED'], true));
+        $state = match (true) {
+            ! $valid => null,
+            $total === 0 => 'NOT_STARTED',
+            $n === 0 => 'NOT_APPLICABLE',
+            $m === $n && $confirmed => 'COMPLETED',
+            $applied->contains('trang_thai', 'NEEDS_SUPPLEMENT') => 'NEEDS_SUPPLEMENT',
+            $applied->every(fn ($d) => $d->trang_thai === 'NOT_SUBMITTED') => 'NOT_STARTED',
+            default => 'PROCESSING',
+        };
+        $warnings = [];
+        if (! $valid || $total === 0) {
+            $warnings[] = ['ma' => 'GIAY_TO_KHONG_DAY_DU', 'noi_dung' => 'Danh sách giấy tờ chưa được khởi tạo hoặc có dữ liệu chưa hợp lệ.'];
+        } elseif ($n > 0 && ! $confirmed) {
+            $warnings[] = ['ma' => 'GIAY_TO_CHUA_XAC_NHAN', 'noi_dung' => 'Danh sách giấy tờ chưa được xác nhận. Tỷ lệ giấy tờ chỉ tạm tính; chưa tính tỷ lệ giai đoạn cha và toàn hồ sơ.'];
+        }
+
+        return ['tong_so' => $total, 'so_ap_dung' => $n, 'so_hoan_thanh' => $m, 'so_mien' => $total - $n,
+            'da_xac_nhan' => $confirmed, 'trang_thai_hieu_luc' => $state,
+            'phan_tram' => $valid && $n > 0 && $confirmed ? $m / $n * 100 : null,
+            'phan_tram_tam_tinh' => $valid && $n > 0 ? $m / $n * 100 : null, 'canh_bao' => $warnings];
+    }
+
+    private static function aggregateState(Collection $nodes): ?string
+    {
+        if ($nodes->contains(fn ($node) => $node['trang_thai_hieu_luc'] === null)) {
+            return null;
+        }
+        $applied = $nodes->where('trang_thai_hieu_luc', '!=', 'NOT_APPLICABLE');
+
+        return match (true) {
+            $applied->isEmpty() => 'NOT_APPLICABLE',
+            $applied->every(fn ($n) => $n['trang_thai_hieu_luc'] === 'COMPLETED') => 'COMPLETED',
+            $applied->contains('trang_thai_hieu_luc', 'NEEDS_SUPPLEMENT') => 'NEEDS_SUPPLEMENT',
+            $applied->every(fn ($n) => $n['trang_thai_hieu_luc'] === 'NOT_STARTED') => 'NOT_STARTED',
+            default => 'PROCESSING',
+        };
+    }
+
+    private static function average(Collection $nodes): ?float
+    {
+        $applied = $nodes->where('trang_thai_hieu_luc', '!=', 'NOT_APPLICABLE');
+        if ($applied->isEmpty() || $applied->contains(fn ($n) => $n['phan_tram'] === null)) {
+            return null;
+        }
+
+        return $applied->sum('phan_tram') / $applied->count();
+    }
+}

@@ -92,4 +92,9 @@ class ChuongTrinhTruong extends Model
     {
         return $this->hasMany(HoSoDuHoc::class, 'chuong_trinh_truong_id', 'id');
     }
+
+    public function dangKyTruong(): HasMany
+    {
+        return $this->hasMany(DangKyTruong::class, 'chuong_trinh_truong_id');
+    }
 }

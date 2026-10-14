@@ -41,7 +41,7 @@ class ChuongTrinhTruongController extends Controller
             'page' => ['sometimes', 'integer', 'min:1'],
             'per_page' => ['sometimes', 'integer', 'between:1,100'],
         ]);
-        $query = ChuongTrinhTruong::with(self::QUAN_HE)->withExists('hoSoDuHoc');
+        $query = ChuongTrinhTruong::with(self::QUAN_HE)->withExists(['hoSoDuHoc', 'dangKyTruong']);
         if (($filters['search'] ?? '') !== '') {
             $search = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $filters['search']).'%';
             $query->where(fn ($query) => $query->whereRaw("ma_chuong_trinh LIKE ? ESCAPE '!'", [$search])
@@ -149,8 +149,9 @@ class ChuongTrinhTruongController extends Controller
                     && ! (isset($data['nguon_du_lieu'], $data['ngay_xac_minh']) && ($data['da_xac_minh_day_du'] ?? false))) {
                     throw ValidationException::withMessages(['da_xac_minh_day_du' => 'Điều kiện đã thay đổi. Đặt chưa xác minh hoặc gửi lại xác nhận cùng nguồn và ngày xác minh.']);
                 }
-                if ($id !== null && ($chuongTrinh->isDirty(self::TO_HOP) || $industriesChanged) && $chuongTrinh->hoSoDuHoc()->lockForUpdate()->first(['id'])) {
-                    throw ValidationException::withMessages(['truong_id' => 'Không đổi trường/hệ/ngành/kỳ của chương trình đã có hồ sơ tham chiếu.']);
+                if ($id !== null && ($chuongTrinh->isDirty(self::TO_HOP) || $industriesChanged)
+                    && ($chuongTrinh->hoSoDuHoc()->lockForUpdate()->first(['id']) || $chuongTrinh->dangKyTruong()->lockForUpdate()->first(['id']))) {
+                    throw ValidationException::withMessages(['truong_id' => 'Không đổi trường/hệ/ngành/kỳ của chương trình đã có hồ sơ hoặc đăng ký tham chiếu, kể cả đã rút.']);
                 }
 
                 $duplicate = ChuongTrinhTruong::query();
@@ -205,6 +206,6 @@ class ChuongTrinhTruongController extends Controller
     private function response(ChuongTrinhTruong $chuongTrinh, string $message, int $status = 200): JsonResponse
     {
         return response()->json(['success' => true, 'message' => $message,
-            'data' => new ChuongTrinhTruongResource($chuongTrinh->load(self::QUAN_HE)->loadExists('hoSoDuHoc'))], $status);
+            'data' => new ChuongTrinhTruongResource($chuongTrinh->load(self::QUAN_HE)->loadExists(['hoSoDuHoc', 'dangKyTruong']))], $status);
     }
 }
