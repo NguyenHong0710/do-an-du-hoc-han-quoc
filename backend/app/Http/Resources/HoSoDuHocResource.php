@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Support\XacNhanDanhSachGiayTo;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -20,10 +21,12 @@ class HoSoDuHocResource extends JsonResource
             'chuong_trinh_truong' => $this->chuongTrinhTruong?->only(['id', 'ten_chuong_trinh', 'ma_chuong_trinh']),
             'so_giay_to' => $this->giay_to_ho_so_count,
             'so_buoc_tien_do' => $this->tien_do_ho_so_count,
-            'ghi_chu_ho_so' => $this->whenLoaded('ghiChuHoSo', fn () => $this->ghiChuHoSo->map(fn ($note) => [
-                'id' => $note->id, 'noi_dung' => $note->noi_dung, 'nguoi_tao' => $note->nguoiTao->email,
-                'cho_hoc_sinh_xem' => $note->cho_hoc_sinh_xem, 'created_at' => $note->created_at,
-            ])),
+            'ghi_chu_ho_so' => $this->whenLoaded('ghiChuHoSo', fn () => $this->ghiChuHoSo
+                ->reject(fn ($note) => str_starts_with($note->noi_dung, XacNhanDanhSachGiayTo::MARKER))
+                ->values()->map(fn ($note) => [
+                    'id' => $note->id, 'noi_dung' => $note->noi_dung, 'nguoi_tao' => $note->nguoiTao->email,
+                    'cho_hoc_sinh_xem' => $note->cho_hoc_sinh_xem, 'created_at' => $note->created_at,
+                ])),
         ];
     }
 }

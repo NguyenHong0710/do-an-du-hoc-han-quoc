@@ -7,18 +7,28 @@ use App\Models\GiaiDoanHoSo;
 use App\Models\HoSoDuHoc;
 use App\Models\NguoiDung;
 use App\Support\KhoiTaoHoSoDuHoc;
+use App\Support\XacNhanDanhSachGiayTo;
+use App\Support\XuLyGiayTo;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\DangKyTruongTestCase;
+use Tests\Support\GiayToSqliteSchema;
+use Tests\Support\ReviewDocumentFixtures;
 use Tests\Support\TruongSqliteSchema;
 
 class TienDoHoSoTest extends DangKyTruongTestCase
 {
+    use ReviewDocumentFixtures;
+
     protected function setUp(): void
     {
         parent::setUp(); // The shared fixture guards SQLite :memory: before all writes.
+        Storage::fake(XuLyGiayTo::DISK);
         (require database_path('migrations/2026_09_18_000010_create_loai_giay_to_table.php'))->up();
-        foreach (['000011' => 'giai_doan_ho_so', '000012' => 'giay_to_ho_so', '000013' => 'tien_do_ho_so'] as $number => $table) {
+        GiayToSqliteSchema::create();
+        TruongSqliteSchema::createCheckedTable('ghi_chu_ho_so', '2026_09_18_000014_create_ghi_chu_ho_so_table.php');
+        foreach (['000011' => 'giai_doan_ho_so', '000013' => 'tien_do_ho_so'] as $number => $table) {
             TruongSqliteSchema::createCheckedTable($table, '2026_09_18_'.$number.'_create_'.$table.'_table.php');
         }
         foreach ([...KhoiTaoHoSoDuHoc::CHINH, ...KhoiTaoHoSoDuHoc::CON] as $i => $code) {
@@ -40,13 +50,22 @@ class TienDoHoSoTest extends DangKyTruongTestCase
     {
         foreach ($states as $i => $state) {
             $id = DB::table('loai_giay_to')->insertGetId(['ma_loai' => 'DOC'.($i + 1), 'ten_loai' => 'Giấy '.($i + 1)]);
-            $this->file->giayToHoSo()->create(['loai_giay_to_id' => $id, 'trang_thai' => $state,
+            $doc = $this->file->giayToHoSo()->create(['loai_giay_to_id' => $id, 'trang_thai' => $state,
                 'ly_do_khong_yeu_cau' => $state === 'NOT_REQUIRED' ? 'Được miễn' : null,
                 'noi_dung_yeu_cau_bo_sung' => $state === 'NEEDS_SUPPLEMENT' ? 'Cần nộp bản rõ hơn' : null,
-                'ghi_chu' => 'SECRET_DOCUMENT', 'duong_dan_file' => 'private/SECRET_PATH.pdf']);
+                'ghi_chu' => 'SECRET_DOCUMENT']);
+            if (in_array($state, ['COMPLETED', 'SUBMITTED', 'PROCESSING'])) {
+                $this->documentFile($doc, $state === 'COMPLETED' ? 'CHAP_NHAN' : 'CHO_DUYET');
+            }
         }
         if ($confirmed) {
-            $this->file->update(['chot_giay_to_luc' => now(), 'nguoi_chot_giay_to_id' => $this->admin->id]);
+            $docs = $this->file->giayToHoSo()->with(['loaiGiayTo', 'phienBanHienTai'])->withMax('lichSu', 'id')->orderBy('id')->get();
+            $review = XacNhanDanhSachGiayTo::review($this->file->fresh(), $docs, $this->admin);
+            if ($review['can_xac_nhan']) {
+                XacNhanDanhSachGiayTo::confirm($this->admin, (string) $this->file->id, $review['ma_ra_soat']);
+            } else {
+                $this->file->update(['chot_giay_to_luc' => now(), 'nguoi_chot_giay_to_id' => $this->admin->id]); // Legacy scope confirmation.
+            }
         }
     }
 
@@ -77,9 +96,9 @@ class TienDoHoSoTest extends DangKyTruongTestCase
         $this->documents([...array_fill(0, 6, 'COMPLETED'), 'NOT_SUBMITTED', 'NOT_SUBMITTED', 'NOT_REQUIRED', 'NOT_REQUIRED'], true);
         $this->stage(0, 'COMPLETED');
         $this->stage(1, 'COMPLETED');
-        $r = $this->timeline()->assertOk()->assertJsonPath('data.giay_to.so_ap_dung', 8)->assertJsonPath('data.giay_to.phan_tram', 75)
-            ->assertJsonPath('data.items.2.phan_tram', 15)->assertJsonPath('data.tong_hop.so_giai_doan_hoan_thanh', 2);
-        $this->assertEqualsWithDelta(215 / 13, $r->json('data.tong_hop.phan_tram'), 0.00000001);
+        $r = $this->timeline()->assertOk()->assertJsonPath('data.giay_to.so_ap_dung', 8)->assertJsonPath('data.giay_to.phan_tram', null)->assertJsonPath('data.giay_to.phan_tram_tam_tinh', 75)
+            ->assertJsonPath('data.items.2.phan_tram', null)->assertJsonPath('data.tong_hop.so_giai_doan_hoan_thanh', 2);
+        $this->assertNull($r->json('data.tong_hop.phan_tram'));
     }
 
     public function test_completed_children_count_as_only_one_main_stage(): void
@@ -135,7 +154,7 @@ class TienDoHoSoTest extends DangKyTruongTestCase
         $this->documents(['COMPLETED', 'COMPLETED'], true);
         $this->stage(10, 'COMPLETED');
         $this->file->giayToHoSo()->first()->update(['trang_thai' => 'NEEDS_SUPPLEMENT', 'noi_dung_yeu_cau_bo_sung' => 'Nộp lại bản rõ hơn']);
-        $this->timeline()->assertOk()->assertJsonPath('data.giay_to.phan_tram', 50)
+        $this->timeline()->assertOk()->assertJsonPath('data.giay_to.phan_tram', null)->assertJsonPath('data.giay_to.phan_tram_tam_tinh', 50)
             ->assertJsonPath('data.items.2.trang_thai_hieu_luc', 'NEEDS_SUPPLEMENT')
             ->assertJsonPath('data.items.10.trang_thai_hieu_luc', 'COMPLETED');
     }

@@ -1,5 +1,7 @@
 # Migration — trạng thái sau Bước 2C (05/10/2026)
 
+**Cập nhật hiện hành:** đăng ký thông thường đã Ran batch 20; T2 `2026_10_12_000002_add_timeline_update_history.php` đã Ran batch 21 ngày 14/10/2026 trên MariaDB `127.0.0.1:33319/du_hoc_han_quoc` (39 bảng, 68 FK). **T3 không thêm/chạy migration**, sử dụng hai cột xác nhận và biên nhận HMAC [T3_REVIEW_V2] trong bảng ghi chú hiện có; chỉ hoàn tất rà soát khi mọi giấy tờ bắt buộc đã đạt. Xem [API T3](../../../docs/API_TIEN_DO_HO_SO_T3.md). Các nhãn chưa chạy trong ghi chép đợt cũ bên dưới là lịch sử, không yêu cầu chạy lại.
+
 ## Đăng ký trường thông thường — migration mới CHƯA CHẠY
 
 `2026_10_12_000001_add_manual_registration_history.php`: thêm một cột ngày nộp thực tế và sự kiện GHI_NHAN_NOP_THU_CONG; CHECK bảo toàn nhánh B1/B2/C3. Không sửa migration đã chạy, không backfill. Cần chạy ở lượt vận hành riêng sau backup/kiểm chứng; chưa chạy trên database thực tế trong lượt này. [API, schema và triển khai](../../../docs/API_DANG_KY_TRUONG_DON_GIAN.md).

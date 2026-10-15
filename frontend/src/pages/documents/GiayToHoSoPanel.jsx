@@ -9,6 +9,7 @@ import '../registrations/dang-ky-truong.css'
 import './giay-to.css'
 import { GiayToPreview } from './fileGiayTo.jsx'
 import { useGiayToFiles } from './useGiayToFiles.js'
+import XacNhanDanhSach from './XacNhanDanhSach.jsx'
 
 export default function GiayToHoSoPanel({ hoSoId }) {
   const { user } = useAuth()
@@ -28,13 +29,14 @@ export default function GiayToHoSoPanel({ hoSoId }) {
     setResult(null); setError(''); setNotice(message)
     setQuery((current) => ({ ...current, revision: current.revision + 1 }))
   }
-  return <section className="dk-panel">
+  return <section className="dk-panel" id="giay-to-ho-so">
     <div className="dk-actions dk-heading"><h2 className="mb-0">Giấy tờ hồ sơ</h2><button className="btn btn-outline-primary" onClick={() => reload()}>Tải lại giấy tờ</button></div>
     {notice && <div className="alert alert-success" role="status">{notice}</div>}
     {error ? <div className="alert alert-danger" role="alert">{error}</div> : !result ? <p role="status">Đang tải giấy tờ…</p> : <>
       <p>{result.ho_so.ma_ho_so} · {result.ho_so.ho_ten} · {trangThaiHoSo[result.ho_so.trang_thai]}</p>
       {result.ho_so.trang_thai !== 'DANG_XU_LY' && <div className="alert alert-info">Hồ sơ hiện chỉ được xem và tải file đã có.</div>}
       <p className="small text-muted">Bộ giấy tờ dùng chung của hồ sơ. Việc duyệt file và nhận bản giấy được theo dõi riêng.</p>
+      {result.xac_nhan_danh_sach && <XacNhanDanhSach key={`${query.page}-${query.revision}`} hoSoId={hoSoId} review={result.xac_nhan_danh_sach} onSaved={reload} onReload={() => reload()} onSelect={setSelected} />}
       {!result.items.length ? <p>Hồ sơ chưa có đầu mục giấy tờ. Vui lòng liên hệ người phụ trách.</p> : <div className="gt-grid">{result.items.map((doc) => <article className={`dk-subpanel ${selected === doc.id ? 'gt-selected' : ''}`} key={doc.id}>
         <h3>{doc.loai_giay_to.ten_loai}</h3><p><strong>{trangThaiGiayTo[doc.trang_thai]}</strong><br />Bản giấy: {trangThaiBanGiay[doc.trang_thai_ban_giay]}</p>
         {doc.phien_ban_hien_tai && <p className="small">Phiên bản {doc.phien_ban_hien_tai.so_phien_ban} · {doc.phien_ban_hien_tai.ten_file_goc}</p>}

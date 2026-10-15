@@ -33,6 +33,7 @@ class GiayToHoSoTest extends DangKyTruongTestCase
         Storage::fake(XuLyGiayTo::DISK);
         (require database_path('migrations/2026_09_18_000010_create_loai_giay_to_table.php'))->up();
         GiayToSqliteSchema::create($this->schoolSchema);
+        TruongSqliteSchema::createCheckedTable('ghi_chu_ho_so', '2026_09_18_000014_create_ghi_chu_ho_so_table.php');
         TruongSqliteSchema::createCheckedTable('giai_doan_ho_so', '2026_09_18_000011_create_giai_doan_ho_so_table.php');
         TruongSqliteSchema::createCheckedTable('tien_do_ho_so', '2026_09_18_000013_create_tien_do_ho_so_table.php');
         foreach (KhoiTaoHoSoDuHoc::CHINH as $index => $code) {

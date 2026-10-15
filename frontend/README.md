@@ -78,9 +78,12 @@ Chỉnh bảng màu tại `src/theme.css`: PRIMARY #3D9BD1, PRIMARY DARK #2787BE
 ## Kiểm tra
 
 ```powershell
+npm test
 npm run build
 npm run lint
 ```
+
+`npm test` chạy hai bài kiểm thử trình duyệt Timeline T2/T3 bằng Playwright và Microsoft Edge đã cài trên máy. Playwright nằm trong devDependencies/package-lock; dùng `npm ci` để cài dependencies. Các API được giả lập hoàn toàn, không cần Laravel hoặc database thật. Nội dung và kết quả T3 hiện hành xem [Rà soát giấy tờ và đồng bộ Timeline](../docs/API_TIEN_DO_HO_SO_T3.md); các kết quả Stage 4 bên dưới là ghi chép lịch sử.
 
 Kết quả review tiếp nối Stage 4A (20/09/2026): `npm ls --depth=0` xác nhận dependencies đầy đủ, không cần cài lại; `npm run build` và `npm run lint` PASS. Đã kiểm tra hiển thị trang chủ, trang đăng nhập và luồng auth trên trình duyệt với API giả lập: khách vào dashboard, sai mật khẩu, đăng nhập ba role, chặn sai role, refresh xác nhận `/me`, logout, token bị vô hiệu hóa. Không dùng database trong kiểm tra này.
 

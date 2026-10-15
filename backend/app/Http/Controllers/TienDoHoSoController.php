@@ -8,6 +8,7 @@ use App\Models\GiaiDoanHoSo;
 use App\Support\CapNhatTienDoHoSo;
 use App\Support\QuyenDangKyTruong;
 use App\Support\TinhTienDoHoSo;
+use App\Support\XacNhanDanhSachGiayTo;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -21,10 +22,11 @@ class TienDoHoSoController extends Controller
             // All B/C writers lock the dossier. Acquire this shared lock before source reads
             // so the tree and its related sources belong to the same committed snapshot.
             $file = QuyenDangKyTruong::hoSo($request->user())->whereKey($hoSo)->sharedLock()->firstOrFail();
-            $documents = $file->giayToHoSo()->with('loaiGiayTo')->orderBy('id')->get();
-            $confirmed = $file->chot_giay_to_luc !== null && $file->nguoi_chot_giay_to_id !== null;
+            $documents = $file->giayToHoSo()->with(['loaiGiayTo', 'phienBanHienTai'])->withMax('lichSu', 'id')->orderBy('id')->get();
+            $review = XacNhanDanhSachGiayTo::review($file, $documents, $request->user());
+            $confirmed = $review['da_xac_nhan'];
             $data = TinhTienDoHoSo::calculate(GiaiDoanHoSo::orderBy('id')->get(), $file->tienDoHoSo()->get(),
-                $documents, $confirmed, $request->user()->role !== 'STUDENT');
+                $documents, $confirmed, $request->user()->role !== 'STUDENT', $review);
             $registrations = $file->dangKyTruong()->with(['chuongTrinhTruong.truong', 'chuongTrinhTruong.heDuHoc'])->orderBy('id')->get();
             $choice = $file->lichSuChonTruong()->orderByDesc('id')->first();
             $chosen = $choice ? $registrations->firstWhere('id', $choice->dang_ky_truong_id) : null;

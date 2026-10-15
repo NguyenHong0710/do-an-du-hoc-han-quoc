@@ -24,6 +24,13 @@ class XuLyGiayTo
             }
             $before = $doc->only(['trang_thai', 'trang_thai_ban_giay', 'ngay_nhan_ban_giay']);
             $event = $operation($doc, $file);
+            // Every digital-document change requires a new human review. Receiving a
+            // paper copy does not alter approval of the digital file.
+            if ($event !== 'BAN_GIAY' && ($file->chot_giay_to_luc !== null || $file->nguoi_chot_giay_to_id !== null)) {
+                $file->chot_giay_to_luc = null;
+                $file->nguoi_chot_giay_to_id = null;
+                $file->save();
+            }
             $doc->nguoi_cap_nhat_id = $user->id;
             $doc->save();
             $history = $doc->lichSu()->create([
@@ -121,9 +128,6 @@ class XuLyGiayTo
                     }
                     $doc->ly_do_khong_yeu_cau = null;
                 }
-                $file->chot_giay_to_luc = null;
-                $file->nguoi_chot_giay_to_id = null;
-                $file->save();
             } elseif ($action === 'BAN_GIAY') {
                 $next = $data['trang_thai_ban_giay'];
                 if ($next === $doc->trang_thai_ban_giay) {

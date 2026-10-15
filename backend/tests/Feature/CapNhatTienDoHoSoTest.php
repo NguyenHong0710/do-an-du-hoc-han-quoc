@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Testing\TestResponse;
 use RuntimeException;
 use Tests\Support\DangKyTruongTestCase;
+use Tests\Support\GiayToSqliteSchema;
 use Tests\Support\TienDoT2SqliteSchema;
 use Tests\Support\TruongSqliteSchema;
 
@@ -23,7 +24,9 @@ class CapNhatTienDoHoSoTest extends DangKyTruongTestCase
         parent::setUp();
         $this->freezeTime();
         (require database_path('migrations/2026_09_18_000010_create_loai_giay_to_table.php'))->up();
-        foreach (['000011' => 'giai_doan_ho_so', '000012' => 'giay_to_ho_so', '000013' => 'tien_do_ho_so'] as $number => $table) {
+        GiayToSqliteSchema::create();
+        TruongSqliteSchema::createCheckedTable('ghi_chu_ho_so', '2026_09_18_000014_create_ghi_chu_ho_so_table.php');
+        foreach (['000011' => 'giai_doan_ho_so', '000013' => 'tien_do_ho_so'] as $number => $table) {
             TruongSqliteSchema::createCheckedTable($table, '2026_09_18_'.$number.'_create_'.$table.'_table.php');
         }
         foreach ([...KhoiTaoHoSoDuHoc::CHINH, ...KhoiTaoHoSoDuHoc::CON] as $i => $code) {

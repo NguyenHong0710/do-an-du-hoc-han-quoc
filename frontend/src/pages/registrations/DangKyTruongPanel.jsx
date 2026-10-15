@@ -41,7 +41,7 @@ export default function DangKyTruongPanel({ hoSoId, onOfficialChanged }) {
   function open(item, mode) { setSelected({ id: item.id, mode }); setAdding(false) }
   function saved(message) { setNotice(message); refresh() }
   function officialSaved(message) { saved(message); onOfficialChanged?.() }
-  return <section className="dk-panel" aria-labelledby="dk-title">
+  return <section className="dk-panel" id="dang-ky-truong" aria-labelledby="dk-title">
     <div className="dk-actions dk-heading"><div><h2 id="dk-title">Đăng ký trường</h2>{result && <p className="text-muted mb-0">{result.ho_so.ma_ho_so} · {result.ho_so.ho_ten}</p>}</div>
       <div className="dk-actions">{editable && <button type="button" className="btn btn-primary" onClick={() => { setAdding(!adding); setSelected(null) }}>{adding ? 'Đóng form' : 'Thêm đăng ký'}</button>}<button type="button" className="btn btn-outline-primary" onClick={() => refresh()}>Tải lại</button></div>
     </div>

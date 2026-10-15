@@ -8,6 +8,7 @@ use App\Http\Resources\GiayToHoSoResource;
 use App\Http\Resources\PhienBanGiayToResource;
 use App\Support\FileGiayTo;
 use App\Support\QuyenDangKyTruong;
+use App\Support\XacNhanDanhSachGiayTo;
 use App\Support\XuLyGiayTo;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
@@ -26,11 +27,13 @@ class GiayToHoSoController extends Controller
             $file = QuyenDangKyTruong::hoSo($request->user())->whereKey($hoSo)->sharedLock()->firstOrFail();
             $page = $file->giayToHoSo()->with(['loaiGiayTo', 'phienBanHienTai'])->withMax('lichSu', 'id')
                 ->orderBy('id')->paginate($filters['per_page'] ?? 15);
+            $documents = $file->giayToHoSo()->with(['loaiGiayTo', 'phienBanHienTai'])->withMax('lichSu', 'id')->orderBy('id')->get();
 
             return response()->json(['success' => true, 'data' => [
                 'ho_so' => [...$file->only(['id', 'ma_ho_so', 'trang_thai']), 'ho_ten' => $file->hocSinh->ho_ten],
                 'items' => GiayToHoSoResource::collection($page->getCollection())->resolve($request),
                 'pagination' => $this->pagination($page),
+                'xac_nhan_danh_sach' => XacNhanDanhSachGiayTo::review($file, $documents, $request->user()),
             ]]);
         });
     }
@@ -43,6 +46,25 @@ class GiayToHoSoController extends Controller
 
             return response()->json(['success' => true, 'data' => (new GiayToHoSoResource($doc))->resolve($request)]);
         });
+    }
+
+    public function confirmList(Request $request, string $hoSo): JsonResponse
+    {
+        $rules = ['ma_ra_soat' => ['required', 'string', 'regex:/^[a-f0-9]{64}$/D'],
+            'da_ra_soat' => ['required', 'boolean', 'accepted']];
+        foreach (array_diff(array_keys($request->all()), array_keys($rules)) as $field) {
+            $rules[$field] = ['missing'];
+        }
+        $data = $request->validate($rules);
+        try {
+            XacNhanDanhSachGiayTo::confirm($request->user(), $hoSo, $data['ma_ra_soat']);
+
+            return response()->json(['success' => true, 'message' => 'Đã xác nhận hoàn tất rà soát giấy tờ.']);
+        } catch (QueryException $exception) {
+            report($exception);
+
+            return response()->json(['success' => false, 'message' => 'Không xác nhận được kết quả lưu. Hãy tải lại danh sách trước khi thử lại.'], 503);
+        }
     }
 
     public function versions(Request $request, string $hoSo, string $giayTo): JsonResponse

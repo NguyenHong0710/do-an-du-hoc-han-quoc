@@ -119,6 +119,7 @@ Route::prefix('ho-so-du-hoc/{hoSo}/dang-ky-truong/{dangKy}/giay-to')->whereNumbe
 Route::prefix('ho-so-du-hoc/{hoSo}/giay-to')->whereNumber('hoSo')
     ->middleware(['auth:api', 'jwt.hoat_dong', 'vai_tro:ADMIN,STAFF,STUDENT'])->group(function () {
         Route::get('/', [GiayToHoSoController::class, 'index']);
+        Route::post('/xac-nhan-danh-sach', [GiayToHoSoController::class, 'confirmList'])->middleware('vai_tro:ADMIN,STAFF');
         Route::get('/{giayTo}', [GiayToHoSoController::class, 'show'])->whereNumber('giayTo');
         Route::get('/{giayTo}/phien-ban', [GiayToHoSoController::class, 'versions'])->whereNumber('giayTo');
         Route::get('/{giayTo}/lich-su', [GiayToHoSoController::class, 'history'])->whereNumber('giayTo');

@@ -42,7 +42,7 @@ function Detail({ id }) {
         {(file.so_buoc_tien_do !== 18 || !file.so_giay_to) && <div className="alert alert-warning">Hồ sơ cũ chưa đủ dữ liệu khởi tạo. Phần A không tự bổ sung hoặc kế thừa dữ liệu vào hồ sơ cũ.</div>}
         {!file.nhan_vien?.du_dieu_kien && <div className="alert alert-warning">Nhân viên phụ trách hiện tại không đủ điều kiện hoặc chưa được phân công. Hãy chọn nhân viên đang làm việc, tài khoản hoạt động trước khi mở lại.</div>}
         <StatusForm key={`${revision}-${file.trang_thai}`} file={file} onSaved={(updated) => { setFile(updated); setNotice(`Đã chuyển hồ sơ sang “${trangThaiHoSo[updated.trang_thai]}”.`) }} reload={reload} />
-        <DangKyTruongPanel key={`${file.id}-${file.trang_thai}-${file.nhan_vien_id}`} hoSoId={file.id} onOfficialChanged={reload} />
+        <DangKyTruongPanel key={`${file.id}-${file.trang_thai}-${file.nhan_vien_id}`} hoSoId={file.id} onOfficialChanged={() => setRevision((current) => current + 1)} />
         <TienDoHoSoPanel key={`tien-do-${file.id}-${file.trang_thai}-${file.nhan_vien_id}`} hoSoId={file.id} />
         <GiayToHoSoPanel key={`giay-to-${file.id}-${file.trang_thai}-${file.nhan_vien_id}`} hoSoId={file.id} />
         <section className="ho-so-panel"><h2>Ghi chú hồ sơ</h2>{file.ghi_chu_ho_so.length ? file.ghi_chu_ho_so.map((note) => <article className="ho-so-note" key={note.id}><p>{note.noi_dung}</p><small className="text-muted">{note.nguoi_tao} · {new Date(note.created_at).toLocaleString('vi-VN')} · {note.cho_hoc_sinh_xem ? 'Cho học sinh xem' : 'Nội bộ'}</small></article>) : <p className="text-muted">Chưa có ghi chú. Lý do thay đổi trạng thái được lưu tại đây.</p>}</section>

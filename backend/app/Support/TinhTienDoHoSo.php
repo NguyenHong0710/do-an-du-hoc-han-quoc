@@ -12,13 +12,13 @@ class TinhTienDoHoSo
         'Chuẩn bị giấy tờ', 'Dịch thuật hồ sơ', 'Xin tem tím', 'Xin tem vàng', 'Hoàn thiện hồ sơ'];
 
     // Read model only: never persist derived statuses, dates or percentages.
-    public static function calculate(Collection $catalog, Collection $rows, Collection $documents, bool $confirmed, bool $internal): array
+    public static function calculate(Collection $catalog, Collection $rows, Collection $documents, bool $confirmed, bool $internal, ?array $review = null): array
     {
         $stages = $catalog->keyBy('ma_giai_doan');
         $progress = $rows->keyBy('giai_doan_ho_so_id');
         $codes = [...KhoiTaoHoSoDuHoc::CHINH, ...KhoiTaoHoSoDuHoc::CON];
         $warnings = [];
-        $doc = self::documents($documents, $confirmed);
+        $doc = self::documents($documents, $confirmed, $review);
         foreach ($doc['canh_bao'] as $warning) {
             $warnings[] = $warning;
         }
@@ -102,13 +102,14 @@ class TinhTienDoHoSo
         ], 'giay_to' => $doc, 'canh_bao' => collect($warnings)->unique(fn ($w) => $w['ma'].($w['giai_doan'] ?? ''))->values()->all()];
     }
 
-    private static function documents(Collection $documents, bool $confirmed): array
+    private static function documents(Collection $documents, bool $confirmed, ?array $review): array
     {
         $total = $documents->count();
         $applied = $documents->where('trang_thai', '!=', 'NOT_REQUIRED');
-        $n = $applied->count();
-        $m = $applied->where('trang_thai', 'COMPLETED')->count();
-        $valid = $documents->every(fn ($d) => in_array($d->trang_thai, ['NOT_SUBMITTED', 'SUBMITTED', 'PROCESSING', 'COMPLETED', 'NEEDS_SUPPLEMENT', 'NOT_REQUIRED'], true));
+        $n = $review['so_ap_dung'] ?? $applied->count();
+        $m = $review['so_dat'] ?? $applied->where('trang_thai', 'COMPLETED')->count();
+        $valid = $review ? ($review['thong_ke']['CAN_KIEM_TRA'] === 0 && ($total === 0 || $review['du_lieu_hop_le']))
+            : $documents->every(fn ($d) => in_array($d->trang_thai, ['NOT_SUBMITTED', 'SUBMITTED', 'PROCESSING', 'COMPLETED', 'NEEDS_SUPPLEMENT', 'NOT_REQUIRED'], true));
         $state = match (true) {
             ! $valid => null,
             $total === 0 => 'NOT_STARTED',
@@ -122,7 +123,7 @@ class TinhTienDoHoSo
         if (! $valid || $total === 0) {
             $warnings[] = ['ma' => 'GIAY_TO_KHONG_DAY_DU', 'noi_dung' => 'Danh sách giấy tờ chưa được khởi tạo hoặc có dữ liệu chưa hợp lệ.'];
         } elseif ($n > 0 && ! $confirmed) {
-            $warnings[] = ['ma' => 'GIAY_TO_CHUA_XAC_NHAN', 'noi_dung' => 'Danh sách giấy tờ chưa được xác nhận. Tỷ lệ giấy tờ chỉ tạm tính; chưa tính tỷ lệ giai đoạn cha và toàn hồ sơ.'];
+            $warnings[] = ['ma' => 'GIAY_TO_CHUA_XAC_NHAN', 'noi_dung' => 'Chưa hoàn tất rà soát giấy tờ hoặc cần rà soát lại. Tỷ lệ giấy tờ chỉ tạm tính; chưa tính tỷ lệ giai đoạn cha và toàn hồ sơ.'];
         }
 
         return ['tong_so' => $total, 'so_ap_dung' => $n, 'so_hoan_thanh' => $m, 'so_mien' => $total - $n,

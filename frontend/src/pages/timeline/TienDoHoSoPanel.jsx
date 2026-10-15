@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../../api/client.js'
+import { watchHoSoSources } from '../../api/hoSoEvents.js'
 import { useAuth } from '../../components/AuthContext.js'
 import { trangThaiHoSo } from '../admin/hoSo.js'
 import CapNhatTienDoForm from './CapNhatTienDoForm.jsx'
@@ -24,6 +25,10 @@ function Timeline({ hoSoId }) {
   const [notice, setNotice] = useState('')
   // Keep view state outside the tree: reloading replaces its data and forms.
   const [stageViews, setStageViews] = useState({})
+  useEffect(() => watchHoSoSources(hoSoId, () => {
+    setData(null); setError(''); setRevision((value) => value + 1)
+    setNotice('Đã yêu cầu tải lại dữ liệu mới nhất. Form chưa lưu được đóng; hãy kiểm tra dữ liệu trước khi cập nhật.')
+  }), [hoSoId])
   function changeStageView(code, field, value) {
     setStageViews((views) => Boolean(views[code]?.[field]) === value ? views : {
       ...views, [code]: { ...views[code], [field]: value },
@@ -56,10 +61,10 @@ function Timeline({ hoSoId }) {
       <ol className="timeline-list">{data.items.map((node) => <Stage key={node.ma_giai_doan} node={node} number={String(node.thu_tu)} hoSoId={hoSoId} onSaved={saved} onReload={reload} stageViews={stageViews} onViewChange={changeStageView} />)}</ol>
       <div className="timeline-sources">
         <section className="timeline-source"><h3>Giấy tờ hồ sơ</h3><p>{data.giay_to.so_hoan_thanh}/{data.giay_to.so_ap_dung} giấy tờ áp dụng đã duyệt · {data.giay_to.so_mien} được miễn</p>
-          <p>{data.giay_to.da_xac_nhan ? 'Danh sách đã xác nhận' : 'Danh sách chưa xác nhận'} · Tỷ lệ giấy tờ {data.giay_to.da_xac_nhan ? '' : 'tạm tính: '}{percent(data.giay_to.phan_tram_tam_tinh)}</p>
+          <p>{data.giay_to.da_xac_nhan ? (data.giay_to.so_ap_dung === 0 ? 'Đã rà soát — toàn bộ giấy tờ được miễn' : 'Đã hoàn tất rà soát') : 'Chưa hoàn tất rà soát hoặc cần rà soát lại'} · Tỷ lệ giấy tờ {data.giay_to.da_xac_nhan ? '' : 'tạm tính: '}{percent(data.giay_to.phan_tram_tam_tinh)}</p>
           {data.giay_to.so_ap_dung === 0 && data.giay_to.tong_so > 0 && <p>Tất cả giấy tờ được miễn. Bước chuẩn bị giấy tờ không áp dụng.</p>}
           {!data.giay_to.items.length ? <p>Chưa có danh sách giấy tờ.</p> : <details><summary>Xem {data.giay_to.items.length} đầu mục giấy tờ</summary><ul className="timeline-source-list">{data.giay_to.items.map((doc) => <li key={doc.id}><strong>{doc.ten_loai || 'Giấy tờ'}</strong> — {documents[doc.trang_thai] || 'Cần rà soát'}{doc.trang_thai === 'NEEDS_SUPPLEMENT' && <p className="timeline-note">Cần bổ sung: {doc.noi_dung_yeu_cau_bo_sung || 'Liên hệ nhân viên phụ trách để được hướng dẫn.'}</p>}{doc.trang_thai === 'NOT_REQUIRED' && doc.ly_do_khong_yeu_cau && <p className="timeline-note">Lý do miễn: {doc.ly_do_khong_yeu_cau}</p>}</li>)}</ul></details>}
-          {user.role !== 'ADMIN' && <Link to={`${base}/ho-so/${hoSoId}/giay-to`}>Xem mục Giấy tờ hồ sơ</Link>}
+          {user.role === 'ADMIN' ? <a href="#giay-to-ho-so">Xem mục Giấy tờ hồ sơ / rà soát giấy tờ</a> : <Link to={`${base}/ho-so/${hoSoId}/giay-to`}>Xem mục Giấy tờ hồ sơ{user.role === 'STAFF' ? ' / rà soát giấy tờ' : ''}</Link>}
         </section>
         <section className="timeline-source"><h3>Đăng ký trường</h3><p className="small text-muted">Kết quả từng trường không tự thay đổi tiến độ tổng thể, giấy tờ, invoice hoặc visa.</p>
           {data.dang_ky_truong.can_ra_soat_lien_ket_cu && <p className="alert alert-warning">Liên kết trường cũ cần được rà soát; chưa xác nhận trường chính thức.</p>}
@@ -68,7 +73,7 @@ function Timeline({ hoSoId }) {
             <p>{row.ten_chuong_trinh} · {row.he_du_hoc} · Kỳ {row.thang_nhap_hoc}/{row.nam_tuyen_sinh}</p><dl><dt>Ngày nộp thực tế</dt><dd>{date(row.ngay_nop)}</dd><dt>Lịch phỏng vấn</dt><dd>{date(row.ngay_phong_van)}</dd><dt>Ngày kết quả</dt><dd>{date(row.ngay_ket_qua)}</dd></dl>
             {row.noi_dung_ket_qua && <p className="timeline-note">{row.noi_dung_ket_qua}</p>}{row.trang_thai === 'DAU' && !row.ngay_phong_van && <p>Đã đậu tuyển sinh; chưa có thông tin lịch phỏng vấn.</p>}
           </details>)}
-          {user.role !== 'ADMIN' && <Link to={`${base}/ho-so/${hoSoId}/dang-ky-truong`}>Xem mục Đăng ký trường</Link>}
+          {user.role === 'ADMIN' ? <a href="#dang-ky-truong">Xem mục Đăng ký trường</a> : <Link to={`${base}/ho-so/${hoSoId}/dang-ky-truong`}>Xem mục Đăng ký trường</Link>}
         </section>
       </div>
     </>}
