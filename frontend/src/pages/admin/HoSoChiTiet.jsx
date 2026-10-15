@@ -18,6 +18,25 @@ function Detail({ id }) {
   const [error, setError] = useState('')
   const [revision, setRevision] = useState(0)
   const [notice, setNotice] = useState(state?.notice || '')
+  const [notesLoading, setNotesLoading] = useState(false)
+  const [notesError, setNotesError] = useState('')
+  const notesRequest = useRef(null)
+  useEffect(() => () => notesRequest.current?.abort(), [])
+  async function refreshNotes() {
+    notesRequest.current?.abort()
+    const controller = new AbortController()
+    notesRequest.current = controller
+    setNotesLoading(true); setNotesError('')
+    try {
+      const { data } = await api.get(`${hoSoApi}/${id}`, { signal: controller.signal })
+      if (!controller.signal.aborted) setFile((current) => current ? { ...current, ghi_chu_ho_so: data.data.ghi_chu_ho_so } : current)
+    } catch (failure) {
+      if (!controller.signal.aborted) setNotesError(failure.response?.status === 403 || failure.response?.status === 404
+        ? 'Không còn quyền xem ghi chú hồ sơ.' : 'Đã xác nhận rà soát, nhưng chưa tải được ghi chú mới. Hãy thử tải lại ghi chú.')
+    } finally {
+      if (!controller.signal.aborted) setNotesLoading(false)
+    }
+  }
   useEffect(() => {
     const controller = new AbortController()
     api.get(`${hoSoApi}/${id}`, { signal: controller.signal }).then(({ data }) => {
@@ -44,8 +63,11 @@ function Detail({ id }) {
         <StatusForm key={`${revision}-${file.trang_thai}`} file={file} onSaved={(updated) => { setFile(updated); setNotice(`Đã chuyển hồ sơ sang “${trangThaiHoSo[updated.trang_thai]}”.`) }} reload={reload} />
         <DangKyTruongPanel key={`${file.id}-${file.trang_thai}-${file.nhan_vien_id}`} hoSoId={file.id} onOfficialChanged={() => setRevision((current) => current + 1)} />
         <TienDoHoSoPanel key={`tien-do-${file.id}-${file.trang_thai}-${file.nhan_vien_id}`} hoSoId={file.id} />
-        <GiayToHoSoPanel key={`giay-to-${file.id}-${file.trang_thai}-${file.nhan_vien_id}`} hoSoId={file.id} />
-        <section className="ho-so-panel"><h2>Ghi chú hồ sơ</h2>{file.ghi_chu_ho_so.length ? file.ghi_chu_ho_so.map((note) => <article className="ho-so-note" key={note.id}><p>{note.noi_dung}</p><small className="text-muted">{note.nguoi_tao} · {new Date(note.created_at).toLocaleString('vi-VN')} · {note.cho_hoc_sinh_xem ? 'Cho học sinh xem' : 'Nội bộ'}</small></article>) : <p className="text-muted">Chưa có ghi chú. Lý do thay đổi trạng thái được lưu tại đây.</p>}</section>
+        <GiayToHoSoPanel key={`giay-to-${file.id}-${file.trang_thai}-${file.nhan_vien_id}`} hoSoId={file.id} onReviewConfirmed={refreshNotes} />
+        <section className="ho-so-panel" aria-label="Ghi chú hồ sơ" aria-busy={notesLoading}><h2>Ghi chú hồ sơ</h2>
+          {notesLoading && <p role="status">Đang tải ghi chú mới…</p>}
+          {notesError && <p role="alert">{notesError} <button type="button" className="btn btn-link" onClick={refreshNotes}>Tải lại ghi chú</button></p>}
+          {file.ghi_chu_ho_so.length ? file.ghi_chu_ho_so.map((note) => <article className="ho-so-note" key={note.id}><p>{note.noi_dung}</p><small className="text-muted">{note.nguoi_tao} · {new Date(note.created_at).toLocaleString('vi-VN')} · {note.cho_hoc_sinh_xem ? 'Cho học sinh xem' : 'Nội bộ'}</small></article>) : <p className="text-muted">Chưa có ghi chú. Lý do thay đổi trạng thái được lưu tại đây.</p>}</section>
       </>}
   </section>
 }

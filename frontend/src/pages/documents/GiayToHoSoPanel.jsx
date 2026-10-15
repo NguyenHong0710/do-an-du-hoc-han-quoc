@@ -11,7 +11,7 @@ import { GiayToPreview } from './fileGiayTo.jsx'
 import { useGiayToFiles } from './useGiayToFiles.js'
 import XacNhanDanhSach from './XacNhanDanhSach.jsx'
 
-export default function GiayToHoSoPanel({ hoSoId }) {
+export default function GiayToHoSoPanel({ hoSoId, onReviewConfirmed }) {
   const { user } = useAuth()
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
@@ -36,7 +36,7 @@ export default function GiayToHoSoPanel({ hoSoId }) {
       <p>{result.ho_so.ma_ho_so} · {result.ho_so.ho_ten} · {trangThaiHoSo[result.ho_so.trang_thai]}</p>
       {result.ho_so.trang_thai !== 'DANG_XU_LY' && <div className="alert alert-info">Hồ sơ hiện chỉ được xem và tải file đã có.</div>}
       <p className="small text-muted">Bộ giấy tờ dùng chung của hồ sơ. Việc duyệt file và nhận bản giấy được theo dõi riêng.</p>
-      {result.xac_nhan_danh_sach && <XacNhanDanhSach key={`${query.page}-${query.revision}`} hoSoId={hoSoId} review={result.xac_nhan_danh_sach} onSaved={reload} onReload={() => reload()} onSelect={setSelected} />}
+      {result.xac_nhan_danh_sach && <XacNhanDanhSach key={`${query.page}-${query.revision}`} hoSoId={hoSoId} review={result.xac_nhan_danh_sach} onSaved={(message) => { reload(message); onReviewConfirmed?.() }} onReload={() => reload()} onSelect={setSelected} />}
       {!result.items.length ? <p>Hồ sơ chưa có đầu mục giấy tờ. Vui lòng liên hệ người phụ trách.</p> : <div className="gt-grid">{result.items.map((doc) => <article className={`dk-subpanel ${selected === doc.id ? 'gt-selected' : ''}`} key={doc.id}>
         <h3>{doc.loai_giay_to.ten_loai}</h3><p><strong>{trangThaiGiayTo[doc.trang_thai]}</strong><br />Bản giấy: {trangThaiBanGiay[doc.trang_thai_ban_giay]}</p>
         {doc.phien_ban_hien_tai && <p className="small">Phiên bản {doc.phien_ban_hien_tai.so_phien_ban} · {doc.phien_ban_hien_tai.ten_file_goc}</p>}

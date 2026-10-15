@@ -97,6 +97,114 @@ class HoSoDuHocTest extends TestCase
         return $this->api('PATCH', '/'.$id.'/trang-thai', ['trang_thai_hien_tai' => $from, 'trang_thai' => $to, 'ly_do' => $reason], $this->token);
     }
 
+    private function edit(int $id, array $data): TestResponse
+    {
+        $version = $this->api('GET', '/'.$id, [], $this->token)->assertOk()->json('data.ma_cap_nhat');
+
+        return $this->api('PUT', '/'.$id, [...$data, 'ma_cap_nhat' => $version], $this->token);
+    }
+
+    public function test_two_admins_cannot_overwrite_notes_or_assignment_from_the_same_snapshot(): void
+    {
+        $this->freezeTime();
+        $secondAdmin = app('tymon.jwt')->fromUser($this->account('ADMIN'));
+        $replacement = $this->employee();
+        $nextStaff = $this->employee();
+        $file = $this->create(['ghi_chu' => 'Ban đầu'])->assertCreated()->json('data');
+        $id = $file['id'];
+        $documents = DB::table('giay_to_ho_so')->get()->toJson();
+        $progress = DB::table('tien_do_ho_so')->get()->toJson();
+        foreach ([['ghi_chu' => 'Admin A', 'nhan_vien_id' => $replacement->id], ['nhan_vien_id' => $nextStaff->id]] as $firstChange) {
+            $version = $this->api('GET', '/'.$id, [], $secondAdmin)->assertOk()->json('data.ma_cap_nhat');
+            $saved = $this->api('PUT', '/'.$id, [...$firstChange, 'ma_cap_nhat' => $version], $this->token)->assertOk();
+            $before = HoSoDuHoc::findOrFail($id)->getAttributes();
+            $notes = GhiChuHoSo::count();
+            $this->api('PUT', '/'.$id, ['ghi_chu' => 'Admin B', 'nhan_vien_id' => $this->staff->id,
+                'ma_cap_nhat' => $version], $secondAdmin)->assertConflict();
+            $this->assertSame($before, HoSoDuHoc::findOrFail($id)->getAttributes());
+            $this->assertDatabaseCount('ghi_chu_ho_so', $notes);
+            $this->api('PUT', '/'.$id, ['ghi_chu' => 'Đã đọc dữ liệu mới',
+                'ma_cap_nhat' => $saved->json('data.ma_cap_nhat')], $secondAdmin)->assertOk();
+        }
+        $this->assertSame($documents, DB::table('giay_to_ho_so')->get()->toJson());
+        $this->assertSame($progress, DB::table('tien_do_ho_so')->get()->toJson());
+    }
+
+    public function test_edit_revision_detects_round_trips_and_replays_in_the_same_second(): void
+    {
+        $this->freezeTime();
+        $file = $this->create(['ghi_chu' => 'A'])->assertCreated()->json('data');
+        $other = $this->employee();
+        $this->edit($file['id'], ['ghi_chu' => 'B', 'nhan_vien_id' => $other->id])->assertOk();
+        $restored = $this->edit($file['id'], ['ghi_chu' => 'A', 'nhan_vien_id' => $this->staff->id])->assertOk()->json('data');
+        $this->assertSame($file['updated_at'], $restored['updated_at']);
+        $this->assertNotSame($file['ma_cap_nhat'], $restored['ma_cap_nhat']);
+        $this->api('PUT', '/'.$file['id'], ['ghi_chu' => 'Stale', 'ma_cap_nhat' => $file['ma_cap_nhat']], $this->token)->assertConflict();
+        $payload = ['ghi_chu' => 'C', 'ma_cap_nhat' => $restored['ma_cap_nhat']];
+        $this->api('PUT', '/'.$file['id'], $payload, $this->token)->assertOk();
+        $this->api('PUT', '/'.$file['id'], $payload, $this->token)->assertConflict();
+        $this->assertDatabaseCount('ghi_chu_ho_so', 3);
+    }
+
+    public function test_edit_token_is_required_bound_to_dossier_and_cannot_be_forged(): void
+    {
+        $file = $this->create()->assertCreated()->json('data');
+        foreach ([[], ['ma_cap_nhat' => null], ['ma_cap_nhat' => 'bad']] as $payload) {
+            $this->api('PUT', '/'.$file['id'], [...$payload, 'ghi_chu' => 'Không lưu'], $this->token)
+                ->assertUnprocessable()->assertJsonValidationErrors('ma_cap_nhat');
+        }
+        $this->api('PUT', '/'.$file['id'], ['ma_cap_nhat' => str_repeat('a', 64), 'ghi_chu' => 'Không lưu'], $this->token)->assertConflict();
+        $other = $this->account('STUDENT')->hocSinh()->create(['ho_ten' => 'Học sinh thử']);
+        $second = $this->create(['hoc_sinh_id' => $other->id])->assertCreated()->json('data');
+        $this->api('PUT', '/'.$second['id'], ['ma_cap_nhat' => $file['ma_cap_nhat'], 'ghi_chu' => 'Không lưu'], $this->token)->assertConflict();
+        $this->create(['ma_cap_nhat' => $file['ma_cap_nhat']])->assertUnprocessable()->assertJsonValidationErrors('ma_cap_nhat');
+        $this->assertDatabaseCount('ghi_chu_ho_so', 0);
+    }
+
+    public function test_edit_noop_keeps_revision_and_status_change_requires_reload(): void
+    {
+        $file = $this->create(['ghi_chu' => 'Giữ nguyên'])->assertCreated()->json('data');
+        $this->edit($file['id'], ['ghi_chu' => 'Giữ nguyên'])->assertOk()->assertJsonPath('data.ma_cap_nhat', $file['ma_cap_nhat']);
+        $this->assertDatabaseCount('ghi_chu_ho_so', 0);
+        $this->changeStatus($file['id'], 'DANG_XU_LY', 'TAM_DUNG', 'Chờ')->assertOk();
+        $this->api('PUT', '/'.$file['id'], ['ma_cap_nhat' => $file['ma_cap_nhat'], 'ghi_chu' => 'Cũ'], $this->token)->assertConflict();
+        $this->edit($file['id'], ['ghi_chu' => 'Mới'])->assertOk();
+    }
+
+    public function test_edit_failure_rolls_back_assignment_note_and_revision(): void
+    {
+        $file = $this->create(['ghi_chu' => 'Ban đầu'])->assertCreated()->json('data');
+        $other = $this->employee();
+        GhiChuHoSo::creating(function ($note) {
+            $note->nguoi_tao_id = 999999;
+        });
+        try {
+            $response = $this->api('PUT', '/'.$file['id'], ['ma_cap_nhat' => $file['ma_cap_nhat'],
+                'nhan_vien_id' => $other->id, 'ghi_chu' => 'Không lưu'], $this->token)->assertStatus(503);
+            $this->assertStringNotContainsString('SQLSTATE', $response->getContent());
+        } finally {
+            GhiChuHoSo::flushEventListeners();
+        }
+        $this->api('GET', '/'.$file['id'], [], $this->token)->assertOk()
+            ->assertJsonPath('data.ma_cap_nhat', $file['ma_cap_nhat'])->assertJsonPath('data.ghi_chu', 'Ban đầu')
+            ->assertJsonPath('data.nhan_vien_id', $this->staff->id);
+        $this->assertDatabaseCount('ghi_chu_ho_so', 0);
+    }
+
+    public function test_valid_edit_token_does_not_grant_staff_student_or_locked_admin_permission(): void
+    {
+        $file = $this->create()->assertCreated()->json('data');
+        $payload = ['ma_cap_nhat' => $file['ma_cap_nhat'], 'ghi_chu' => 'Không lưu'];
+        foreach ([$this->staff->nguoiDung, $this->student->nguoiDung] as $user) {
+            $this->api('PUT', '/'.$file['id'], $payload, app('tymon.jwt')->fromUser($user))->assertForbidden();
+        }
+        $admin = $this->account('ADMIN');
+        $jwt = app('tymon.jwt')->fromUser($admin);
+        $admin->forceFill(['trang_thai' => 'BI_KHOA'])->save();
+        $this->api('PUT', '/'.$file['id'], $payload, $jwt)->assertUnauthorized();
+        $this->assertDatabaseCount('ghi_chu_ho_so', 0);
+    }
+
     public function test_only_admin_can_use_every_route(): void
     {
         $id = $this->create()->assertCreated()->json('data.id');
@@ -242,7 +350,7 @@ class HoSoDuHocTest extends TestCase
         foreach (['DANG_XU_LY', 'TAM_DUNG', 'DA_DONG'] as $state) {
             $this->changeStatus($id, 'DA_HUY', $state)->assertConflict();
         }
-        $this->api('PUT', '/'.$id, ['ghi_chu' => 'Không lưu'], $this->token)->assertConflict();
+        $this->edit($id, ['ghi_chu' => 'Không lưu'])->assertConflict();
         $this->api('GET', '/'.$id, [], $this->token)->assertOk()->assertJsonPath('data.ghi_chu', null);
         $this->changeStatus($id, 'DA_HUY', 'DA_HUY', 'Lý do thay đổi')->assertOk();
     }
@@ -259,9 +367,9 @@ class HoSoDuHocTest extends TestCase
         $this->changeStatus($id, 'DANG_XU_LY', 'DA_DONG', 'Lý do thay đổi')->assertOk();
         $this->staff->forceFill(['trang_thai' => 'NGHI_LAM'])->save();
         $this->changeStatus($id, 'DA_DONG', 'DANG_XU_LY', 'Mở lại')->assertUnprocessable()->assertJsonValidationErrors('nhan_vien_id');
-        $this->api('PUT', '/'.$id, ['nhan_vien_id' => $this->staff->id], $this->token)->assertUnprocessable();
+        $this->edit($id, ['nhan_vien_id' => $this->staff->id])->assertUnprocessable()->assertJsonValidationErrors('nhan_vien_id');
         $replacement = $this->employee();
-        $this->api('PUT', '/'.$id, ['nhan_vien_id' => $replacement->id, 'ghi_chu' => 'Đổi phụ trách'], $this->token)
+        $this->edit($id, ['nhan_vien_id' => $replacement->id, 'ghi_chu' => 'Đổi phụ trách'])
             ->assertOk()->assertJsonPath('data.nhan_vien_id', $replacement->id);
         $this->changeStatus($id, 'DA_DONG', 'DANG_XU_LY', 'Nhân viên mới nhận')->assertOk();
     }
@@ -278,13 +386,13 @@ class HoSoDuHocTest extends TestCase
         }
         $id = $this->create(['ghi_chu' => 'Ghi chú cũ'])->assertCreated()->json('data.id');
         foreach (['hoc_sinh_id', 'ma_ho_so', 'trang_thai', 'ngay_bat_dau', 'chuong_trinh_truong_id'] as $field) {
-            $this->api('PUT', '/'.$id, [$field => null], $this->token)->assertUnprocessable()->assertJsonValidationErrors($field);
+            $this->edit($id, [$field => null])->assertUnprocessable()->assertJsonValidationErrors($field);
         }
-        $this->api('PUT', '/'.$id, [], $this->token)->assertOk()->assertJsonPath('data.ghi_chu', 'Ghi chú cũ');
-        $this->api('PUT', '/'.$id, ['ghi_chu' => null], $this->token)->assertOk()->assertJsonPath('data.ghi_chu', null);
+        $this->edit($id, [])->assertOk()->assertJsonPath('data.ghi_chu', 'Ghi chú cũ');
+        $this->edit($id, ['ghi_chu' => null])->assertOk()->assertJsonPath('data.ghi_chu', null);
         $this->api('PATCH', '/'.$id.'/trang-thai', ['trang_thai' => 'INVALID'], $this->token)->assertUnprocessable();
         $this->api('GET', '/9999', [], $this->token)->assertNotFound();
-        $this->api('PUT', '/9999', ['ghi_chu' => 'Test'], $this->token)->assertNotFound();
+        $this->api('PUT', '/9999', ['ghi_chu' => 'Test', 'ma_cap_nhat' => str_repeat('a', 64)], $this->token)->assertNotFound();
         $this->changeStatus(9999, 'DANG_XU_LY', 'DA_DONG', 'Lý do thay đổi')->assertNotFound();
     }
 

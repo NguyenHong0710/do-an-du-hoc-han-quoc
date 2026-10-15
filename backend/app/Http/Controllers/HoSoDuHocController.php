@@ -9,6 +9,8 @@ use App\Models\HocSinh;
 use App\Models\HoSoDuHoc;
 use App\Models\NhanVien;
 use App\Support\KhoiTaoHoSoDuHoc;
+use App\Support\PhienBanThongTinHoSo;
+use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
@@ -83,22 +85,45 @@ class HoSoDuHocController extends Controller
     public function update(LuuHoSoDuHocRequest $request, string $id): JsonResponse
     {
         $data = $request->validated();
-        $file = DB::transaction(function () use ($data, $id) {
-            $file = $this->khoaHoSo($id);
-            if ($file->trang_thai === 'DA_HUY') {
-                $this->xungDot('Hồ sơ đã hủy chỉ được tra cứu, không thể chỉnh sửa.');
-            }
-            if (array_key_exists('nhan_vien_id', $data)) {
-                $this->kiemTraNhanVien($data['nhan_vien_id']);
-                $file->nhan_vien_id = $data['nhan_vien_id'];
-            }
-            if (array_key_exists('ghi_chu', $data)) {
-                $file->ghi_chu = $data['ghi_chu'];
-            }
-            $file->save();
+        try {
+            $file = DB::transaction(function () use ($data, $id, $request) {
+                $file = $this->khoaHoSo($id);
+                if ($file->trang_thai === 'DA_HUY') {
+                    $this->xungDot('Hồ sơ đã hủy chỉ được tra cứu, không thể chỉnh sửa.');
+                }
+                // Current locking read, not the pre-lock REPEATABLE READ snapshot.
+                $latestNote = (int) $file->ghiChuHoSo()->orderByDesc('id')->lockForUpdate()->value('id');
+                if (! hash_equals(PhienBanThongTinHoSo::token($file, $latestNote), $data['ma_cap_nhat'])) {
+                    $this->xungDot('Thông tin hồ sơ đã thay đổi. Hãy tải lại hồ sơ và kiểm tra dữ liệu mới trước khi lưu.');
+                }
+                if (array_key_exists('nhan_vien_id', $data)) {
+                    $this->kiemTraNhanVien($data['nhan_vien_id']);
+                    $file->nhan_vien_id = $data['nhan_vien_id'];
+                }
+                if (array_key_exists('ghi_chu', $data)) {
+                    $file->ghi_chu = $data['ghi_chu'];
+                }
+                if ($file->isDirty(['nhan_vien_id', 'ghi_chu'])) {
+                    $changes = [];
+                    if ($file->isDirty('nhan_vien_id')) {
+                        $changes[] = 'phân công nhân viên';
+                    }
+                    if ($file->isDirty('ghi_chu')) {
+                        $changes[] = 'ghi chú tổng quát';
+                    }
+                    $file->save();
+                    $file->ghiChuHoSo()->create(['nguoi_tao_id' => $request->user()->id,
+                        'noi_dung' => 'Cập nhật thông tin hồ sơ: '.implode(', ', $changes).'.',
+                        'cho_hoc_sinh_xem' => false]);
+                }
 
-            return $file;
-        }, 3);
+                return $file;
+            }, 3);
+        } catch (QueryException $exception) {
+            report($exception);
+
+            return response()->json(['success' => false, 'message' => 'Không xác nhận được kết quả lưu. Hãy tải lại hồ sơ trước khi thử lại.', 'errors' => null], 503);
+        }
 
         return $this->response($file, 'Đã cập nhật hồ sơ du học.');
     }

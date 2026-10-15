@@ -267,6 +267,18 @@ class XacNhanDanhSachGiayToTest extends DangKyTruongTestCase
         $this->assertTrue($this->review()['da_xac_nhan']);
     }
 
+    public function test_editing_general_note_preserves_t3_confirmation_and_timeline(): void
+    {
+        $this->confirm($this->review()['ma_ra_soat'])->assertOk();
+        $detail = $this->api('GET', $this->base(), [], $this->admin)->assertOk()->json('data');
+        $progress = DB::table('tien_do_ho_so')->get()->toJson();
+        $this->api('PUT', $this->base(), ['ma_cap_nhat' => $detail['ma_cap_nhat'], 'ghi_chu' => 'Ghi chú mới'], $this->admin)
+            ->assertOk()->assertJsonCount(2, 'data.ghi_chu_ho_so');
+        $this->assertTrue($this->review()['da_xac_nhan']);
+        $this->assertSame($progress, DB::table('tien_do_ho_so')->get()->toJson());
+        $this->assertDatabaseCount('lich_su_giay_to', 0);
+    }
+
     public function test_student_projection_excludes_review_token_actor_and_private_content(): void
     {
         $this->confirm($this->review()['ma_ra_soat'])->assertOk();

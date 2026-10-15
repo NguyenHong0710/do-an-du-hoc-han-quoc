@@ -15,6 +15,7 @@ class LuuHoSoDuHocRequest extends FormRequest
     {
         $creating = $this->isMethod('POST');
         $rules = [
+            'ma_cap_nhat' => $creating ? ['missing'] : ['required', 'string', 'regex:/^[a-f0-9]{64}$/D'],
             'hoc_sinh_id' => $creating ? ['required', 'integer', 'exists:hoc_sinh,id'] : ['missing'],
             'nhan_vien_id' => [...($creating ? [] : ['sometimes']), 'required', 'integer', 'exists:nhan_vien,id'],
             'ghi_chu' => ['nullable', 'string', 'max:16000'],
