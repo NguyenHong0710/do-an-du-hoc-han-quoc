@@ -1,3 +1,4 @@
+import ScanVersionFiles from './ScanVersionFiles.jsx'
 import { useEffect, useRef, useState } from 'react'
 import api from '../../api/client.js'
 import { useAuth } from '../../components/AuthContext.js'
@@ -157,7 +158,7 @@ function RequirementDetail({ base, listBase, editable, manager, onSaved, onClose
       ...(canChiRoPhienBan(action) ? { phien_ban_giay_to_id: doc.phien_ban_duoc_chon.id } : {}),
       ...(action === 'BAN_GIAY' ? { trang_thai_ban_giay: paper } : {}), noi_dung: reason.trim() || null, ghi_chu_noi_bo: note.trim() || null })
   }
-  function fileButtons(version) { return <div className="dk-actions"><button type="button" className="btn btn-outline-primary btn-sm" onClick={() => getFile(version, true)}>Xem file</button><button type="button" className="btn btn-outline-primary btn-sm" onClick={() => getFile(version, false)}>Tải file</button></div> }
+  const fileButtons = version => <ScanVersionFiles version={version} getFile={getFile} />
   const actions = []
   if (doc) {
     if (doc.phien_ban_duoc_chon && ['SUBMITTED', 'PROCESSING'].includes(doc.trang_thai) && (doc.nguon_tai_lieu === 'CHUNG' || doc.phien_ban_duoc_chon.trang_thai_duyet === 'CHO_DUYET')) {

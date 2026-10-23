@@ -22,10 +22,12 @@ class LuuTruongRequest extends FormRequest
             'ma_truong' => [...$required, 'string', 'max:30', Rule::unique('truong', 'ma_truong')->ignore($truong?->id)],
             'ten_truong' => [...$required, 'string', 'max:255'],
             'ten_tieng_han' => ['nullable', 'string', 'max:255'],
+            'ten_tieng_anh' => ['nullable', 'string', 'max:255'],
             'hinh_anh' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096', 'dimensions:max_width=6000,max_height=6000'],
             'gioi_thieu' => ['nullable', 'string', 'max:100000'],
             'dia_chi' => ['nullable', 'string', 'max:5000'],
             'khu_vuc_id' => [...$required, 'integer', 'exists:khu_vuc,id'],
+            'website' => ['nullable', 'url:http,https', 'max:2048'],
             'trang_thai' => ['sometimes', 'required', Rule::in(['NHAP', 'CONG_KHAI', 'AN'])],
             'thong_tin_ky_tuc_xa' => ['nullable', 'string', 'max:16000'],
         ];

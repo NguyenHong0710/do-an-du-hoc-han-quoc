@@ -18,6 +18,7 @@ class Truong extends Model
         'ma_truong',
         'ten_truong',
         'ten_tieng_han',
+        'ten_tieng_anh',
         'hinh_anh',
         'gioi_thieu',
         'dia_chi',

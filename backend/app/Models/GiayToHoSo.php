@@ -35,6 +35,15 @@ class GiayToHoSo extends Model
             'ngay_nop' => 'datetime',
             'nguoi_cap_nhat_id' => 'integer',
             'phien_ban_hien_tai_id' => 'integer',
+            'cau_hinh_ban_giay_luc' => 'datetime',
+            'can_dich_thuat' => 'boolean',
+            'can_cong_chung' => 'boolean',
+            'thuoc_bo_tem' => 'boolean',
+            'yeu_cau_nop' => 'boolean',
+            'so_ban_can_nop' => 'integer',
+            'so_ban_da_nhan' => 'integer',
+            'ban_giay_hop_le' => 'boolean',
+            'yeu_cau_nop_luc' => 'datetime',
             'ngay_nhan_ban_giay' => 'datetime',
             'nguoi_nhan_ban_giay_id' => 'integer',
             'created_at' => 'datetime',
@@ -73,5 +82,10 @@ class GiayToHoSo extends Model
     public function lichSu(): HasMany
     {
         return $this->hasMany(LichSuGiayTo::class, 'giay_to_ho_so_id');
+    }
+
+    public function banGiay(): HasMany
+    {
+        return $this->hasMany(BanGiayHoSo::class, 'giay_to_ho_so_id');
     }
 }

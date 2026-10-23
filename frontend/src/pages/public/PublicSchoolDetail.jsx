@@ -64,8 +64,10 @@ export default function PublicSchoolDetail() {
             <SchoolImage school={school} />
             <div><p className="eyebrow">TRƯỜNG HÀN QUỐC</p><h1>{school.ten_truong}</h1>
               {school.ten_tieng_han && <p lang="ko">{school.ten_tieng_han}</p>}
+              {school.ten_tieng_anh && <p className="public-school-english">{school.ten_tieng_anh}</p>}
               <p className="public-school-region">{school.khu_vuc?.ten_khu_vuc || unknown}</p>
               <h2>Địa chỉ / Cơ sở</h2><p className="public-school-text">{school.dia_chi || unknown}</p>
+              {school.website && <p className="public-school-website"><a href={school.website} target="_blank" rel="noopener noreferrer">Website chính thức</a></p>}
               <SchoolCompareChoice school={school} comparison={comparison} />
             </div>
           </header>

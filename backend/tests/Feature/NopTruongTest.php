@@ -27,6 +27,12 @@ class NopTruongTest extends GiayToTruongTest
     {
         parent::setUp();
         NopTruongSqliteSchema::create();
+        // Isolate the existing C3 checklist/snapshot contracts from the new prerequisite.
+        // Buoc03Test exercises the real gate and all submission entry points without mocks.
+        $this->mock(\App\Support\DieuKienNopSauBuoc03::class, function ($mock) {
+            $mock->shouldReceive('completed')->andReturn(true);
+            $mock->shouldReceive('check')->andReturnNull();
+        });
     }
 
     private function submitUrl(?DangKyTruong $row = null): string

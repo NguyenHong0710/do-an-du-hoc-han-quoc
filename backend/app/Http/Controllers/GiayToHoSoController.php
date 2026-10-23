@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\TaiGiayToRequest;
+use App\Http\Requests\TaiBoScanRequest;
 use App\Http\Requests\XuLyGiayToRequest;
 use App\Http\Resources\GiayToHoSoResource;
 use App\Http\Resources\PhienBanGiayToResource;
@@ -19,21 +19,104 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class GiayToHoSoController extends Controller
 {
+    public function checklist(Request $request, string $hoSo): JsonResponse
+    {
+        $data = $request->validate(['items' => ['required', 'array', 'min:1', 'max:1000'],
+            'items.*' => ['array:id,yeu_cau_nop,phien_ban_cap_nhat'],
+            'items.*.id' => ['required', 'integer', 'distinct:strict'],
+            'items.*.yeu_cau_nop' => ['required', 'boolean'],
+            'items.*.phien_ban_cap_nhat' => ['required', 'integer', 'min:0']]);
+        try {
+            \App\Support\ChecklistGiayTo::update($request->user(), $hoSo, $data['items']);
+            return response()->json(['success' => true, 'message' => 'Đã lưu danh sách giấy tờ.']);
+        } catch (QueryException $failure) {
+            report($failure);
+            return response()->json(['success' => false, 'message' => 'Chưa xác nhận được kết quả lưu. Hãy tải lại checklist.'], 503);
+        }
+    }
+
+    public function workflow(Request $request, string $hoSo): JsonResponse
+    {
+        return DB::transaction(function () use ($request, $hoSo) {
+            $file = QuyenDangKyTruong::hoSo($request->user())->whereKey($hoSo)->sharedLock()->firstOrFail();
+            return response()->json(['success' => true, 'data' => [
+                ...\App\Support\QuyTrinhBuoc03::publicReview($file, $request->user()->role === 'STUDENT'),
+                'can_cap_nhat' => in_array($request->user()->role, ['ADMIN', 'STAFF'], true) && $file->trang_thai === 'DANG_XU_LY',
+                'checklist_san_sang' => \App\Support\ChecklistGiayTo::ready(),
+            ]]);
+        });
+    }
+
+    public function requestSubmission(Request $request, string $hoSo, string $giayTo): JsonResponse
+    {
+        $data = $request->validate(['phien_ban_cap_nhat' => ['required', 'integer', 'min:0']]);
+        try {
+            \App\Support\ChecklistGiayTo::requestSubmission($request->user(), $hoSo, $giayTo, $data['phien_ban_cap_nhat']);
+            return response()->json(['success' => true, 'message' => 'Đã ghi nhận yêu cầu file; yêu cầu đã gửi không gửi lại.']);
+        } catch (QueryException $failure) {
+            report($failure);
+            return response()->json(['success' => false, 'message' => 'Chưa xác nhận được kết quả gửi. Hãy tải lại giấy tờ.'], 503);
+        }
+    }
+
+    public function requestPaper(Request $request, string $hoSo, string $giayTo): JsonResponse
+    {
+        $data = $request->validate(['phien_ban_cap_nhat' => ['required', 'integer', 'min:0'],
+            'so_ban_can_nop' => ['required', 'integer', 'min:1', 'max:10000'],
+            'huong_dan_nop' => ['nullable', 'string', 'max:4000']]);
+        try {
+            \App\Support\ChecklistGiayTo::requestPaper($request->user(), $hoSo, $giayTo, $data);
+            return response()->json(['success' => true, 'message' => 'Đã ghi nhận yêu cầu bản giấy. Không gửi lại yêu cầu trùng hoặc giấy tờ đã nhận đủ hợp lệ.']);
+        } catch (QueryException $failure) {
+            report($failure);
+            return response()->json(['success' => false, 'message' => 'Chưa xác nhận được kết quả gửi. Hãy tải lại giấy tờ.'], 503);
+        }
+    }
+
+    public function processBatch(Request $request, string $hoSo): JsonResponse
+    {
+        $data=$request->validate(['items'=>['required','array','min:1','max:1000'],'items.*'=>['array:id,phien_ban_cap_nhat'],
+            'items.*.id'=>['required','integer','distinct'],'items.*.phien_ban_cap_nhat'=>['required','integer','min:0'],
+            'trang_thai'=>['required','in:NOT_STARTED,PROCESSING,COMPLETED'],'ghi_chu_noi_bo'=>['nullable','string','max:4000']]);
+        DB::transaction(function()use($request,$hoSo,$data){
+            \App\Support\QuyenGiayTo::lockFile($request->user(),$hoSo);
+            foreach($data['items'] as $item)\App\Support\XuLyBuoc03GiayTo::update($request->user(),$hoSo,(string)$item['id'],[
+                'thao_tac'=>'DICH_CONG_CHUNG','phien_ban_cap_nhat'=>$item['phien_ban_cap_nhat'],'trang_thai'=>$data['trang_thai'],
+                'noi_dung'=>match($data['trang_thai']){'COMPLETED'=>'Đã hoàn thành dịch thuật công chứng.','PROCESSING'=>'Đã chuyển sang dịch thuật công chứng.',default=>'Dịch thuật công chứng: chưa thực hiện.'},
+                'ghi_chu_noi_bo'=>$data['ghi_chu_noi_bo']??null]);
+        },3);
+        return response()->json(['success'=>true,'message'=>'Đã cập nhật dịch thuật công chứng.']);
+    }
+
+    public function stampSet(Request $request, string $hoSo): JsonResponse
+    {
+        $data = $request->validate(['loai_bo' => ['required', 'in:THPT,DAI_HOC'], 'items' => ['required','array','min:1'],
+            'items.*' => ['array:id,phien_ban_cap_nhat'], 'items.*.id' => ['required','integer','distinct'],
+            'items.*.phien_ban_cap_nhat' => ['required','integer','min:0']]);
+        \App\Support\XuLyBuoc03GiayTo::stampSet($request->user(), $hoSo, $data['loai_bo'], $data['items']);
+        return response()->json(['success' => true, 'message' => 'Đã xác định bộ giấy tờ xin tem.']);
+    }
+
+    public function workflowUpdate(\App\Http\Requests\Buoc03GiayToRequest $request, string $hoSo, string $giayTo): JsonResponse
+    {
+        \App\Support\XuLyBuoc03GiayTo::update($request->user(), $hoSo, $giayTo, $request->validated());
+        return response()->json(['success' => true, 'message' => 'Đã lưu xử lý Bước 03 và lịch sử.']);
+    }
+
     public function index(Request $request, string $hoSo): JsonResponse
     {
         $filters = $this->filters($request);
 
         return DB::transaction(function () use ($request, $hoSo, $filters) {
             $file = QuyenDangKyTruong::hoSo($request->user())->whereKey($hoSo)->sharedLock()->firstOrFail();
-            $page = $file->giayToHoSo()->with(['loaiGiayTo', 'phienBanHienTai'])->withMax('lichSu', 'id')
+            $page = $this->documentQuery($file, $request)->with(['loaiGiayTo', 'phienBanHienTai'])->withMax('lichSu', 'id')
                 ->orderBy('id')->paginate($filters['per_page'] ?? 15);
-            $documents = $file->giayToHoSo()->with(['loaiGiayTo', 'phienBanHienTai'])->withMax('lichSu', 'id')->orderBy('id')->get();
 
             return response()->json(['success' => true, 'data' => [
                 'ho_so' => [...$file->only(['id', 'ma_ho_so', 'trang_thai']), 'ho_ten' => $file->hocSinh->ho_ten],
                 'items' => GiayToHoSoResource::collection($page->getCollection())->resolve($request),
                 'pagination' => $this->pagination($page),
-                'xac_nhan_danh_sach' => XacNhanDanhSachGiayTo::review($file, $documents, $request->user()),
+                'xac_nhan_danh_sach' => null,
             ]]);
         });
     }
@@ -42,7 +125,7 @@ class GiayToHoSoController extends Controller
     {
         return DB::transaction(function () use ($request, $hoSo, $giayTo) {
             $file = QuyenDangKyTruong::hoSo($request->user())->whereKey($hoSo)->sharedLock()->firstOrFail();
-            $doc = $file->giayToHoSo()->with(['loaiGiayTo', 'phienBanHienTai'])->withMax('lichSu', 'id')->findOrFail($giayTo);
+            $doc = $this->documentQuery($file, $request)->with(['loaiGiayTo', 'phienBanHienTai'])->withMax('lichSu', 'id')->findOrFail($giayTo);
 
             return response()->json(['success' => true, 'data' => (new GiayToHoSoResource($doc))->resolve($request)]);
         });
@@ -50,6 +133,7 @@ class GiayToHoSoController extends Controller
 
     public function confirmList(Request $request, string $hoSo): JsonResponse
     {
+        if (\App\Support\TiepNhanGiayTo::ready()) QuyenDangKyTruong::loi('Hoàn thiện hồ sơ tại Bước 03 sau khi nhận đủ và xử lý giấy tờ.');
         $rules = ['ma_ra_soat' => ['required', 'string', 'regex:/^[a-f0-9]{64}$/D'],
             'da_ra_soat' => ['required', 'boolean', 'accepted']];
         foreach (array_diff(array_keys($request->all()), array_keys($rules)) as $field) {
@@ -71,8 +155,8 @@ class GiayToHoSoController extends Controller
     {
         $filters = $this->filters($request);
         $file = QuyenDangKyTruong::hoSo($request->user())->findOrFail($hoSo);
-        $doc = $file->giayToHoSo()->findOrFail($giayTo);
-        $page = $doc->phienBan()->orderByDesc('so_phien_ban')->paginate($filters['per_page'] ?? 15);
+        $doc = $this->documentQuery($file, $request)->findOrFail($giayTo);
+        $page = $doc->phienBan()->with('nguoiTaiLen')->orderByDesc('so_phien_ban')->paginate($filters['per_page'] ?? 15);
 
         return response()->json(['success' => true, 'data' => [
             'items' => PhienBanGiayToResource::collection($page->getCollection())->resolve($request), 'pagination' => $this->pagination($page),
@@ -83,19 +167,39 @@ class GiayToHoSoController extends Controller
     {
         $filters = $this->filters($request);
         $file = QuyenDangKyTruong::hoSo($request->user())->findOrFail($hoSo);
-        $doc = $file->giayToHoSo()->findOrFail($giayTo);
-        $page = $doc->lichSu()->orderByDesc('id')->paginate($filters['per_page'] ?? 15);
+        $doc = $this->documentQuery($file, $request)->findOrFail($giayTo);
+        $page = $doc->lichSu()->when(\App\Support\TiepNhanGiayTo::ready(), fn ($query) => $query->whereIn('su_kien', ['YEU_CAU_NOP', 'YEU_CAU_FILE', 'DUYET', 'TU_CHOI',
+            'YEU_CAU_BO_SUNG', 'YEU_CAU_BAN_GIAY', 'NHAN_BAN', 'BAN_GIAY', 'DICH_THUAT', 'CONG_CHUNG', 'DICH_CONG_CHUNG', 'CHON_BO_TEM']))
+            ->where(fn($q)=>$q->whereNull('ghi_chu_noi_bo')->orWhere('ghi_chu_noi_bo','not like','%dữ liệu thử nghiệm%'))
+            ->orderByDesc('id')->paginate($filters['per_page'] ?? 15);
 
         return response()->json(['success' => true, 'data' => ['items' => $page->getCollection()->map(fn ($event) => [
+            'mo_ta' => \App\Support\NhatKyHoSo::document($event),
+            'nguoi_thuc_hien' => \App\Support\NhatKyHoSo::actor(\App\Models\NguoiDung::find($event->nguoi_thuc_hien_id)),
             ...$event->only(['id', 'phien_ban_giay_to_id', 'su_kien', 'trang_thai_truoc', 'trang_thai_sau',
                 'noi_dung_cong_khai', 'ban_giay_truoc', 'ban_giay_sau', 'ngay_nhan_truoc', 'ngay_nhan_sau', 'created_at']),
+            'chi_tiet_truoc' => $this->publicWorkflowHistory($event->chi_tiet_truoc),
+            'chi_tiet_sau' => $this->publicWorkflowHistory($event->chi_tiet_sau),
             ...($request->user()->role !== 'STUDENT' ? $event->only(['ghi_chu_noi_bo', 'nguoi_thuc_hien_id']) : []),
         ]), 'pagination' => $this->pagination($page)]]);
     }
 
-    public function upload(TaiGiayToRequest $request, string $hoSo, string $giayTo): JsonResponse
+    private function publicWorkflowHistory(?array $snapshot): ?array
     {
-        return $this->mutation(fn () => XuLyGiayTo::upload($request->user(), $hoSo, $giayTo, $request->validated(), $request->file('file')),
+        if ($snapshot === null) return null;
+
+        return [
+            'yeu_cau' => \Illuminate\Support\Arr::only($snapshot['yeu_cau'] ?? [], [
+                'cau_hinh_ban_giay_luc', 'can_dich_thuat', 'can_cong_chung', 'thuoc_bo_tem', 'dich_thuat', 'cong_chung', 'yeu_cau_nop', 'so_ban_can_nop', 'so_ban_da_nhan', 'huong_dan_nop', 'ban_giay_hop_le', 'yeu_cau_nop_luc',
+            ]),
+            'ban_giay' => array_map(fn ($copy) => \Illuminate\Support\Arr::only($copy,
+                ['loai_ban', 'so_can_nop', 'so_da_nhan', 'ap_dung']), $snapshot['ban_giay'] ?? []),
+        ];
+    }
+
+    public function upload(TaiBoScanRequest $request, string $hoSo, string $giayTo): JsonResponse
+    {
+        return $this->mutation(fn () => XuLyGiayTo::upload($request->user(), $hoSo, $giayTo, $request->validated(), $request->file('files') ?? $request->file('file')),
             'Đã tải phiên bản mới; chờ kiểm tra.', 201);
     }
 
@@ -107,12 +211,17 @@ class GiayToHoSoController extends Controller
 
     public function download(Request $request, string $hoSo, string $giayTo, string $phienBan): StreamedResponse
     {
-        $request->validate(['xem' => ['sometimes', 'boolean']]);
+        $request->validate(['xem' => ['sometimes', 'boolean'], 'file_index' => ['sometimes','integer','min:0','max:19']]);
         $file = QuyenDangKyTruong::hoSo($request->user())->findOrFail($hoSo);
-        $doc = $file->giayToHoSo()->findOrFail($giayTo);
+        $doc = $this->documentQuery($file, $request)->findOrFail($giayTo);
         $version = $doc->phienBan()->findOrFail($phienBan);
 
-        return FileGiayTo::stream($version, 'giay-to/'.$doc->id, $request->boolean('xem'));
+        return FileGiayTo::stream($version, 'giay-to/'.$doc->id, $request->boolean('xem'),$request->has('file_index')?$request->integer('file_index'):null);
+    }
+
+    private function documentQuery($file, Request $request)
+    {
+        return $file->giayToHoSo()->when($request->user()->role === 'STUDENT' && \Illuminate\Support\Facades\Schema::hasColumn('giay_to_ho_so', 'yeu_cau_nop'), fn ($q) => $q->where('yeu_cau_nop', true));
     }
 
     private function filters(Request $request): array

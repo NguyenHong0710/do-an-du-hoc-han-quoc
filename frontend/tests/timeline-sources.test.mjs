@@ -10,7 +10,7 @@ const { chromium } = createRequire(import.meta.url)('playwright')
 const root = fileURLToPath(new URL('../', import.meta.url))
 const entry = 'virtual:timeline-sources-test'
 
-test('T3 reviews all groups, blocks incomplete lists and refreshes Timeline', async () => {
+test('Step 03 replaces legacy review and refreshes shared timeline sources', async () => {
   const server = await createServer({ root, configFile: false, cacheDir: root + '/node_modules/.vite-t3-test',
     plugins: [react(), {
       name: 'timeline-sources-test',
@@ -44,8 +44,8 @@ test('T3 reviews all groups, blocks incomplete lists and refreshes Timeline', as
     const origin = `http://127.0.0.1:${server.httpServer.address().port}`
     browser = await chromium.launch({ channel: 'msedge', headless: true })
     const page = await browser.newPage()
-    let confirmed = false, completed = false, registration = false, student = false, ready = false, waived = false
-    let version = 1, treeRequests = 0, confirmations = 0, historyRequests = 0
+    let confirmed = true, completed = false, registration = false, student = false, ready = false, waived = false
+    const version = 1; let treeRequests = 0, confirmations = 0, historyRequests = 0
     const errors = [], unexpected = []
     page.on('pageerror', e => errors.push(e.message))
     const docs = [1, 2, 3, 4, 5, 6].map(id => ({ id, loai_giay_to: { ten_loai: 'Giấy ' + id }, trang_thai: 'NOT_SUBMITTED', trang_thai_ban_giay: 'CHUA_XAC_NHAN' }))
@@ -54,6 +54,7 @@ test('T3 reviews all groups, blocks incomplete lists and refreshes Timeline', as
       if (url.origin !== origin) { unexpected.push(url.origin); return route.abort() }
       if (!url.pathname.startsWith('/api/')) return route.continue()
       const send = (json, status = 200) => route.fulfill({ status, json })
+      if (url.pathname.endsWith('/quy-trinh-buoc-03')) return send({ data: { san_sang: false } })
       if (r.method() === 'POST' && url.pathname.endsWith('/xac-nhan-danh-sach')) {
         assert.equal(ready, true)
         confirmations++
@@ -69,12 +70,12 @@ test('T3 reviews all groups, blocks incomplete lists and refreshes Timeline', as
         if (url.pathname.includes('/2/dang-ky-truong/')) registration = true
         return send({ success: true })
       }
-      if (url.pathname.endsWith('/lich-su')) { historyRequests++; return send({ data: { items: [], pagination: { total: 0, current_page: 1, last_page: 1 } } }) }
+      if (url.pathname.endsWith('/nhat-ky')) { historyRequests++; return send({ data: { items: [], pagination: { total: 0, current_page: 1, last_page: 1 } } }) }
       if (url.pathname.endsWith('/giay-to/6')) return send({data: {...docs[5], phien_ban_hien_tai:null, phien_ban_cap_nhat:0}})
       if (url.pathname.endsWith('/phien-ban')) return send({data:{items:[],pagination:{total:0,current_page:1,last_page:1}}})
       if (url.pathname.endsWith('/giay-to')) return send({ data: {
-        ho_so: { ma_ho_so: 'T3-2', ho_ten: 'Test', trang_thai: 'DANG_XU_LY' }, items: docs.slice(0, 1),
-        pagination: { total: 6, current_page: 1, last_page: 6 },
+        ho_so: { ma_ho_so: 'T3-2', ho_ten: 'Test', trang_thai: 'DANG_XU_LY' }, items: docs.slice(Number(url.searchParams.get('page') || 1) - 1, Number(url.searchParams.get('page') || 1)),
+        pagination: { total: 6, current_page: Number(url.searchParams.get('page') || 1), last_page: 6 },
         xac_nhan_danh_sach: { da_xac_nhan: confirmed, xac_nhan_luc: confirmed ? '2026-01-01T00:00:00Z' : null,
           tong_so: 6, so_ap_dung: waived ? 0 : (ready ? 6 : 5), so_mien: waived ? 6 : (ready ? 0 : 1), so_chua_dat: ready || waived ? 0 : 4, toan_bo_mien: waived,
           trang_thai_ra_soat: confirmed ? (waived ? 'TOAN_BO_MIEN' : 'HOAN_TAT') : 'CHUA_HOAN_TAT',
@@ -100,43 +101,16 @@ test('T3 reviews all groups, blocks incomplete lists and refreshes Timeline', as
     const stage = page.locator('.timeline-stage > details')
     const review = page.getByRole('region', { name: 'Rà soát giấy tờ', exact: true })
     await stage.locator(':scope > summary').click()
-    await stage.getByRole('button', { name: 'Xem lịch sử', exact: true }).click()
-    await stage.getByText(/Chưa có lịch sử cập nhật/).waitFor()
-    await review.locator('summary').click()
-    assert.equal(await review.locator('tbody tr').count(), 6)
-    for (const label of ['Đã đạt', 'Chưa nộp', 'Chờ kiểm tra', 'Cần bổ sung', 'Được miễn', 'Dữ liệu cần kiểm tra']) {
-      await review.getByRole('cell', {name: label, exact: true}).waitFor()
-    }
-    assert.equal(await review.getByRole('button', {name:'Xác nhận hoàn tất rà soát', exact:true}).isEnabled(), false)
-    await review.getByText('Chưa thể hoàn tất. Những giấy tờ cần xử lý:', {exact:true}).waitFor()
-    assert.equal(confirmations, 0)
-    await review.getByRole('button', {name:'Xem giấy tờ Giấy 6',exact:true}).click()
-    const detail = page.getByRole('region', {name:'Chi tiết giấy tờ',exact:true})
-    await detail.getByRole('heading', {name:'Giấy 6',exact:true}).waitFor()
-    await detail.getByRole('button', {name:'Đóng chi tiết',exact:true}).click()
-    ready = true
-    await page.getByRole('button', {name:'Tải lại giấy tờ', exact:true}).click()
-    await review.locator('summary').click()
-    await review.getByRole('checkbox').check()
-    version = 2 // Another user changes the source after this review was loaded.
-    await review.getByRole('button', { name: 'Xác nhận hoàn tất rà soát', exact: true }).click()
-    await review.getByRole('alert').waitFor()
-    assert.equal(await review.getByRole('button', { name: 'Xác nhận hoàn tất rà soát', exact: true }).isEnabled(), false)
-    assert.equal(confirmations, 1)
-    await review.getByRole('button', { name: 'Tải lại danh sách', exact: true }).click()
-    await review.locator('summary').click()
-    await review.getByRole('checkbox').check()
-    const oldHistory = historyRequests
-    await review.getByRole('button', { name: 'Xác nhận hoàn tất rà soát', exact: true }).click()
-    await page.locator('.timeline-overview').getByText('Tiến độ tổng: 0%', { exact: true }).waitFor()
-    await stage.getByText(/Chưa có lịch sử cập nhật/).waitFor()
-    assert.equal(confirmations, 2)
-    assert.equal(await stage.getAttribute('open'), '')
-    assert.ok(historyRequests > oldHistory)
+    await page.getByRole('tab',{name:'Nhật ký hồ sơ',exact:true}).click()
+    await page.getByRole('region',{name:'Nhật ký hồ sơ',exact:true}).getByText('Chưa có hoạt động được ghi nhận.',{exact:true}).waitFor()
+    assert.equal(await review.count(), 0)
+    assert.equal(confirmations, 0); assert.ok(historyRequests > 0)
     await page.getByRole('button', { name: 'Document', exact: true }).click()
     await page.locator('.timeline-overview').getByText('Tiến độ tổng: 20%', { exact: true }).waitFor()
     await page.getByRole('button', { name: 'Registration', exact: true }).click()
+    await page.getByRole('tab', {name:'Giấy tờ & trường',exact:true}).click()
     await page.locator('.timeline-registration').getByText(/Trường đã cập nhật/).waitFor()
+    await page.getByRole('tab', {name:'Tiến độ',exact:true}).click()
     assert.equal(await stage.getAttribute('open'), '')
     await stage.getByText('Chưa bắt đầu', { exact: true }).waitFor()
     const previous = treeRequests
@@ -149,18 +123,12 @@ test('T3 reviews all groups, blocks incomplete lists and refreshes Timeline', as
     completed = false
     await page.evaluate(() => window.dispatchEvent(new Event('focus')))
     await page.locator('.timeline-overview').getByText('Tiến độ tổng: 0%', { exact: true }).waitFor()
-    waived = true; confirmed = true
-    await page.getByRole('button', {name:'Tải lại giấy tờ', exact:true}).click()
-    await review.getByText(/Đã rà soát — toàn bộ giấy tờ được miễn/).waitFor()
-    await review.locator('summary').click()
-    assert.equal(await review.locator('tbody tr').count(), 6)
-    assert.equal(await review.getByRole('cell', {name:'Được miễn',exact:true}).count(), 6)
-    assert.equal(await review.getByRole('button', {name:'Xác nhận hoàn tất rà soát',exact:true}).count(), 0)
-    student = true; confirmed = false
+    student = true
     await page.getByRole('button', { name: 'Student', exact: true }).click()
-    await review.getByText('Chưa hoàn tất rà soát giấy tờ.', { exact: true }).waitFor()
-    assert.equal(await review.getByRole('button', { name: 'Xác nhận hoàn tất rà soát', exact: true }).count(), 0)
+    assert.equal(await review.count(), 0)
     assert.deepEqual(errors, [])
     assert.deepEqual(unexpected, [])
   } finally { await browser?.close(); await server.close() }
 })
+
+

@@ -27,7 +27,8 @@ class TruongChuongTrinhTest extends TestCase
         foreach (['2026_09_18_000001_create_nguoi_dung_table.php', '2026_09_18_000002_create_khu_vuc_table.php',
             '2026_09_18_000003_create_he_du_hoc_table.php', '2026_09_18_000004_create_nganh_hoc_table.php',
             '2026_09_18_000005_create_nhan_vien_table.php', '2026_09_18_000007_create_truong_table.php',
-            '2026_10_04_000002_change_truong_dia_chi_to_text.php'] as $file) {
+            '2026_10_04_000002_change_truong_dia_chi_to_text.php',
+            '2026_10_15_000001_add_ten_tieng_anh_to_truong_table.php'] as $file) {
             (require database_path('migrations/'.$file))->up();
         }
         HocSinhSqliteSchema::create();
@@ -117,13 +118,16 @@ class TruongChuongTrinhTest extends TestCase
     {
         $token = $this->token();
         $response = $this->api('POST', '/truong', ['ma_truong' => 'T2', 'ten_truong' => 'Trường mới',
-            'khu_vuc_id' => 1, 'website' => 'https://example.edu', 'thong_tin_ky_tuc_xa' => 'Có ký túc xá'], $token);
-        $response->assertCreated()->assertJsonPath('data.khu_vuc.ten_khu_vuc', 'Seoul')->assertJsonPath('data.trang_thai', 'NHAP');
+            'ten_tieng_anh' => 'New School', 'khu_vuc_id' => 1, 'website' => 'https://example.edu',
+            'thong_tin_ky_tuc_xa' => 'Có ký túc xá'], $token);
+        $response->assertCreated()->assertJsonPath('data.khu_vuc.ten_khu_vuc', 'Seoul')->assertJsonPath('data.trang_thai', 'NHAP')
+            ->assertJsonPath('data.ten_tieng_anh', 'New School')->assertJsonPath('data.website', 'https://example.edu');
         $response->assertJsonPath('data.hinh_anh', null)->assertJsonPath('data.hinh_anh_url', null);
-        $response->assertJsonPath('data.website', null);
         $id = $response->json('data.id');
-        $this->api('PUT', '/truong/'.$id, ['ma_truong' => 'T2', 'ten_truong' => 'Tên đã sửa', 'website' => null], $token)
-            ->assertOk()->assertJsonPath('data.ten_truong', 'Tên đã sửa')->assertJsonPath('data.website', null);
+        $this->api('PUT', '/truong/'.$id, ['ma_truong' => 'T2', 'ten_truong' => 'Tên đã sửa',
+            'ten_tieng_anh' => null, 'website' => null], $token)
+            ->assertOk()->assertJsonPath('data.ten_truong', 'Tên đã sửa')->assertJsonPath('data.ten_tieng_anh', null)
+            ->assertJsonPath('data.website', null);
         $this->api('GET', '/truong/'.$id, [], $token)->assertOk()->assertJsonPath('data.khu_vuc.id', 1);
         $this->api('GET', '/truong?search='.urlencode('đã sửa').'&khu_vuc_id=1&per_page=1', [], $token)
             ->assertOk()->assertJsonPath('data.pagination.total', 1)->assertJsonPath('data.items.0.id', $id);
@@ -156,23 +160,28 @@ class TruongChuongTrinhTest extends TestCase
         }
     }
 
-    public function test_school_multiline_address_limit_and_ignored_website_input(): void
+    public function test_school_multiline_address_limit_and_website_validation(): void
     {
         $token = $this->token();
         $address = str_repeat('Địa chỉ cơ sở chính; ', 20)."\nCơ sở thứ hai: Địa chỉ khác";
         $created = $this->api('POST', '/truong', ['ma_truong' => 'MULTI', 'ten_truong' => 'Trường nhiều cơ sở',
             'khu_vuc_id' => 1, 'dia_chi' => $address, 'website' => 'https://example.edu'], $token)
-            ->assertCreated()->assertJsonPath('data.dia_chi', $address)->assertJsonPath('data.website', null);
+            ->assertCreated()->assertJsonPath('data.dia_chi', $address)->assertJsonPath('data.website', 'https://example.edu');
         $id = $created->json('data.id');
-        $this->assertDatabaseHas('truong', ['id' => $id, 'dia_chi' => $address, 'website' => null]);
+        $this->assertDatabaseHas('truong', ['id' => $id, 'dia_chi' => $address, 'website' => 'https://example.edu']);
 
-        // Existing website data stays intact even if an old client sends a replacement.
-        DB::table('truong')->where('id', $id)->update(['website' => 'https://legacy.example.edu']);
+        // Omitting website keeps the existing value; null explicitly clears it.
         $updatedAddress = str_repeat('A', 4998)."\nB";
-        $this->api('PUT', '/truong/'.$id, ['dia_chi' => $updatedAddress, 'website' => 'not a URL'], $token)
-            ->assertOk()->assertJsonPath('data.dia_chi', $updatedAddress)->assertJsonPath('data.website', 'https://legacy.example.edu');
+        $this->api('PUT', '/truong/'.$id, ['dia_chi' => $updatedAddress], $token)
+            ->assertOk()->assertJsonPath('data.dia_chi', $updatedAddress)->assertJsonPath('data.website', 'https://example.edu');
         $this->api('GET', '/truong/'.$id, [], $token)->assertOk()->assertJsonPath('data.dia_chi', $updatedAddress);
-        $this->assertDatabaseHas('truong', ['id' => $id, 'dia_chi' => $updatedAddress, 'website' => 'https://legacy.example.edu']);
+        $this->assertDatabaseHas('truong', ['id' => $id, 'dia_chi' => $updatedAddress, 'website' => 'https://example.edu']);
+        $this->api('PUT', '/truong/'.$id, ['website' => null], $token)
+            ->assertOk()->assertJsonPath('data.website', null);
+        $this->api('PUT', '/truong/'.$id, ['website' => 'ftp://example.edu'], $token)
+            ->assertUnprocessable()->assertJsonValidationErrors('website');
+        $this->api('PUT', '/truong/'.$id, ['website' => 'not a URL'], $token)
+            ->assertUnprocessable()->assertJsonValidationErrors('website');
         $this->api('PUT', '/truong/'.$id, ['dia_chi' => str_repeat('A', 5001)], $token)
             ->assertUnprocessable()->assertJsonValidationErrors('dia_chi');
         $this->assertDatabaseHas('truong', ['id' => $id, 'dia_chi' => $updatedAddress]);
@@ -202,6 +211,33 @@ class TruongChuongTrinhTest extends TestCase
         $this->assertSame('text', Schema::getColumnType('truong', 'dia_chi'));
         $this->assertTrue(collect(Schema::getColumns('truong'))->firstWhere('name', 'dia_chi')['nullable']);
         $this->assertSame($before, DB::table('truong')->orderBy('id')->get()->toJson());
+    }
+
+    public function test_english_name_migration_refuses_data_loss_on_rollback(): void
+    {
+        $migration = require database_path('migrations/2026_10_15_000001_add_ten_tieng_anh_to_truong_table.php');
+        DB::table('truong')->where('id', 1)->update(['ten_tieng_anh' => 'Existing English Name']);
+        $before = DB::table('truong')->orderBy('id')->get()->toJson();
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Không thể rollback ten_tieng_anh');
+        try {
+            $migration->down();
+        } finally {
+            $this->assertSame($before, DB::table('truong')->orderBy('id')->get()->toJson());
+            $this->assertTrue(Schema::hasColumn('truong', 'ten_tieng_anh'));
+        }
+    }
+
+    public function test_english_name_migration_can_rollback_only_when_empty_and_restore_schema(): void
+    {
+        $migration = require database_path('migrations/2026_10_15_000001_add_ten_tieng_anh_to_truong_table.php');
+        $migration->down();
+        $this->assertFalse(Schema::hasColumn('truong', 'ten_tieng_anh'));
+
+        $migration->up();
+        $this->assertTrue(Schema::hasColumn('truong', 'ten_tieng_anh'));
+        $this->assertDatabaseHas('truong', ['id' => 1, 'ten_tieng_anh' => null]);
     }
 
     public function test_region_catalog_permissions_and_safe_fields_include_inactive_regions(): void
@@ -606,7 +642,8 @@ class TruongChuongTrinhTest extends TestCase
         foreach (['NHAP', 'CONG_KHAI'] as $index => $status) {
             Truong::findOrFail(1)->update(['trang_thai' => $status]);
             $this->api('POST', '/chuong-trinh-truong', $this->programPayload([
-                'ma_chuong_trinh' => 'ALLOWED'.$index, 'thang_nhap_hoc' => [6, 9][$index],
+                'ma_chuong_trinh' => 'ALLOWED'.$index, 'nam_tuyen_sinh' => 2028 + $index,
+                'thang_nhap_hoc' => [3, 9][$index],
             ]), $token)->assertCreated()->assertJsonPath('data.co_ho_so', false);
         }
         Truong::findOrFail(1)->update(['trang_thai' => 'AN']);
@@ -638,9 +675,9 @@ class TruongChuongTrinhTest extends TestCase
             ->assertJsonPath('data.ten_chuong_trinh', 'Đại học Yonsei - D2-1 - Kỳ tháng 09/2029');
         $this->api('PUT', '/chuong-trinh-truong/'.$id, ['ma_chuong_trinh' => 'MANUAL', 'ten_chuong_trinh' => 'Manual'], $token)
             ->assertOk()->assertJsonPath('data.ma_chuong_trinh', 'YONSEI_D21_2029_09');
-        $this->api('POST', '/chuong-trinh-truong', array_replace($input, ['thang_nhap_hoc' => 6,
+        $this->api('POST', '/chuong-trinh-truong', array_replace($input, ['thang_nhap_hoc' => 9,
             'ma_chuong_trinh' => 'MANUAL', 'ten_chuong_trinh' => 'Manual']), $token)
-            ->assertCreated()->assertJsonPath('data.ma_chuong_trinh', 'YONSEI_D22_2028_06');
+            ->assertCreated()->assertJsonPath('data.ma_chuong_trinh', 'YONSEI_D22_2028_09');
     }
 
     public function test_generated_labels_fit_limits_and_avoid_legacy_code_collisions(): void
@@ -707,8 +744,8 @@ class TruongChuongTrinhTest extends TestCase
     public function test_intake_month_rules_are_enforced_for_each_system_on_create(): void
     {
         $token = $this->token();
-        foreach (['D4-1' => [[3, 6, 9, 12], [1]], 'D2-1' => [[3, 6, 9], [12]],
-            'D2-2' => [[3, 6, 9], [12]], 'D2-3' => [[3, 9], [6, 12]]] as $code => [$allowed, $rejected]) {
+        foreach (['D4-1' => [[3, 6, 9, 12], [1]], 'D2-1' => [[3, 9], [6, 12]],
+            'D2-2' => [[3, 9], [6, 12]], 'D2-3' => [[3, 9], [6, 12]]] as $code => [$allowed, $rejected]) {
             $systemId = DB::table('he_du_hoc')->where('ma_he', $code)->value('id');
             foreach ($allowed as $month) {
                 $this->api('POST', '/chuong-trinh-truong', ['truong_id' => 1, 'he_du_hoc_id' => $systemId,
@@ -759,12 +796,12 @@ class TruongChuongTrinhTest extends TestCase
             ->assertOk()->assertJsonPath('data.he_du_hoc.ma_he', 'D2')->assertJsonPath('data.thang_nhap_hoc', 8);
         $this->api('PUT', '/chuong-trinh-truong/1', ['thang_nhap_hoc' => 3], $token)
             ->assertUnprocessable()->assertJsonValidationErrors('thang_nhap_hoc');
-        $this->api('PUT', '/chuong-trinh-truong/1', ['he_du_hoc_id' => 1, 'thang_nhap_hoc' => 6], $token)->assertOk();
+        $this->api('PUT', '/chuong-trinh-truong/1', ['he_du_hoc_id' => 1, 'thang_nhap_hoc' => 9], $token)->assertOk();
         $student = $this->account('STUDENT')->hocSinh()->create(['ho_ten' => 'Test']);
         DB::table('ho_so_du_hoc')->insert(['ma_ho_so' => 'MONTH_LOCK', 'hoc_sinh_id' => $student->id,
             'chuong_trinh_truong_id' => 1, 'ngay_bat_dau' => '2026-10-05']);
-        $this->api('PUT', '/chuong-trinh-truong/1', ['thang_nhap_hoc' => 9], $token)
+        $this->api('PUT', '/chuong-trinh-truong/1', ['thang_nhap_hoc' => 3], $token)
             ->assertUnprocessable()->assertJsonValidationErrors('truong_id');
-        $this->assertDatabaseHas('chuong_trinh_truong', ['id' => 1, 'he_du_hoc_id' => 1, 'thang_nhap_hoc' => 6]);
+        $this->assertDatabaseHas('chuong_trinh_truong', ['id' => 1, 'he_du_hoc_id' => 1, 'thang_nhap_hoc' => 9]);
     }
 }

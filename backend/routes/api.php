@@ -3,6 +3,8 @@
 use App\Http\Controllers\Admin\NhanVienController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BannerController;
+use App\Http\Controllers\DanhMucTinController;
+use App\Http\Controllers\DichVuController;
 use App\Http\Controllers\ChuongTrinhTruongController;
 use App\Http\Controllers\DangKyController;
 use App\Http\Controllers\DangKyTruongController;
@@ -18,8 +20,13 @@ use App\Http\Controllers\LuaChonTruongController;
 use App\Http\Controllers\NganhHocController;
 use App\Http\Controllers\NopTruongController;
 use App\Http\Controllers\PublicBannerController;
+use App\Http\Controllers\PublicDichVuController;
+use App\Http\Controllers\PublicNoiDungTrangController;
+use App\Http\Controllers\PublicTinTucController;
+use App\Http\Controllers\NoiDungTrangController;
 use App\Http\Controllers\PublicTruongController;
 use App\Http\Controllers\TienDoHoSoController;
+use App\Http\Controllers\TinTucController;
 use App\Http\Controllers\TruongController;
 use App\Http\Controllers\YeuCauGiayToTruongController;
 use Illuminate\Support\Facades\Route;
@@ -28,6 +35,12 @@ Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:da
 Route::post('/register', DangKyController::class)->middleware('throttle:dang-ky');
 
 Route::get('/public/banner', PublicBannerController::class);
+Route::get('/public/noi-dung/{maTrang}', [PublicNoiDungTrangController::class, 'show'])->whereIn('maTrang', ['GIOI_THIEU', 'LIEN_HE']);
+Route::get('/public/dich-vu', [PublicDichVuController::class, 'index']);
+Route::get('/public/dich-vu/{duongDan}', [PublicDichVuController::class, 'show']);
+Route::get('/public/danh-muc-tin', [PublicTinTucController::class, 'categories']);
+Route::get('/public/tin-tuc', [PublicTinTucController::class, 'index']);
+Route::get('/public/tin-tuc/{duongDan}', [PublicTinTucController::class, 'show']);
 Route::get('/ho-so-du-hoc/{hoSo}/tien-do', [TienDoHoSoController::class, 'show'])->whereNumber('hoSo')
     ->middleware(['auth:api', 'jwt.hoat_dong', 'vai_tro:ADMIN,STAFF,STUDENT']);
 Route::patch('/ho-so-du-hoc/{hoSo}/tien-do/{tienDo}', [TienDoHoSoController::class, 'update'])->whereNumber(['hoSo', 'tienDo'])
@@ -50,6 +63,29 @@ Route::prefix('banner')->middleware(['auth:api', 'jwt.hoat_dong', 'vai_tro:ADMIN
     Route::post('/', [BannerController::class, 'store']);
     Route::get('/{id}', [BannerController::class, 'show'])->whereNumber('id');
     Route::put('/{id}', [BannerController::class, 'update'])->whereNumber('id');
+});
+
+Route::prefix('noi-dung')->middleware(['auth:api', 'jwt.hoat_dong', 'vai_tro:ADMIN'])->group(function () {
+    Route::get('/trang', [NoiDungTrangController::class, 'index']);
+    Route::post('/trang', [NoiDungTrangController::class, 'store']);
+    Route::get('/trang/theo-ma/{maTrang}', [NoiDungTrangController::class, 'showByCode'])->whereIn('maTrang', ['GIOI_THIEU', 'LIEN_HE']);
+    Route::get('/trang/{id}', [NoiDungTrangController::class, 'show'])->whereNumber('id');
+    Route::put('/trang/{id}', [NoiDungTrangController::class, 'update'])->whereNumber('id');
+    Route::get('/dich-vu', [DichVuController::class, 'index']);
+    Route::post('/dich-vu', [DichVuController::class, 'store']);
+    Route::get('/dich-vu/{id}', [DichVuController::class, 'show'])->whereNumber('id');
+    Route::put('/dich-vu/{id}', [DichVuController::class, 'update'])->whereNumber('id');
+    Route::delete('/dich-vu/{id}', [DichVuController::class, 'destroy'])->whereNumber('id');
+    Route::get('/danh-muc-tin', [DanhMucTinController::class, 'index']);
+    Route::post('/danh-muc-tin', [DanhMucTinController::class, 'store']);
+    Route::get('/danh-muc-tin/{id}', [DanhMucTinController::class, 'show'])->whereNumber('id');
+    Route::put('/danh-muc-tin/{id}', [DanhMucTinController::class, 'update'])->whereNumber('id');
+    Route::delete('/danh-muc-tin/{id}', [DanhMucTinController::class, 'destroy'])->whereNumber('id');
+    Route::get('/tin-tuc', [TinTucController::class, 'index']);
+    Route::post('/tin-tuc', [TinTucController::class, 'store']);
+    Route::get('/tin-tuc/{id}', [TinTucController::class, 'show'])->whereNumber('id');
+    Route::put('/tin-tuc/{id}', [TinTucController::class, 'update'])->whereNumber('id');
+    Route::delete('/tin-tuc/{id}', [TinTucController::class, 'destroy'])->whereNumber('id');
 });
 
 Route::middleware(['auth:api', 'jwt.hoat_dong'])->group(function () {
@@ -118,6 +154,13 @@ Route::prefix('ho-so-du-hoc/{hoSo}/dang-ky-truong/{dangKy}/giay-to')->whereNumbe
 
 Route::prefix('ho-so-du-hoc/{hoSo}/giay-to')->whereNumber('hoSo')
     ->middleware(['auth:api', 'jwt.hoat_dong', 'vai_tro:ADMIN,STAFF,STUDENT'])->group(function () {
+        Route::get('/quy-trinh-buoc-03', [GiayToHoSoController::class, 'workflow']);
+        Route::patch('/checklist', [GiayToHoSoController::class, 'checklist'])->middleware('vai_tro:ADMIN,STAFF');
+        Route::patch('/dich-thuat-cong-chung', [GiayToHoSoController::class, 'processBatch'])->middleware('vai_tro:ADMIN,STAFF');
+        Route::patch('/bo-tem', [GiayToHoSoController::class, 'stampSet'])->middleware('vai_tro:ADMIN,STAFF');
+        Route::post('/{giayTo}/yeu-cau-nop', [GiayToHoSoController::class, 'requestSubmission'])->whereNumber('giayTo')->middleware('vai_tro:ADMIN,STAFF');
+        Route::post('/{giayTo}/yeu-cau-ban-giay', [GiayToHoSoController::class, 'requestPaper'])->whereNumber('giayTo')->middleware('vai_tro:ADMIN,STAFF');
+        Route::patch('/{giayTo}/buoc-03', [GiayToHoSoController::class, 'workflowUpdate'])->whereNumber('giayTo')->middleware('vai_tro:ADMIN,STAFF');
         Route::get('/', [GiayToHoSoController::class, 'index']);
         Route::post('/xac-nhan-danh-sach', [GiayToHoSoController::class, 'confirmList'])->middleware('vai_tro:ADMIN,STAFF');
         Route::get('/{giayTo}', [GiayToHoSoController::class, 'show'])->whereNumber('giayTo');
@@ -130,6 +173,8 @@ Route::prefix('ho-so-du-hoc/{hoSo}/giay-to')->whereNumber('hoSo')
 
 Route::middleware(['auth:api', 'jwt.hoat_dong', 'vai_tro:ADMIN,STAFF,STUDENT'])->group(function () {
     Route::get('/ho-so-dang-ky', [DangKyTruongController::class, 'hoSo']);
+    Route::get('/thong-bao', [\App\Http\Controllers\ThongBaoController::class, 'index']);
+    Route::patch('/thong-bao/{id}/da-doc', [\App\Http\Controllers\ThongBaoController::class, 'read'])->whereNumber('id');
     Route::prefix('ho-so-du-hoc/{hoSo}/dang-ky-truong')->whereNumber('hoSo')->group(function () {
         Route::get('/', [DangKyTruongController::class, 'index']);
         Route::get('/chuong-trinh', [DangKyTruongController::class, 'chuongTrinh'])->middleware('vai_tro:ADMIN,STAFF');
@@ -152,3 +197,5 @@ foreach (['nganh-hoc' => NganhHocController::class, 'truong' => TruongController
         Route::put('/{id}', [$controller, 'update'])->whereNumber('id')->middleware('vai_tro:ADMIN');
     });
 }
+
+Route::get('ho-so-du-hoc/{hoSo}/nhat-ky', [\App\Http\Controllers\NhatKyHoSoController::class,'index'])->whereNumber('hoSo')->middleware(['auth:api','jwt.hoat_dong','vai_tro:ADMIN,STAFF,STUDENT']);

@@ -1,0 +1,38 @@
+<?php
+namespace App\Http\Controllers;
+use App\Models\NguoiDung;
+use App\Support\NhatKyHoSo;
+use App\Support\QuyenDangKyTruong;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class NhatKyHoSoController extends Controller
+{
+    public function index(Request $request,string $hoSo)
+    {
+        $request->validate(['page'=>['sometimes','integer','min:1']]);
+        $file=QuyenDangKyTruong::hoSo($request->user())->findOrFail($hoSo);$student=$request->user()->role==='STUDENT';
+        $docs=DB::table('lich_su_giay_to as h')->join('giay_to_ho_so as d','d.id','=','h.giay_to_ho_so_id')->join('loai_giay_to as l','l.id','=','d.loai_giay_to_id')
+            ->where('d.ho_so_du_hoc_id',$file->id)->whereIn('h.su_kien',NhatKyHoSo::EVENTS)
+            ->when($student,fn($q)=>$q->where('d.yeu_cau_nop',true))
+            ->where(fn($q)=>$q->whereNull('h.ghi_chu_noi_bo')->orWhere('h.ghi_chu_noi_bo','not like','%dữ liệu thử nghiệm%'))
+            ->selectRaw("'document' as source,h.id,h.su_kien as action,l.ten_loai as label,h.nguoi_thuc_hien_id as actor,h.created_at,h.noi_dung_cong_khai as public_note,h.ghi_chu_noi_bo as private_note,h.chi_tiet_sau as detail");
+        $stages=DB::table('lich_su_tien_do_ho_so as h')->join('tien_do_ho_so as t','t.id','=','h.tien_do_ho_so_id')->join('giai_doan_ho_so as g','g.id','=','t.giai_doan_ho_so_id')
+            ->where('h.ho_so_du_hoc_id',$file->id)->selectRaw("'stage' as source,h.id,h.trang_thai_sau as action,CASE WHEN g.ma_giai_doan = 'DICH_THUAT_HO_SO' THEN 'Dịch thuật công chứng' ELSE g.ten_giai_doan END as label,h.nguoi_cap_nhat_id as actor,h.created_at,h.noi_dung_cong_khai_sau as public_note,h.ghi_chu_sau as private_note,NULL as detail");
+        $notes=DB::table('ghi_chu_ho_so as h')->where('h.ho_so_du_hoc_id',$file->id)->when($student,fn($q)=>$q->where('h.cho_hoc_sinh_xem',true))
+            ->where('h.noi_dung','not like','[T3_REVIEW%')->where('h.noi_dung','not like','%dữ liệu thử nghiệm%')
+            ->selectRaw("'note' as source,h.id,'' as action,'' as label,h.nguoi_tao_id as actor,h.created_at,h.noi_dung as public_note,NULL as private_note,NULL as detail");
+        $page=DB::query()->fromSub($docs->unionAll($stages)->unionAll($notes),'events')->orderByDesc('created_at')->orderBy('source')->orderByDesc('id')->paginate(20);
+        $users=NguoiDung::with(['nhanVien','hocSinh'])->whereIn('id',$page->getCollection()->pluck('actor'))->get()->keyBy('id');
+        $items=$page->getCollection()->map(function($event)use($users,$student){
+            $title=match($event->source){
+                'document'=>NhatKyHoSo::document((object)['su_kien'=>$event->action,'chi_tiet_sau'=>$event->detail]).($event->action==='LUU_DANH_SACH'?'':' · '.$event->label),
+                'stage'=>$event->label.' · '.match($event->action){'COMPLETED'=>'Đã hoàn thành','PROCESSING'=>'Đang xử lý','NOT_APPLICABLE'=>'Không áp dụng','NEEDS_SUPPLEMENT'=>'Cần bổ sung',default=>'Chưa thực hiện'},
+                default=>NhatKyHoSo::technical($event->public_note)?'Đã ghi nhận thay đổi hồ sơ':$event->public_note};
+            $notes=array_filter([$event->source==='note'?null:$event->public_note,$student?null:$event->private_note],fn($s)=>$s&&!NhatKyHoSo::technical($s));
+            return ['key'=>$event->source.'-'.$event->id,'noi_dung'=>$title,'nguoi_thuc_hien'=>NhatKyHoSo::actor($users->get($event->actor)),
+                'created_at'=>$event->created_at?\Carbon\CarbonImmutable::parse($event->created_at,'UTC')->toISOString():null,'ghi_chu'=>array_values(array_unique($notes))];
+        });
+        return response()->json(['success'=>true,'data'=>['items'=>$items,'pagination'=>['current_page'=>$page->currentPage(),'last_page'=>$page->lastPage(),'total'=>$page->total()]]]);
+    }
+}

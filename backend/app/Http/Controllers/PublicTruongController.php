@@ -22,7 +22,8 @@ class PublicTruongController extends Controller
         if (($filters['search'] ?? '') !== '') {
             $search = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $filters['search']).'%';
             $query->where(fn ($q) => $q->whereRaw("ten_truong LIKE ? ESCAPE '!'", [$search])
-                ->orWhereRaw("ten_tieng_han LIKE ? ESCAPE '!'", [$search]));
+                ->orWhereRaw("ten_tieng_han LIKE ? ESCAPE '!'", [$search])
+                ->orWhereRaw("ten_tieng_anh LIKE ? ESCAPE '!'", [$search]));
         }
         if ($filters['khu_vuc_id'] ?? null) {
             $query->where('khu_vuc_id', $filters['khu_vuc_id']);

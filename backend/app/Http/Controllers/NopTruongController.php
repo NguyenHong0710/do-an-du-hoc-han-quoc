@@ -82,7 +82,7 @@ class NopTruongController extends Controller
 
     public function download(Request $request, string $hoSo, string $dangKy, string $lanNop, string $phienBan)
     {
-        $request->validate(['xem' => ['sometimes', 'boolean']]);
+        $request->validate(['xem' => ['sometimes', 'boolean'], 'file_index' => ['sometimes','integer','min:0','max:19']]);
         [$file,$registration] = $this->context($request, $hoSo, $dangKy);
         $submission = $registration->lanNop()->findOrFail($lanNop);
         $detail = $submission->chiTiet()->where('phien_ban_giay_to_id', $phienBan)->firstOrFail();
@@ -90,7 +90,7 @@ class NopTruongController extends Controller
         $query = $doc->nguon_tai_lieu === 'CHUNG' ? XuLyYeuCauGiayTo::commonVersions($file, $doc) : $doc->phienBan();
         $version = $query->findOrFail($phienBan);
 
-        return FileGiayTo::stream($version, $doc->nguon_tai_lieu === 'CHUNG' ? 'giay-to/'.$version->giay_to_ho_so_id : 'yeu-cau-truong/'.$doc->id, $request->boolean('xem'));
+        return FileGiayTo::stream($version, $doc->nguon_tai_lieu === 'CHUNG' ? 'giay-to/'.$version->giay_to_ho_so_id : 'yeu-cau-truong/'.$doc->id, $request->boolean('xem'),$request->has('file_index')?$request->integer('file_index'):null);
     }
 
     private function mutation(callable $operation)

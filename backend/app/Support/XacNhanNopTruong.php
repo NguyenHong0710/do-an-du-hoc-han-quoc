@@ -26,6 +26,7 @@ class XacNhanNopTruong
                 return [$existing, true];
             }
             $review = RaSoatNopTruong::inspect($file, $registration);
+            app(DieuKienNopSauBuoc03::class)->check($file, $data['nop_luc']);
             if (! hash_equals($review['ma_ra_soat'], $data['ma_ra_soat'])) {
                 QuyenDangKyTruong::loi('Dữ liệu đã thay đổi sau rà soát. Hãy tải lại và kiểm tra trước khi xác nhận.');
             }

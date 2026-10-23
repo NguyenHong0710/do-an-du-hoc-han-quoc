@@ -1,9 +1,16 @@
-import { Link, Navigate, Route, Routes } from 'react-router-dom'
+import { Link, Route, Routes } from 'react-router-dom'
 import PublicLayout from '../layouts/PublicLayout.jsx'
 import AdminLayout from '../layouts/AdminLayout.jsx'
 import AdminOverview from '../pages/admin/AdminOverview.jsx'
 import AdminPlaceholder from '../pages/admin/AdminPlaceholder.jsx'
 import BannerManagement from '../pages/admin/BannerManagement.jsx'
+import ContentManagement from '../pages/admin/ContentManagement.jsx'
+import ContentPageEditor from '../pages/admin/ContentPageEditor.jsx'
+import AboutPageEditor from '../pages/admin/AboutPageEditor.jsx'
+import PublicAbout from '../pages/public/PublicAbout.jsx'
+import ServiceManagement from '../pages/admin/ServiceManagement.jsx'
+import NewsCategoryManagement from '../pages/admin/NewsCategoryManagement.jsx'
+import NewsManagement from '../pages/admin/NewsManagement.jsx'
 import SchoolList from '../pages/admin/SchoolList.jsx'
 import SchoolEditor from '../pages/admin/SchoolEditor.jsx'
 import ProgramList from '../pages/admin/ProgramList.jsx'
@@ -29,7 +36,11 @@ import Dashboard from '../pages/Dashboard.jsx'
 import StudentProfile from '../pages/student/StudentProfile.jsx'
 import HoSoDangKy from '../pages/registrations/HoSoDangKy.jsx'
 import HoSoTienDo from '../pages/timeline/HoSoTienDo.jsx'
-import Placeholder from '../pages/Placeholder.jsx'
+import PublicContact from '../pages/public/PublicContact.jsx'
+import PublicServiceList from '../pages/public/PublicServiceList.jsx'
+import PublicServiceDetail from '../pages/public/PublicServiceDetail.jsx'
+import PublicNewsList from '../pages/public/PublicNewsList.jsx'
+import PublicNewsDetail from '../pages/public/PublicNewsDetail.jsx'
 import ProtectedRoute from './ProtectedRoute.jsx'
 
 export default function AppRoutes() {
@@ -58,22 +69,29 @@ export default function AppRoutes() {
           <Route path="truong-chuong-trinh/:truongId/chuong-trinh" element={<ProgramList />} />
           <Route path="truong-chuong-trinh/:truongId/chuong-trinh/them" element={<ProgramEditor />} />
           <Route path="truong-chuong-trinh/:truongId/chuong-trinh/:id/sua" element={<ProgramEditor />} />
-          <Route path="noi-dung" element={<Navigate to="/admin/noi-dung/banner" replace />} />
+          <Route path="noi-dung" element={<ContentManagement />} />
           <Route path="noi-dung/banner" element={<BannerManagement />} />
+          <Route path="noi-dung/gioi-thieu" element={<AboutPageEditor />} />
+          <Route path="noi-dung/lien-he" element={<ContentPageEditor code="LIEN_HE" />} />
+          <Route path="noi-dung/dich-vu" element={<ServiceManagement />} />
+          <Route path="noi-dung/danh-muc-tin" element={<NewsCategoryManagement />} />
+          <Route path="noi-dung/tin-tuc" element={<NewsManagement />} />
           <Route path="*" element={<AdminPlaceholder title="Không tìm thấy trang" notFound />} />
         </Route>
       </Route>
       <Route element={<PublicLayout />}>
         <Route index element={<Home />} />
-        <Route path="gioi-thieu" element={<Placeholder title="Giới thiệu HP" />} />
+        <Route path="gioi-thieu" element={<PublicAbout />} />
         <Route path="dang-nhap" element={<Login />} />
         <Route path="dang-ky" element={<Register />} />
         <Route path="truong-hoc" element={<PublicSchoolList />} />
         <Route path="truong-hoc/:id" element={<PublicSchoolDetail />} />
         <Route path="so-sanh-truong" element={<PublicSchoolCompare />} />
-        <Route path="dich-vu" element={<Placeholder title="Dịch vụ" />} />
-        <Route path="tin-tuc" element={<Placeholder title="Tin tức" />} />
-        <Route path="lien-he" element={<Placeholder title="Liên hệ" />} />
+        <Route path="dich-vu" element={<PublicServiceList />} />
+        <Route path="dich-vu/:slug" element={<PublicServiceDetail />} />
+        <Route path="tin-tuc" element={<PublicNewsList />} />
+        <Route path="tin-tuc/:slug" element={<PublicNewsDetail />} />
+        <Route path="lien-he" element={<PublicContact />} />
 
         <Route element={<ProtectedRoute role="STAFF" />}>
           <Route path="staff" element={<Dashboard />} />

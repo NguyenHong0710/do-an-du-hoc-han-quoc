@@ -123,12 +123,12 @@ class YeuCauGiayToTruongController extends Controller
 
     public function download(Request $request, string $hoSo, string $dangKy, string $yeuCau, string $phienBan): StreamedResponse
     {
-        $request->validate(['xem' => ['sometimes', 'boolean']]);
+        $request->validate(['xem' => ['sometimes', 'boolean'], 'file_index' => ['sometimes','integer','min:0','max:19']]);
         [$file, , $doc] = $this->context($request, $hoSo, $dangKy, $yeuCau);
         $query = $doc->nguon_tai_lieu === 'RIENG' ? $doc->phienBan() : $this->usedCommon($file, $doc);
         $version = $query->findOrFail($phienBan);
 
-        return FileGiayTo::stream($version, $doc->nguon_tai_lieu === 'RIENG' ? 'yeu-cau-truong/'.$doc->id : 'giay-to/'.$version->giay_to_ho_so_id, $request->boolean('xem'));
+        return FileGiayTo::stream($version, $doc->nguon_tai_lieu === 'RIENG' ? 'yeu-cau-truong/'.$doc->id : 'giay-to/'.$version->giay_to_ho_so_id, $request->boolean('xem'),$request->has('file_index')?$request->integer('file_index'):null);
     }
 
     private function mutation(callable $write, int $status = 200): JsonResponse

@@ -1,3 +1,4 @@
+import ScanVersionFiles from '../documents/ScanVersionFiles.jsx'
 import { useEffect, useRef, useState } from 'react'
 import api from '../../api/client.js'
 import { useAuth } from '../../components/AuthContext.js'
@@ -94,7 +95,7 @@ function SubmissionDetail({ url, review, editable, onSaved }) {
       {user.role !== 'STUDENT' && item.ghi_chu_noi_bo && <p className="dk-text">Ghi chú nội bộ: {item.ghi_chu_noi_bo}</p>}
       {item.chi_tiet.map(({ id, snapshot: snap }) => <div key={id} className="border rounded p-2 mb-2"><strong>{snap.ma_yeu_cau} · {snap.ten_yeu_cau}</strong><p className="dk-text">{snap.mo_ta}</p>
         <p>{snap.trang_thai === 'NOT_REQUIRED' ? `Miễn: ${snap.ly_do_khong_yeu_cau}` : 'Đã rà soát đạt khi nộp'} · {snap.yeu_cau_ban_giay ? `Bản giấy: ${snap.trang_thai_ban_giay} · ${thoiDiem(snap.ngay_nhan_ban_giay)}` : 'Không yêu cầu bản giấy'}</p>
-        {snap.phien_ban && <div className="dk-actions"><span>{snap.phien_ban.ten_file_goc} · Phiên bản {snap.phien_ban.so_phien_ban} · {snap.nguon_tai_lieu === 'CHUNG' ? 'Giấy tờ chung' : 'Tài liệu riêng'}</span><button className="btn btn-outline-primary btn-sm" onClick={() => files.getFile(snap.phien_ban, true)}>Xem</button><button className="btn btn-outline-primary btn-sm" onClick={() => files.getFile(snap.phien_ban, false)}>Tải</button></div>}
+        {snap.phien_ban && <ScanVersionFiles version={snap.phien_ban} getFile={files.getFile} />}
       </div>)}
       <GiayToPreview preview={files.preview} onClose={() => files.setPreview(null)} />
     </>}

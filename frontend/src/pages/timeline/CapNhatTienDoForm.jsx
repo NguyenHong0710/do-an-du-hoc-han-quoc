@@ -2,22 +2,22 @@ import { useRef, useState } from 'react'
 import api from '../../api/client.js'
 import { apiDate, localDate, states, timelineError } from './tienDo.js'
 
-export default function CapNhatTienDoForm({ hoSoId, node, onSaved, onClose, onReload }) {
-  const [values, setValues] = useState({ trang_thai: node.trang_thai_hieu_luc, ngay_bat_dau: localDate(node.ngay_bat_dau), ngay_hoan_thanh: localDate(node.ngay_hoan_thanh), ghi_chu: node.ghi_chu || '', noi_dung_cong_khai: node.noi_dung_cong_khai || '', ly_do_khong_ap_dung: node.ly_do_khong_ap_dung || '', ly_do_thay_doi: '' })
+export default function CapNhatTienDoForm({ hoSoId, node, onSaved, onClose, onReload, onBusyChange, onRequireReload }) {
+  const [values, setValues] = useState({ trang_thai: node.trang_thai_hieu_luc, ngay_bat_dau: localDate(node.ngay_bat_dau), ngay_hoan_thanh: localDate(node.ngay_hoan_thanh), ghi_chu: node.ghi_chu || '', noi_dung_cong_khai: node.noi_dung_cong_khai || '', ly_do_khong_ap_dung: node.quy_trinh_buoc03 ? '' : node.ly_do_khong_ap_dung || '', ly_do_thay_doi: '' })
   const [busy, setBusy] = useState(false)
   const [blocked, setBlocked] = useState(false)
   const [error, setError] = useState('')
   const submitting = useRef(false)
   const prefix = `tien-do-${node.id}`
   const changedDate = (node.ngay_bat_dau && values.ngay_bat_dau !== localDate(node.ngay_bat_dau)) || (node.ngay_hoan_thanh && values.ngay_hoan_thanh !== localDate(node.ngay_hoan_thanh))
-  const reasonRequired = changedDate || (node.trang_thai_hieu_luc === 'COMPLETED' && values.trang_thai !== 'COMPLETED') || (node.trang_thai_hieu_luc !== 'NOT_STARTED' && values.trang_thai === 'NOT_STARTED') || (node.trang_thai_hieu_luc === 'NOT_APPLICABLE' && values.trang_thai !== 'NOT_APPLICABLE')
+  const reasonRequired = node.can_ra_soat_lai || changedDate || (node.trang_thai_hieu_luc === 'COMPLETED' && values.trang_thai !== 'COMPLETED') || (node.trang_thai_hieu_luc !== 'NOT_STARTED' && values.trang_thai === 'NOT_STARTED') || (node.trang_thai_hieu_luc === 'NOT_APPLICABLE' && values.trang_thai !== 'NOT_APPLICABLE')
   function change(name, value) {
     setValues((old) => ({ ...old, [name]: value, ...(name === 'trang_thai' && value !== 'COMPLETED' ? { ngay_hoan_thanh: '' } : {}), ...(name === 'trang_thai' && value !== 'NOT_APPLICABLE' ? { ly_do_khong_ap_dung: '' } : {}) }))
   }
   async function save(event) {
     event.preventDefault()
     if (submitting.current || blocked) return
-    submitting.current = true; setBusy(true); setError('')
+    submitting.current = true; setBusy(true); onBusyChange?.(true); setError('')
     try {
       const payload = { ...values, phien_ban: node.phien_ban, ngay_bat_dau: apiDate(values.ngay_bat_dau), ngay_hoan_thanh: apiDate(values.ngay_hoan_thanh) }
       for (const field of ['ghi_chu', 'noi_dung_cong_khai', 'ly_do_khong_ap_dung', 'ly_do_thay_doi']) payload[field] = payload[field].trim() || null
@@ -25,14 +25,15 @@ export default function CapNhatTienDoForm({ hoSoId, node, onSaved, onClose, onRe
       onSaved(data.message)
     } catch (failure) {
       setError(timelineError(failure)); setBlocked(failure.response?.status !== 422)
-    } finally { submitting.current = false; setBusy(false) }
+      if (failure.response?.status !== 422) onRequireReload?.()
+    } finally { submitting.current = false; setBusy(false); onBusyChange?.(false) }
   }
   return <form className="timeline-form" onSubmit={save}>
     <h4>Cập nhật {node.ten_giai_doan}</h4>
     <p className="small text-muted">Nhập ngày giờ thực tế theo múi giờ thiết bị. Hệ thống không tự điền ngày thực hiện. Lịch/kết quả trường và giấy tờ vẫn quản lý ở mục riêng.</p>
     {error && <div className="alert alert-danger" role="alert">{error}</div>}
     <fieldset disabled={busy || blocked}>
-      <label htmlFor={`${prefix}-status`} className="form-label">Trạng thái</label><select id={`${prefix}-status`} className="form-select" value={values.trang_thai} onChange={(event) => change('trang_thai', event.target.value)}>{Object.entries(states).filter(([key]) => key !== 'NOT_APPLICABLE' || !['NHAN_VISA', 'XUAT_CANH'].includes(node.ma_giai_doan)).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
+      <label htmlFor={`${prefix}-status`} className="form-label">Trạng thái</label><select id={`${prefix}-status`} className="form-select" value={values.trang_thai} onChange={(event) => change('trang_thai', event.target.value)}>{Object.entries(states).filter(([key]) => key !== 'NOT_APPLICABLE' || (!node.quy_trinh_buoc03 && !['NHAN_VISA', 'XUAT_CANH'].includes(node.ma_giai_doan))).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
       <div className="timeline-form-dates"><div><label htmlFor={`${prefix}-start`} className="form-label">Ngày bắt đầu thực tế{['PROCESSING', 'COMPLETED'].includes(values.trang_thai) ? ' *' : ''}</label><input id={`${prefix}-start`} type="datetime-local" step="1" className="form-control" value={values.ngay_bat_dau} required={['PROCESSING', 'COMPLETED'].includes(values.trang_thai)} onChange={(event) => change('ngay_bat_dau', event.target.value)} /></div>
         {values.trang_thai === 'COMPLETED' && <div><label htmlFor={`${prefix}-end`} className="form-label">Ngày hoàn thành thực tế *</label><input id={`${prefix}-end`} type="datetime-local" step="1" className="form-control" value={values.ngay_hoan_thanh} required onChange={(event) => change('ngay_hoan_thanh', event.target.value)} /></div>}
       </div>

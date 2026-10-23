@@ -41,6 +41,9 @@ class CapNhatTienDoHoSo
             QuyenDangKyTruong::kiemTraGhi($user, $file);
             $row = $file->tienDoHoSo()->whereKey($tienDo)->lockForUpdate()->firstOrFail();
             $stage = $catalog->firstWhere('id', $row->giai_doan_ho_so_id);
+            if ($stage?->ma_giai_doan === 'DICH_THUAT_HO_SO' && QuyTrinhBuoc03::ready()) {
+                self::invalid('trang_thai', 'Dịch thuật và công chứng được tổng hợp từ từng giấy tờ; hãy cập nhật tại mục Giấy tờ.');
+            }
             if (! $stage || $stage->cach_xac_dinh !== 'THU_CONG'
                 || in_array($stage->ma_giai_doan, ['CHUAN_BI_XU_LY_GIAY_TO', 'CHUAN_BI_GIAY_TO'], true)) {
                 self::invalid('trang_thai', 'Không được cập nhật trực tiếp bước tính từ giấy tờ hoặc bước con.');
@@ -57,6 +60,24 @@ class CapNhatTienDoHoSo
                 QuyenDangKyTruong::loi('Tiến độ đã được thay đổi. Hãy tải lại; không ghi đè phiên bản cũ.');
             }
             $next = self::values($data, $stage->ma_giai_doan);
+            if ($stage->ma_giai_doan === 'NOP_HO_SO_TRUONG'
+                && ($next['trang_thai'] !== 'NOT_STARTED' || $next['ngay_bat_dau'] !== null)) {
+                app(DieuKienNopSauBuoc03::class)->check($file, $data['ngay_bat_dau']);
+            }
+            if (QuyTrinhBuoc03::ready()) {
+                $next['bang_chung_buoc03'] = in_array($stage->ma_giai_doan, QuyTrinhBuoc03::MANUAL, true)
+                    ? QuyTrinhBuoc03::evidenceFor($file, $stage->ma_giai_doan, $next['trang_thai']) : $row->bang_chung_buoc03;
+                if ($stage->ma_giai_doan === 'XIN_TEM_TIM' && $next['ngay_bat_dau']) {
+                    $yellow = $file->tienDoHoSo()->whereHas('giaiDoanHoSo', fn ($q) => $q->where('ma_giai_doan', 'XIN_TEM_VANG'))->first();
+                    if ($yellow?->ngay_hoan_thanh && $next['ngay_bat_dau']->lt($yellow->ngay_hoan_thanh)) self::invalid('ngay_bat_dau', 'Tem tím không được bắt đầu trước ngày hoàn thành tem vàng.');
+                }
+                if ($stage->ma_giai_doan === 'HOAN_THIEN_HO_SO' && $next['ngay_hoan_thanh']) {
+                    $purple = $file->tienDoHoSo()->whereHas('giaiDoanHoSo', fn ($q) => $q->where('ma_giai_doan', 'XIN_TEM_TIM'))->first();
+                    if ($purple?->ngay_hoan_thanh && $next['ngay_hoan_thanh']->lt($purple->ngay_hoan_thanh)) self::invalid('ngay_hoan_thanh', 'Ngày hoàn thiện không được trước ngày hoàn thành tem tím.');
+                }
+            } elseif (in_array($stage->ma_giai_doan, QuyTrinhBuoc03::MANUAL, true)) {
+                QuyTrinhBuoc03::requireReady();
+            }
             $before = self::snapshot($row);
             $after = [...$next];
             foreach (['ngay_bat_dau', 'ngay_hoan_thanh'] as $field) {
@@ -76,6 +97,7 @@ class CapNhatTienDoHoSo
                 self::invalid('ly_do_thay_doi', 'Cần lý do khi mở lại, đính chính ngày đã ghi hoặc khôi phục bước không áp dụng.');
             }
             $row->fill($next);
+            if (array_key_exists('bang_chung_buoc03', $next)) $row->bang_chung_buoc03 = $next['bang_chung_buoc03'];
             $row->nguoi_cap_nhat_id = $user->id;
             $row->phien_ban++;
             $row->save();
@@ -129,7 +151,8 @@ class CapNhatTienDoHoSo
     {
         return ['trang_thai' => $row->trang_thai, 'ngay_bat_dau' => $row->ngay_bat_dau?->format('Y-m-d H:i:s'),
             'ngay_hoan_thanh' => $row->ngay_hoan_thanh?->format('Y-m-d H:i:s'), 'ghi_chu' => $row->ghi_chu,
-            'noi_dung_cong_khai' => $row->noi_dung_cong_khai, 'ly_do_khong_ap_dung' => $row->ly_do_khong_ap_dung];
+            'noi_dung_cong_khai' => $row->noi_dung_cong_khai, 'ly_do_khong_ap_dung' => $row->ly_do_khong_ap_dung,
+            ...(QuyTrinhBuoc03::ready() ? ['bang_chung_buoc03' => $row->bang_chung_buoc03] : [])];
     }
 
     private static function text(?string $value): ?string

@@ -11,7 +11,7 @@
 .hp-footer li + li { margin-top: 9px; }
 .hp-footer a { color: var(--ink); text-decoration: none; }
 .hp-footer a:hover { color: var(--brand-primary-hover); text-decoration: underline; text-underline-offset: 4px; }
-.hp-footer-phone > a { display: block; width: fit-content; font-size: 15px; line-height: 2; font-weight: 600; }
+.hp-footer-phone-value { display: block; width: fit-content; font-size: 15px; line-height: 2; font-weight: 600; }
 .hp-footer-phone .hp-footer-phone-note { margin-top: 14px; }
 .hp-footer-offices { display: grid; grid-template-columns: 1fr 1fr 1.1fr; gap: 42px; padding: 30px 0; border-top: 1px solid var(--border); }
 .hp-footer-offices h2 { margin: 0 0 10px; }

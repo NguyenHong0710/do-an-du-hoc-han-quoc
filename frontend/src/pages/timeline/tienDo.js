@@ -1,4 +1,9 @@
 export const states = { NOT_STARTED: 'Chưa bắt đầu', PROCESSING: 'Đang thực hiện', COMPLETED: 'Hoàn thành', NEEDS_SUPPLEMENT: 'Cần bổ sung', NOT_APPLICABLE: 'Không áp dụng' }
+// Display only the backend's calculated ratio; never derive it from step counts.
+export const hasPercent = (value) => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 100
+export const percent = (value) => hasPercent(value) ? `${value.toLocaleString('vi-VN', { maximumFractionDigits: 2 })}%` : 'Chưa xác định'
+export const flattenStages = (items) => items.flatMap((node) => [node, ...node.buoc_con])
+export const stageCounts = (items) => Object.fromEntries(Object.keys(states).map((state) => [state, items.filter((node) => node.trang_thai_hieu_luc === state).length]))
 export const date = (value) => value ? new Date(value).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) : 'Chưa ghi nhận'
 export const localDate = (value) => {
   if (!value) return ''

@@ -14,7 +14,7 @@ export default function LichSuTienDo({ hoSoId, tienDoId }) {
     return () => controller.abort()
   }, [hoSoId, tienDoId, query])
   function load(page) { setData(null); setError(''); setQuery((q) => ({ page, revision: q.revision + 1 })) }
-  return <section className="timeline-history" aria-label="Lịch sử cập nhật tiến độ"><h4>Lịch sử cập nhật</h4>
+  return <section className="timeline-history" aria-label="Lịch sử cập nhật tiến độ"><h4>Các thay đổi đã ghi nhận</h4>
     {error ? <div className="alert alert-danger" role="alert">{error} <button type="button" className="btn btn-link" onClick={() => load(query.page)}>Thử lại</button></div> : !data ? <p role="status">Đang tải lịch sử…</p> : <>
       {!data.items.length ? <p>Chưa có lịch sử cập nhật. Các mốc cũ không được tự tạo thành lịch sử.</p> : <ol className="timeline-history-list">{data.items.map((event) => <li key={event.id}>
         <p><strong>{states[event.trang_thai_truoc] || 'Chưa ghi nhận'} → {states[event.trang_thai_sau]}</strong><br /><small>{date(event.created_at)}{event.nguoi_cap_nhat && ` · ${event.nguoi_cap_nhat}`}</small></p>

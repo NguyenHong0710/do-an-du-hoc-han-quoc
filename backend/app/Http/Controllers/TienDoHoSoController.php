@@ -22,11 +22,14 @@ class TienDoHoSoController extends Controller
             // All B/C writers lock the dossier. Acquire this shared lock before source reads
             // so the tree and its related sources belong to the same committed snapshot.
             $file = QuyenDangKyTruong::hoSo($request->user())->whereKey($hoSo)->sharedLock()->firstOrFail();
-            $documents = $file->giayToHoSo()->with(['loaiGiayTo', 'phienBanHienTai'])->withMax('lichSu', 'id')->orderBy('id')->get();
+            $documents = $file->giayToHoSo()->when($request->user()->role === 'STUDENT' && \Illuminate\Support\Facades\Schema::hasColumn('giay_to_ho_so', 'yeu_cau_nop'), fn ($q) => $q->where('yeu_cau_nop', true))->with(['loaiGiayTo', 'phienBanHienTai'])->withMax('lichSu', 'id')->orderBy('id')->get();
             $review = XacNhanDanhSachGiayTo::review($file, $documents, $request->user());
             $confirmed = $review['da_xac_nhan'];
+            $workflow = \App\Support\QuyTrinhBuoc03::publicReview($file, $request->user()->role === 'STUDENT');
             $data = TinhTienDoHoSo::calculate(GiaiDoanHoSo::orderBy('id')->get(), $file->tienDoHoSo()->get(),
-                $documents, $confirmed, $request->user()->role !== 'STUDENT', $review);
+                $documents, $confirmed, $request->user()->role !== 'STUDENT', $review, $workflow['san_sang'] ? $workflow : null);
+            $data['buoc_03'] = $workflow;
+            if (! $workflow['san_sang']) $data['canh_bao'][] = ['ma' => 'BUOC03_CHUA_TRIEN_KHAI', 'noi_dung' => 'Đang hiển thị tiến độ theo dữ liệu cũ. Quy trình Bước 03 mới chưa được triển khai; chưa đủ căn cứ mở Bước 04.'];
             $registrations = $file->dangKyTruong()->with(['chuongTrinhTruong.truong', 'chuongTrinhTruong.heDuHoc'])->orderBy('id')->get();
             $choice = $file->lichSuChonTruong()->orderByDesc('id')->first();
             $chosen = $choice ? $registrations->firstWhere('id', $choice->dang_ky_truong_id) : null;
@@ -37,9 +40,15 @@ class TienDoHoSoController extends Controller
             $canWrite = $ready && in_array($request->user()->role, ['ADMIN', 'STAFF'], true)
                 && $file->trang_thai === 'DANG_XU_LY' && $data['tong_hop']['du_cau_truc'];
             $data['quyen'] = ['can_xem' => true, 'can_cap_nhat' => $canWrite, 't2_san_sang' => $ready];
-            $decorate = function (array $node) use (&$decorate, $canWrite, $ready): array {
+            $decorate = function (array $node) use (&$decorate, $canWrite, $ready, $workflow): array {
                 $node['can_cap_nhat'] = $canWrite && $node['cach_xac_dinh'] === 'THU_CONG' && $node['du_lieu_hop_le'];
                 $node['can_xem_lich_su'] = $ready && $node['id'] !== null && $node['cach_xac_dinh'] === 'THU_CONG';
+                if ($node['ma_giai_doan'] === 'DICH_THUAT_HO_SO') $node['can_xem_lich_su'] = $ready && $node['id'] !== null;
+                if (in_array($node['ma_giai_doan'], \App\Support\QuyTrinhBuoc03::MANUAL, true)) $node['can_cap_nhat'] = $node['can_cap_nhat'] && $workflow['san_sang'] && $node['trang_thai_hieu_luc'] !== 'NOT_APPLICABLE';
+                if ($node['ma_giai_doan'] === 'NOP_HO_SO_TRUONG') {
+                    $node['can_cap_nhat'] = $node['can_cap_nhat'] && $workflow['hoan_thanh'];
+                    if (! $workflow['hoan_thanh']) $node['canh_bao'][] = ['ma' => 'CHO_BUOC03', 'noi_dung' => 'Chỉ được bắt đầu Bước 04 sau khi Bước 03 hoàn thành hợp lệ.'];
+                }
                 $node['buoc_con'] = array_map($decorate, $node['buoc_con']);
 
                 return $node;

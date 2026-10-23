@@ -1,5 +1,9 @@
 # Migration — trạng thái sau Bước 2C (05/10/2026)
 
+**Cập nhật chỉ đọc ngày 21/10/2026:** migration nền Bước 03 ngày 19/10 đã áp dụng, batch 25. Chỉ `2026_10_21_000001_add_document_selection_and_notification_event.php` còn pending: thêm `giay_to_ho_so.yeu_cau_nop` nullable, `thong_bao.lich_su_giay_to_id` nullable, FK RESTRICT tới lịch sử và UNIQUE người nhận/sự kiện. Không backfill/sửa hồ sơ 1/2 hoặc CCCD 11. Chưa chạy migration này; xem [báo cáo phê duyệt hiện tại](../../../docs/BUOC_03_CHECKLIST_MIGRATION_2026_10_21.md). Đoạn ngày 20/10 và các phần dưới là ghi chép lịch sử, không phải danh sách pending hiện tại.
+
+**Đối chiếu chỉ đọc ngày 20/10/2026:** migration tên tiếng Anh của trường đã áp dụng ở batch 22, tạo nội dung trang ở batch 23 và cấu trúc nội dung ở batch 24. Chỉ `2026_10_19_000001_add_buoc03_document_workflow.php` đang pending. Migration Bước 03 tạo bảng số bản, thêm 13 cột nullable trên 4 bảng và mở rộng loại sự kiện lịch sử; không backfill, không sửa dữ liệu cũ. `down()` chặn khi đã có dữ liệu/cấu hình/lịch sử mới. **Chưa chạy migration Bước 03; chờ người dùng phê duyệt.** Xem [báo cáo kiểm thử, tác động database và backup/rollback](../../../docs/BUOC_03_KIEM_TRA_VA_PHE_DUYET_MIGRATION.md). Các trạng thái “chưa chạy” của những đợt cũ bên dưới được giữ làm ghi chép lịch sử.
+
 **Cập nhật hiện hành:** đăng ký thông thường đã Ran batch 20; T2 `2026_10_12_000002_add_timeline_update_history.php` đã Ran batch 21 ngày 14/10/2026 trên MariaDB `127.0.0.1:33319/du_hoc_han_quoc` (39 bảng, 68 FK). **T3 không thêm/chạy migration**, sử dụng hai cột xác nhận và biên nhận HMAC [T3_REVIEW_V2] trong bảng ghi chú hiện có; chỉ hoàn tất rà soát khi mọi giấy tờ bắt buộc đã đạt. Xem [API T3](../../../docs/API_TIEN_DO_HO_SO_T3.md). Các nhãn chưa chạy trong ghi chép đợt cũ bên dưới là lịch sử, không yêu cầu chạy lại.
 
 ## Đăng ký trường thông thường — migration mới CHƯA CHẠY
@@ -7,6 +11,10 @@
 `2026_10_12_000001_add_manual_registration_history.php`: thêm một cột ngày nộp thực tế và sự kiện GHI_NHAN_NOP_THU_CONG; CHECK bảo toàn nhánh B1/B2/C3. Không sửa migration đã chạy, không backfill. Cần chạy ở lượt vận hành riêng sau backup/kiểm chứng; chưa chạy trên database thực tế trong lượt này. [API, schema và triển khai](../../../docs/API_DANG_KY_TRUONG_DON_GIAN.md).
 
 C3 đã Ran batch 17/18/19 theo báo cáo vận hành ngày 12/10/2026; mục C3 bên dưới ghi lại trạng thái lúc lập trình trước lần chạy đó.
+
+## Bổ sung thông tin trường — chưa chạy trên database chính
+
+`2026_10_15_000001_add_ten_tieng_anh_to_truong_table.php`: thêm cột nullable `truong.ten_tieng_anh` để Admin nhập tên tiếng Anh. Không backfill và không thay đổi cột `website`; việc cập nhật website được thực hiện qua validation/API hiện có sau khi được triển khai. Migration chưa được chạy trên database chính. `down()` từ chối rollback khi cột đã có dữ liệu để tránh mất thông tin.
 
 ## Phần C3 — ba migration mới chưa chạy
 

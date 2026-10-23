@@ -18,7 +18,8 @@ class PublicTruongTest extends TestCase
         $this->assertSame(':memory:', DB::connection()->getDatabaseName());
         foreach (['2026_09_18_000002_create_khu_vuc_table.php', '2026_09_18_000003_create_he_du_hoc_table.php',
             '2026_09_18_000004_create_nganh_hoc_table.php', '2026_09_18_000007_create_truong_table.php',
-            '2026_10_04_000002_change_truong_dia_chi_to_text.php'] as $file) {
+            '2026_10_04_000002_change_truong_dia_chi_to_text.php',
+            '2026_10_15_000001_add_ten_tieng_anh_to_truong_table.php'] as $file) {
             (require database_path('migrations/'.$file))->up();
         }
         TruongSqliteSchema::createCheckedTable('chuong_trinh_truong', '2026_09_18_000008_create_chuong_trinh_truong_table.php', true);
@@ -38,9 +39,11 @@ class PublicTruongTest extends TestCase
         ]);
         foreach (['CONG_KHAI', 'CONG_KHAI', 'NHAP', 'AN'] as $i => $status) {
             Truong::create(['ma_truong' => 'TEST'.($i + 1), 'ten_truong' => 'Trường '.($i + 1),
-                'ten_tieng_han' => '한국 '.($i + 1), 'khu_vuc_id' => $i < 2 ? $i + 1 : 3,
+                'ten_tieng_han' => '한국 '.($i + 1), 'ten_tieng_anh' => $i === 0 ? 'Test University One' : null,
+                'khu_vuc_id' => $i < 2 ? $i + 1 : 3,
                 'trang_thai' => $status, 'dia_chi' => "Cơ sở chính\nCơ sở hai", 'hinh_anh' => 'truong/test.png',
-                'gioi_thieu' => 'Giới thiệu', 'thong_tin_ky_tuc_xa' => 'Ký túc xá', 'website' => 'https://example.edu']);
+                'gioi_thieu' => 'Giới thiệu', 'thong_tin_ky_tuc_xa' => 'Ký túc xá',
+                'website' => $i === 1 ? null : 'https://example.edu']);
         }
     }
 
@@ -57,9 +60,11 @@ class PublicTruongTest extends TestCase
     {
         $response = $this->getJson('/api/public/truong')->assertOk()->assertJsonPath('success', true)
             ->assertJsonPath('data.pagination.total', 2)->assertJsonPath('data.items.0.id', 1)
-            ->assertJsonPath('data.items.1.id', 2)->assertJsonCount(2, 'data.khu_vuc');
+            ->assertJsonPath('data.items.0.ten_tieng_anh', 'Test University One')
+            ->assertJsonPath('data.items.0.website', 'https://example.edu')
+            ->assertJsonPath('data.items.1.id', 2)->assertJsonPath('data.items.1.ten_tieng_anh', null)
+            ->assertJsonPath('data.items.1.website', null)->assertJsonCount(2, 'data.khu_vuc');
         $this->assertEqualsCanonicalizing([1, 2], array_column($response->json('data.khu_vuc'), 'id'));
-        $this->assertArrayNotHasKey('website', $response->json('data.items.0'));
         $this->assertArrayNotHasKey('chuong_trinh', $response->json('data.items.0'));
         $this->getJson('/api/public/truong?trang_thai=AN')->assertJsonPath('data.pagination.total', 2);
     }
@@ -70,6 +75,8 @@ class PublicTruongTest extends TestCase
             ->assertOk()->assertJsonCount(1, 'data.items')->assertJsonPath('data.items.0.id', 1);
         $this->getJson('/api/public/truong?'.http_build_query(['search' => '한국 2']))
             ->assertOk()->assertJsonPath('data.items.0.id', 2);
+        $this->getJson('/api/public/truong?'.http_build_query(['search' => 'Test University One']))
+            ->assertOk()->assertJsonPath('data.items.0.id', 1);
         $this->getJson('/api/public/truong?khu_vuc_id=2')->assertJsonPath('data.pagination.total', 1);
         $this->getJson('/api/public/truong?khu_vuc_id=3')->assertJsonCount(0, 'data.items');
         $this->getJson('/api/public/truong?search=%25')->assertJsonCount(0, 'data.items');
@@ -89,13 +96,14 @@ class PublicTruongTest extends TestCase
         $this->program(['truong_id' => 2]);
         $response = $this->getJson('/api/public/truong/1')->assertOk()
             ->assertJsonPath('data.dia_chi', "Cơ sở chính\nCơ sở hai")
+            ->assertJsonPath('data.ten_tieng_anh', 'Test University One')
+            ->assertJsonPath('data.website', 'https://example.edu')
             ->assertJsonPath('data.hinh_anh_url', Storage::disk('public')->url('truong/test.png'))
             ->assertJsonPath('data.gioi_thieu', 'Giới thiệu')->assertJsonPath('data.thong_tin_ky_tuc_xa', 'Ký túc xá')
             ->assertJsonCount(1, 'data.chuong_trinh')->assertJsonPath('data.chuong_trinh.0.id', $public->id);
         foreach (['da_xac_minh_day_du', 'can_danh_gia_thu_cong', 'nguon_du_lieu', 'ngay_xac_minh', 'co_ho_so', 'trang_thai', 'created_at', 'updated_at'] as $field) {
             $this->assertArrayNotHasKey($field, $response->json('data.chuong_trinh.0'));
         }
-        $this->assertArrayNotHasKey('website', $response->json('data'));
         foreach ([3, 4, 999] as $id) {
             $this->getJson('/api/public/truong/'.$id)->assertNotFound();
         }

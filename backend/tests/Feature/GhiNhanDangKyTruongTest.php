@@ -20,6 +20,12 @@ class GhiNhanDangKyTruongTest extends DangKyTruongTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // Keep these tests focused on manual registration/history contracts.
+        // Buoc03Test verifies all submission APIs with the real prerequisite.
+        $this->mock(\App\Support\DieuKienNopSauBuoc03::class, function ($mock) {
+            $mock->shouldReceive('completed')->andReturn(true);
+            $mock->shouldReceive('check')->andReturnNull();
+        });
         $this->travelTo(now()->setDate(2026, 10, 12)->setTime(12, 0));
         (require database_path('migrations/2026_09_18_000010_create_loai_giay_to_table.php'))->up();
         GiayToSqliteSchema::create(true);

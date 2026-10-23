@@ -1,0 +1,10 @@
+.document-notifications { position: relative; font-size: 14px; color: #193b52; }
+.document-notifications > summary { padding: 10px; cursor: pointer; }
+.document-notifications-panel { position: absolute; right: 0; top: 100%; z-index: 1050; width: min(380px, 92vw); max-height: 70dvh; overflow: auto; padding: 16px; border: 1px solid #dbe5ec; border-radius: 8px; background: white; box-shadow: 0 8px 32px #193b5226; }
+.document-notifications-panel ul { list-style: none; padding: 0; margin: 12px 0; }
+.document-notifications-panel li { padding: 12px 8px; border-bottom: 1px solid #dbe5ec; overflow-wrap: anywhere; }
+.document-notifications-panel li p { margin: 6px 0; white-space: pre-wrap; }
+.document-notifications-panel .is-unread { background: #f1f8fe; }
+.document-notifications-panel small { display: block; color: #526879; }
+.document-notifications-panel li > div { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+@media (max-width: 700px) { .document-notifications-panel { position: fixed; left: 12px; right: 12px; top: 84px; width: auto; max-height: calc(100dvh - 110px); } .document-notifications-panel .btn, .document-notifications-panel a { min-height: 44px; display: inline-flex; align-items: center; } }

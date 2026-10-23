@@ -34,7 +34,8 @@ class RaSoatNopTruong
         $history = $registration->lichSu()->orderByDesc('id')->lockForUpdate()->first();
         $first = $last === null;
         $cleanInitial = collect($registration->only(['ngay_nop', 'chot_giay_to_luc', 'nguoi_chot_giay_to_id', 'ngay_phong_van', 'ngay_ket_qua', 'noi_dung_ket_qua', 'ngay_rut', 'ly_do_rut']))->every(fn ($value) => $value === null);
-        $conditions = [self::condition('HO_SO_DANG_XU_LY', $file->trang_thai === 'DANG_XU_LY', 'Hồ sơ phải đang xử lý.'),
+        $conditions = [self::condition('BUOC_03_HOAN_THANH', app(DieuKienNopSauBuoc03::class)->completed($file), 'Bước 03 phải hoàn thành hợp lệ trước khi nộp hồ sơ cho trường.'),
+            self::condition('HO_SO_DANG_XU_LY', $file->trang_thai === 'DANG_XU_LY', 'Hồ sơ phải đang xử lý.'),
             self::condition('TRANG_THAI_DANG_KY', $first ? $registration->trang_thai === 'CHUAN_BI' : in_array($registration->trang_thai, self::BO_SUNG_STATES, true), 'Lần đầu chỉ ở CHUAN_BI; bổ sung ở DA_NOP, CHO_PHONG_VAN hoặc DAU.'),
             self::condition('CHECKLIST_AP_DUNG', $docs->contains(fn ($doc) => $doc->trang_thai !== 'NOT_REQUIRED'), 'Cần ít nhất một yêu cầu không được miễn.'),
             self::condition('DU_LIEU_LAN_DAU', $first ? $cleanInitial : $registration->ngay_nop !== null, 'Không suy ra bằng chứng lần nộp từ dữ liệu cũ; các mốc nộp/phỏng vấn/kết quả phải nhất quán.')];
@@ -94,6 +95,7 @@ class RaSoatNopTruong
 
     public static function validFile(PhienBanGiayTo $version, string $prefix): bool
     {
+        if ($version->mime_type === BoScan::MIME) return (bool) BoScan::files($version,$prefix,true);
         if (! FileGiayTo::validPath($version, $prefix) || $version->kich_thuoc < 1 || $version->kich_thuoc > 10485760) {
             return false;
         }

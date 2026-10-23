@@ -1,0 +1,15 @@
+.public-content-page { padding-top: 56px; padding-bottom: 80px; min-height: 50vh; }
+.public-content-page h1 { max-width: 850px; margin-bottom: 22px; }
+.public-content-lead { max-width: 780px; color: var(--muted); font-size: 18px; line-height: 1.75; }
+.public-content-body { max-width: 850px; margin-top: 28px; }
+.public-content-body p { white-space: pre-line; line-height: 1.85; margin-bottom: 18px; }
+.public-content-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; margin-top: 30px; }
+.public-content-card { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 24px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.public-content-card h2 { font-size: 20px; margin: 0; }
+.public-content-card h2 a { color: var(--ink); text-decoration: none; }
+.public-content-card p { color: var(--muted); line-height: 1.7; margin: 0 0 8px; }
+.public-content-card small { color: var(--muted); }
+.public-content-back { display: inline-block; margin-bottom: 28px; }
+.public-content-filter { max-width: 340px; margin: 24px 0; }
+.public-content-filter label { display: block; margin-bottom: 6px; font-weight: 600; }
+@media (max-width: 576px) { .public-content-page { padding-top: 36px; padding-bottom: 48px; } .public-content-page h1 { font-size: 32px; } }

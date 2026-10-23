@@ -24,8 +24,8 @@ class ChuongTrinhTruongController extends Controller
 
     private const THANG_NHAP_HOC = [
         'D4-1' => [3, 6, 9, 12],
-        'D2-1' => [3, 6, 9],
-        'D2-2' => [3, 6, 9],
+        'D2-1' => [3, 9],
+        'D2-2' => [3, 9],
         'D2-3' => [3, 9],
     ];
 

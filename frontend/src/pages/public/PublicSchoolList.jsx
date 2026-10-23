@@ -78,6 +78,7 @@ export default function PublicSchoolList() {
                   <p className="public-school-region">{school.khu_vuc?.ten_khu_vuc || unknown}</p>
                   <h2><Link to={comparisonLink(`${schoolPath}/${school.id}`, params)}>{school.ten_truong}</Link></h2>
                   {school.ten_tieng_han && <p lang="ko">{school.ten_tieng_han}</p>}
+                  {school.ten_tieng_anh && <p className="public-school-english">{school.ten_tieng_anh}</p>}
                   <p className="public-school-address-preview">{school.dia_chi || 'Địa chỉ đang được cập nhật'}</p>
                   <Link className="btn btn-outline-primary" to={comparisonLink(`${schoolPath}/${school.id}`, params)} aria-label={`Xem chi tiết ${school.ten_truong}`}>Xem chi tiết <span aria-hidden="true">→</span></Link>
                   <SchoolCompareChoice school={school} comparison={comparison} />

@@ -37,4 +37,9 @@ class PhienBanGiayTo extends Model
     {
         return $this->belongsTo(GiayToHoSo::class, 'giay_to_ho_so_id');
     }
+
+    public function nguoiTaiLen(): BelongsTo
+    {
+        return $this->belongsTo(NguoiDung::class, 'nguoi_tai_len_id');
+    }
 }

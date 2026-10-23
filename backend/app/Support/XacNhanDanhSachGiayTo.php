@@ -52,14 +52,19 @@ class XacNhanDanhSachGiayTo
         return $result;
     }
 
-    private static function classify($doc): array
+    public static function classify($doc): array
     {
         $version = $doc->phienBanHienTai;
         $group = 'CAN_KIEM_TRA';
         $reason = 'Trạng thái, phiên bản hoặc file không nhất quán; cần người phụ trách kiểm tra.';
         $known = $doc->loaiGiayTo !== null && $doc->duong_dan_file === null;
         $ownership = $version && $version->giay_to_ho_so_id === $doc->id && $version->yeu_cau_giay_to_truong_id === null;
-        if ($known && $doc->trang_thai === 'NOT_REQUIRED' && trim($doc->ly_do_khong_yeu_cau ?? '') !== '') {
+        if ($doc->yeu_cau_nop === false) {
+            $group = 'MIEN';
+            $reason = 'Đã xác nhận không yêu cầu giấy tờ; dữ liệu cũ được giữ nguyên.';
+        } elseif (array_key_exists('yeu_cau_nop', $doc->getAttributes()) && $doc->yeu_cau_nop === null && $doc->trang_thai !== 'NOT_REQUIRED') {
+            $reason = 'Chưa xác nhận có yêu cầu giấy tờ này.';
+        } elseif ($known && $doc->trang_thai === 'NOT_REQUIRED' && trim($doc->ly_do_khong_yeu_cau ?? '') !== '') {
             $group = 'MIEN';
             $reason = $doc->ly_do_khong_yeu_cau;
         } elseif ($known && $doc->trang_thai === 'NOT_SUBMITTED' && $doc->phien_ban_hien_tai_id === null) {
@@ -96,7 +101,7 @@ class XacNhanDanhSachGiayTo
         // Paper receipt and internal comments do not change digital-document completeness.
         return self::hash([$file->id, $file->nguoi_chot_giay_to_id, $file->chot_giay_to_luc?->format('Y-m-d H:i:s'),
             $docs->map(fn ($doc) => [$doc->only(['id', 'loai_giay_to_id', 'trang_thai', 'phien_ban_hien_tai_id',
-                'noi_dung_yeu_cau_bo_sung', 'ly_do_khong_yeu_cau']), $doc->phienBanHienTai?->getAttributes()])->all(), $items->all()]);
+                'noi_dung_yeu_cau_bo_sung', 'ly_do_khong_yeu_cau', ...(array_key_exists('yeu_cau_nop', $doc->getAttributes()) ? ['yeu_cau_nop'] : [])]), $doc->phienBanHienTai?->getAttributes()])->all(), $items->all()]);
     }
 
     public static function confirm(NguoiDung $user, string $hoSo, string $token): void

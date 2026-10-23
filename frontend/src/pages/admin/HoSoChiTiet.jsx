@@ -5,7 +5,10 @@ import { chuyenTrangThai, hoSoApi, hoSoPath, ngayHoSo, trangThaiHoSo } from './h
 import './ho-so.css'
 import DangKyTruongPanel from '../registrations/DangKyTruongPanel.jsx'
 import GiayToHoSoPanel from '../documents/GiayToHoSoPanel.jsx'
-import TienDoHoSoPanel from '../timeline/TienDoHoSoPanel.jsx'
+import { DossierOverview, DossierTimeline } from './HoSoProgress.jsx'
+import DossierJournal from '../timeline/DossierJournal.jsx'
+import { useDossierProgress } from './useDossierProgress.js'
+import './ho-so-detail.css'
 
 export default function HoSoChiTiet() {
   const { id } = useParams()
@@ -13,30 +16,28 @@ export default function HoSoChiTiet() {
 }
 
 function Detail({ id }) {
-  const { state } = useLocation()
+  const { state, hash } = useLocation()
+  const progress = useDossierProgress(id)
+  const hashTab = hash === '#giay-to-ho-so' ? 'documents' : hash === '#dang-ky-truong' ? 'registrations' : 'progress'
+  const [view, setView] = useState({ tab: hashTab, hash })
+  const tab = view.hash === hash ? view.tab : hashTab
+  const [historyVisited, setHistoryVisited] = useState(false)
+  const tabsRef = useRef(null)
+  const tabs = [['progress', 'Tiến độ'], ['documents', 'Giấy tờ'], ['registrations', 'Đăng ký trường'], ['history', 'Nhật ký hồ sơ'], ['info', 'Thông tin hồ sơ']]
+  function activate(next, focus = false) {
+    setView({ tab: next, hash })
+    if (next === 'history') setHistoryVisited(true)
+    if (focus) tabsRef.current?.querySelector('[data-tab="' + next + '"]')?.focus({ preventScroll: true })
+  }
+  function tabKeys(event) {
+    const current = tabs.findIndex(([key]) => key === tab)
+    const next = event.key === 'ArrowRight' ? (current + 1) % tabs.length : event.key === 'ArrowLeft' ? (current - 1 + tabs.length) % tabs.length : event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : null
+    if (next !== null) { event.preventDefault(); activate(tabs[next][0], true) }
+  }
   const [file, setFile] = useState(null)
   const [error, setError] = useState('')
   const [revision, setRevision] = useState(0)
   const [notice, setNotice] = useState(state?.notice || '')
-  const [notesLoading, setNotesLoading] = useState(false)
-  const [notesError, setNotesError] = useState('')
-  const notesRequest = useRef(null)
-  useEffect(() => () => notesRequest.current?.abort(), [])
-  async function refreshNotes() {
-    notesRequest.current?.abort()
-    const controller = new AbortController()
-    notesRequest.current = controller
-    setNotesLoading(true); setNotesError('')
-    try {
-      const { data } = await api.get(`${hoSoApi}/${id}`, { signal: controller.signal })
-      if (!controller.signal.aborted) setFile((current) => current ? { ...current, ghi_chu_ho_so: data.data.ghi_chu_ho_so } : current)
-    } catch (failure) {
-      if (!controller.signal.aborted) setNotesError(failure.response?.status === 403 || failure.response?.status === 404
-        ? 'Không còn quyền xem ghi chú hồ sơ.' : 'Đã xác nhận rà soát, nhưng chưa tải được ghi chú mới. Hãy thử tải lại ghi chú.')
-    } finally {
-      if (!controller.signal.aborted) setNotesLoading(false)
-    }
-  }
   useEffect(() => {
     const controller = new AbortController()
     api.get(`${hoSoApi}/${id}`, { signal: controller.signal }).then(({ data }) => {
@@ -44,30 +45,46 @@ function Detail({ id }) {
     }).catch((failure) => { if (!controller.signal.aborted) setError(failure.response?.status === 404 ? 'Không tìm thấy hồ sơ.' : 'Không tải được hồ sơ.') })
     return () => controller.abort()
   }, [id, revision])
-  function reload() { setFile(null); setError(''); setRevision((current) => current + 1) }
-  return <section className="ho-so-admin">
-    <div className="admin-page-heading ho-so-heading"><div><p className="eyebrow">HỒ SƠ DU HỌC</p><h1>{file?.ma_ho_so || 'Chi tiết hồ sơ'}</h1></div><div className="ho-so-actions">{file && file.trang_thai !== 'DA_HUY' && <Link className="btn btn-primary" to={`${hoSoPath}/${id}/sua`}>Chỉnh sửa</Link>}<Link className="btn btn-outline-primary" to={hoSoPath}>Danh sách</Link></div></div>
+  function reload() { setFile(null); setError(''); setRevision((current) => current + 1); progress.reload() }
+  return <section className="ho-so-admin dossier-dashboard">
+    <header className="dossier-header">
+      <div><Link className="dossier-back" to={hoSoPath}>← Danh sách hồ sơ</Link><div className="dossier-title"><h1>{file?.ma_ho_so || 'Chi tiết hồ sơ'}</h1>{file && <span className="dossier-state">{trangThaiHoSo[file.trang_thai]}</span>}</div>
+        {file && <div className="dossier-person"><Link to={`/admin/hoc-sinh/${file.hoc_sinh_id}`}>{file.hoc_sinh.ho_ten}</Link><span>Phụ trách: <strong>{file.nhan_vien?.ho_ten || 'Chưa phân công'}</strong></span></div>}
+      </div>
+      {file && file.trang_thai !== 'DA_HUY' && <Link className="btn btn-primary" to={`${hoSoPath}/${id}/sua`}>Chỉnh sửa hồ sơ</Link>}
+    </header>
     {notice && <div className="alert alert-success" role="status">{notice}</div>}
     {error ? <div className="alert alert-danger" role="alert">{error} <button className="btn btn-link" onClick={reload}>Thử lại</button></div>
       : !file ? <p role="status">Đang tải hồ sơ…</p> : <>
-        <section className="ho-so-panel"><h2>Thông tin hồ sơ</h2><dl className="ho-so-grid">
-          <div><dt>Học sinh</dt><dd><Link to={`/admin/hoc-sinh/${file.hoc_sinh_id}`}>{file.hoc_sinh.ho_ten}</Link><small className="d-block text-muted">{file.hoc_sinh.email}</small></dd></div>
-          <div><dt>Nhân viên phụ trách</dt><dd>{file.nhan_vien ? `${file.nhan_vien.ho_ten} — ${file.nhan_vien.ma_nhan_vien}` : 'Chưa phân công'}</dd></div>
-          <div><dt>Ngày bắt đầu</dt><dd>{ngayHoSo(file.ngay_bat_dau)}</dd></div><div><dt>Trạng thái</dt><dd>{trangThaiHoSo[file.trang_thai]}</dd></div>
-          <div><dt>Chương trình</dt><dd>{file.chuong_trinh_truong?.ten_chuong_trinh || 'Chưa chọn chương trình'}</dd></div>
-          <div><dt>Dữ liệu hồ sơ</dt><dd>{file.so_giay_to} yêu cầu giấy tờ · Đã khởi tạo {file.so_buoc_tien_do} bước tiến độ</dd></div>
-          <div className="ho-so-wide"><dt>Ghi chú tổng quát</dt><dd>{file.ghi_chu || 'Chưa có ghi chú'}</dd></div>
-        </dl><p className="small text-muted mt-3 mb-0">Trạng thái hành chính không phải tiến độ xử lý. Đã đóng không có nghĩa là đã hoàn thành toàn bộ giấy tờ.</p></section>
-        {(file.so_buoc_tien_do !== 18 || !file.so_giay_to) && <div className="alert alert-warning">Hồ sơ cũ chưa đủ dữ liệu khởi tạo. Phần A không tự bổ sung hoặc kế thừa dữ liệu vào hồ sơ cũ.</div>}
-        {!file.nhan_vien?.du_dieu_kien && <div className="alert alert-warning">Nhân viên phụ trách hiện tại không đủ điều kiện hoặc chưa được phân công. Hãy chọn nhân viên đang làm việc, tài khoản hoạt động trước khi mở lại.</div>}
-        <StatusForm key={`${revision}-${file.trang_thai}`} file={file} onSaved={(updated) => { setFile(updated); setNotice(`Đã chuyển hồ sơ sang “${trangThaiHoSo[updated.trang_thai]}”.`) }} reload={reload} />
-        <DangKyTruongPanel key={`${file.id}-${file.trang_thai}-${file.nhan_vien_id}`} hoSoId={file.id} onOfficialChanged={() => setRevision((current) => current + 1)} />
-        <TienDoHoSoPanel key={`tien-do-${file.id}-${file.trang_thai}-${file.nhan_vien_id}`} hoSoId={file.id} />
-        <GiayToHoSoPanel key={`giay-to-${file.id}-${file.trang_thai}-${file.nhan_vien_id}`} hoSoId={file.id} onReviewConfirmed={refreshNotes} />
-        <section className="ho-so-panel" aria-label="Ghi chú hồ sơ" aria-busy={notesLoading}><h2>Ghi chú hồ sơ</h2>
-          {notesLoading && <p role="status">Đang tải ghi chú mới…</p>}
-          {notesError && <p role="alert">{notesError} <button type="button" className="btn btn-link" onClick={refreshNotes}>Tải lại ghi chú</button></p>}
-          {file.ghi_chu_ho_so.length ? file.ghi_chu_ho_so.map((note) => <article className="ho-so-note" key={note.id}><p>{note.noi_dung}</p><small className="text-muted">{note.nguoi_tao} · {new Date(note.created_at).toLocaleString('vi-VN')} · {note.cho_hoc_sinh_xem ? 'Cho học sinh xem' : 'Nội bộ'}</small></article>) : <p className="text-muted">Chưa có ghi chú. Lý do thay đổi trạng thái được lưu tại đây.</p>}</section>
+        <DossierOverview progress={progress} />
+        <div className="dossier-workspace">
+          <div className="dossier-tabs" role="tablist" aria-label="Các mục hồ sơ" ref={tabsRef} onKeyDown={tabKeys}>{tabs.map(([key, label]) => <button type="button" role="tab" key={key} id={`dossier-tab-${key}`} data-tab={key} aria-selected={tab === key} aria-controls={`dossier-panel-${key}`} tabIndex={tab === key ? 0 : -1} onClick={() => activate(key)}>{label}</button>)}</div>
+          <div className="dossier-tab-content" role="tabpanel" id="dossier-panel-progress" aria-labelledby="dossier-tab-progress" hidden={tab !== 'progress'} tabIndex={0}>
+            <DossierTimeline key={`${file.id}-${file.trang_thai}-${file.nhan_vien_id}`} hoSoId={file.id} progress={progress} onHistory={() => activate('history', true)} />
+          </div>
+          <div className="dossier-tab-content" role="tabpanel" id="dossier-panel-documents" aria-labelledby="dossier-tab-documents" hidden={tab !== 'documents'} tabIndex={0}>
+            <GiayToHoSoPanel embedded key={`giay-to-${file.id}-${file.trang_thai}-${file.nhan_vien_id}`} hoSoId={file.id} />
+          </div>
+          <div className="dossier-tab-content" role="tabpanel" id="dossier-panel-registrations" aria-labelledby="dossier-tab-registrations" hidden={tab !== 'registrations'} tabIndex={0}>
+            <DangKyTruongPanel embedded key={`${file.id}-${file.trang_thai}-${file.nhan_vien_id}`} hoSoId={file.id} onOfficialChanged={() => setRevision(current => current + 1)} />
+          </div>
+          <div className="dossier-tab-content" role="tabpanel" id="dossier-panel-history" aria-labelledby="dossier-tab-history" hidden={tab !== 'history'} tabIndex={0}>
+            {historyVisited && <DossierJournal hoSoId={file.id} />}
+          </div>
+          <div className="dossier-tab-content" role="tabpanel" id="dossier-panel-info" aria-labelledby="dossier-tab-info" hidden={tab !== 'info'} tabIndex={0}>
+            <section className="ho-so-panel"><h2>Thông tin bổ sung</h2><dl className="ho-so-grid">
+              <div><dt>Email học viên</dt><dd>{file.hoc_sinh.email}</dd></div>
+              <div><dt>Mã nhân viên phụ trách</dt><dd>{file.nhan_vien?.ma_nhan_vien || 'Chưa phân công'}</dd></div>
+              <div><dt>Ngày bắt đầu hồ sơ</dt><dd>{ngayHoSo(file.ngay_bat_dau)}</dd></div>
+              <div><dt>Chương trình</dt><dd>{file.chuong_trinh_truong?.ten_chuong_trinh || 'Chưa chọn chương trình'}</dd></div>
+              <div className="ho-so-wide"><dt>Ghi chú tổng quát</dt><dd>{file.ghi_chu || 'Chưa có ghi chú'}</dd></div>
+            </dl></section>
+            {(file.so_buoc_tien_do !== 18 || !file.so_giay_to) && <div className="alert alert-warning">Hồ sơ chưa đủ dữ liệu khởi tạo. Cần rà soát danh sách giấy tờ và tiến độ.</div>}
+            {!file.nhan_vien?.du_dieu_kien && <div className="alert alert-warning">Nhân viên phụ trách hiện tại không đủ điều kiện hoặc chưa được phân công. Hãy chọn nhân viên đang làm việc, tài khoản hoạt động trước khi mở lại.</div>}
+            <StatusForm key={`${revision}-${file.trang_thai}`} file={file} onSaved={updated => { setFile(updated); setNotice(`Đã chuyển hồ sơ sang “${trangThaiHoSo[updated.trang_thai]}”.`); progress.reload() }} reload={reload} />
+            <p className="dossier-footnote">Trạng thái hành chính không phải tiến độ xử lý. Đã đóng không có nghĩa đã hoàn thành các giai đoạn và giấy tờ.</p>
+          </div>
+        </div>
       </>}
   </section>
 }
@@ -110,3 +127,4 @@ function StatusForm({ file, onSaved, reload }) {
     </form>}
   </section>
 }
+

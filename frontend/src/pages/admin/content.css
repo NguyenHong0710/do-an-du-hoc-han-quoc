@@ -1,0 +1,11 @@
+.content-subnav { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 24px; }
+.content-subnav a.active { background: var(--brand-primary); color: var(--on-brand); }
+.content-card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.content-card { display: flex; flex-direction: column; gap: 12px; padding: 22px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.content-card h2 { margin: 0; font-size: 18px; }
+.content-list { display: grid; gap: 14px; }
+.content-list-item { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; padding: 18px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.content-list-item h2, .content-list-item h3 { margin: 0 0 6px; font-size: 17px; }
+.content-list-item p { margin: 0; color: var(--muted); white-space: pre-line; }
+.content-status { font-size: 12px; white-space: nowrap; }
+@media (max-width: 576px) { .content-list-item { flex-direction: column; } }

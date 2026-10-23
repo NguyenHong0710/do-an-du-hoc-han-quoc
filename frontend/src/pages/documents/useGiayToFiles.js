@@ -11,17 +11,17 @@ export function useGiayToFiles(base, onError) {
     return () => { alive.current = false; requests.forEach((controller) => controller.abort()); requests.clear() }
   }, [])
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview.url) }, [preview])
-  async function getFile(version, view) {
+  async function getFile(version, view, part = null) {
     const controller = new AbortController()
     pending.current.add(controller)
     try {
-      const { data } = await api.get(`${base}/phien-ban/${version.id}/file`, { params: { xem: view ? 1 : 0 }, responseType: 'blob', signal: controller.signal, timeout: 120000 })
+      const { data } = await api.get(`${base}/phien-ban/${version.id}/file`, { params: { xem: view ? 1 : 0, ...(part ? { file_index: part.index } : {}) }, responseType: 'blob', signal: controller.signal, timeout: 120000 })
       if (!alive.current || controller.signal.aborted) return
       const url = URL.createObjectURL(data)
-      if (view) setPreview({ url, name: version.ten_file_goc, mime: version.mime_type })
+      if (view) setPreview({ url, name: part?.ten_file_goc || version.ten_file_goc, mime: part?.mime_type || version.mime_type })
       else {
         const link = document.createElement('a')
-        link.href = url; link.download = version.ten_file_goc; document.body.appendChild(link); link.click(); link.remove()
+        link.href = url; link.download = part?.ten_file_goc || version.ten_file_goc; document.body.appendChild(link); link.click(); link.remove()
         window.setTimeout(() => URL.revokeObjectURL(url), 1000)
       }
     } catch (failure) {

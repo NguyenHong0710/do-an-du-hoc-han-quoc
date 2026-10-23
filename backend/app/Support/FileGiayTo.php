@@ -45,13 +45,21 @@ class FileGiayTo
 
     public static function validPath(PhienBanGiayTo $version, string $prefix): bool
     {
+        if ($version->mime_type === BoScan::MIME) return (bool) BoScan::files($version, $prefix);
         return $version->disk === self::DISK
             && preg_match('#^'.preg_quote($prefix, '#').'/[a-f0-9-]{36}\.(jpg|png|pdf)$#D', $version->duong_dan_file)
             && in_array($version->mime_type, ['image/jpeg', 'image/png', 'application/pdf'], true);
     }
 
-    public static function stream(PhienBanGiayTo $version, string $prefix, bool $inline): StreamedResponse
+    public static function stream(PhienBanGiayTo $version, string $prefix, bool $inline, ?int $index = null): StreamedResponse
     {
+        if ($version->mime_type === BoScan::MIME) {
+            $files=BoScan::files($version,$prefix);abort_unless($index!==null && isset($files[$index]),404);
+            $part=new PhienBanGiayTo(['disk'=>self::DISK,...$files[$index],'so_phien_ban'=>$version->so_phien_ban]);
+            abort_unless(RaSoatNopTruong::validFile($part,$prefix),404);
+            return self::stream($part,$prefix,$inline);
+        }
+        abort_unless($index === null || $index === 0,404);
         abort_unless(self::validPath($version, $prefix), 404);
         try {
             $stream = Storage::disk(self::DISK)->readStream($version->duong_dan_file);

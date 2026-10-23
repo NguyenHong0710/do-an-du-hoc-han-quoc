@@ -64,12 +64,13 @@ test('Timeline preserves open steps and refreshes history without using a real A
     const errors = []
     page.on('pageerror', (error) => errors.push(error.message))
     const nodes = [stage(1, 'TIEP_NHAN_HO_SO', 'Tiếp nhận hồ sơ'),
-      stage(3, 'CHUAN_BI_XU_LY_GIAY_TO', 'Chuẩn bị giấy tờ tổng', [stage(15, 'DICH_THUAT_HO_SO', 'Dịch thuật hồ sơ')])]
+      stage(3, 'OTHER_PARENT', 'Chuẩn bị giấy tờ tổng', [stage(15, 'OTHER_CHILD', 'Dịch thuật hồ sơ')])]
     const child = nodes[1].buoc_con[0]
     const historyPages = []
     const payloadVersions = []
     let failTree = false
     let allowWrite = true
+    let rejectStatus = null
     const unexpected = []
     await page.route('**/*', async (route) => {
       const request = route.request()
@@ -77,14 +78,14 @@ test('Timeline preserves open steps and refreshes history without using a real A
       if (url.origin !== origin) { unexpected.push(url.origin); return route.abort() }
       if (!url.pathname.startsWith('/api/')) return route.continue()
       const send = (data, status = 200) => route.fulfill({ status, json: data })
-      if (/\/tien-do\/\d+\/lich-su$/.test(url.pathname)) {
+      if (url.pathname.endsWith('/nhat-ky')) {
         const currentPage = Number(url.searchParams.get('page') || 1)
         historyPages.push(currentPage)
-        return send({ data: { items: [{ id: child.phien_ban + 1, trang_thai_truoc: 'NOT_STARTED', trang_thai_sau: child.trang_thai_hieu_luc,
-          noi_dung_cong_khai_sau: `History version ${child.phien_ban}, page ${currentPage}` }],
+        return send({ data: { items: [{key:'stage-'+child.phien_ban,noi_dung:`History version ${child.phien_ban}, page ${currentPage}`,nguoi_thuc_hien:'HP',ghi_chu:[]}],
         pagination: { current_page: currentPage, last_page: 2, total: 11 } } })
       }
       if (request.method() === 'PATCH' && url.pathname.endsWith('/tien-do/15')) {
+        if (rejectStatus) return send({ message: rejectStatus === 422 ? 'Ngày chưa hợp lệ' : 'Phiên bản đã thay đổi' }, rejectStatus)
         const payload = request.postDataJSON()
         payloadVersions.push(payload.phien_ban)
         assert.equal(payload.phien_ban, child.phien_ban)
@@ -107,35 +108,67 @@ test('Timeline preserves open steps and refreshes history without using a real A
       return route.abort()
     })
     await page.goto(origin + '/__timeline_test__')
-    const main = page.locator('.timeline-panel > .timeline-list > .timeline-stage > details').nth(0)
-    const parent = page.locator('.timeline-panel > .timeline-list > .timeline-stage > details').nth(1)
+    const progress = page.getByRole('tabpanel', { name: 'Tiến độ', exact: true, includeHidden: true })
+    const main = progress.locator('.timeline-journey > .timeline-list > .timeline-stage > details').nth(0)
+    const parent = progress.locator('.timeline-journey > .timeline-list > .timeline-stage > details').nth(1)
     const detail = parent.locator('.timeline-children > .timeline-stage > details')
-    const history = detail.locator('.timeline-history')
+    const history = page.getByRole('region',{name:'Nhật ký hồ sơ',exact:true})
+    const edit = page.locator('.timeline-form')
+    const tab = async name => page.getByRole('tab', { name, exact: true }).click()
     await main.locator(':scope > summary').click()
     await parent.locator(':scope > summary').click()
     await detail.locator(':scope > summary').click()
-    await detail.getByRole('button', { name: 'Xem lịch sử', exact: true }).click()
-    await history.getByText('Sau: History version 0, page 1', { exact: true }).waitFor()
+    await tab('Nhật ký hồ sơ')
+    await history.getByText('History version 0, page 1', { exact: true }).waitFor()
+    assert.equal(await progress.isVisible(), false)
     await history.getByRole('button', { name: 'Sau', exact: true }).click()
-    await history.getByText('Sau: History version 0, page 2', { exact: true }).waitFor()
+    await history.getByText('History version 0, page 2', { exact: true }).waitFor()
+    await tab('Tiến độ')
     await detail.getByRole('button', { name: 'Cập nhật', exact: true }).click()
-    await detail.getByLabel('Trạng thái', { exact: true }).selectOption('PROCESSING')
-    await detail.locator('input[type="datetime-local"]').fill('2026-01-01T10:00')
-    await detail.getByRole('button', { name: 'Lưu tiến độ', exact: true }).click()
-    await history.getByText('Sau: History version 1, page 1', { exact: true }).waitFor()
+    assert.equal(await history.isVisible(), false)
+    await edit.getByLabel('Trạng thái', { exact: true }).selectOption('PROCESSING')
+    await edit.locator('input[type="datetime-local"]').fill('2026-01-01T10:00')
+    await edit.getByRole('button', { name: 'Lưu tiến độ', exact: true }).click()
+    await page.getByText('Đã lưu thử nghiệm', { exact: true }).waitFor()
+    await tab('Nhật ký hồ sơ')
+    await history.getByText('History version 1, page 2', { exact: true }).waitFor()
     for (const openStep of [main, parent, detail]) assert.equal(await openStep.getAttribute('open'), '')
-    assert.equal(await detail.locator('form').count(), 0)
-    assert.equal(await main.getByRole('button', { name: 'Ẩn lịch sử', exact: true }).count(), 0)
+    assert.equal(await page.locator('.timeline-form').count(), 0)
 
-    // The next edit must use the newly fetched version; do not retain the old form.
+    // A second update uses the new version; forms and history never share the visible workspace.
+    await tab('Tiến độ')
     await detail.getByRole('button', { name: 'Cập nhật', exact: true }).click()
-    await detail.getByLabel('Nội dung học sinh được xem', { exact: true }).fill('Second edit')
-    await detail.getByRole('button', { name: 'Lưu tiến độ', exact: true }).click()
-    await history.getByText('Sau: History version 2, page 1', { exact: true }).waitFor()
+    await edit.getByLabel('Nội dung học sinh được xem', { exact: true }).fill('Second edit')
+    await edit.getByRole('button', { name: 'Lưu tiến độ', exact: true }).click()
+    await page.getByText('Chọn một giai đoạn ở trên để bắt đầu cập nhật.').waitFor()
+    await tab('Nhật ký hồ sơ')
+    await history.getByText('History version 2, page 2', { exact: true }).waitFor()
     assert.deepEqual(payloadVersions, [0, 1])
-    assert.deepEqual(historyPages, [1, 2, 1, 1])
+    assert.deepEqual(historyPages, [1, 2, 2, 2])
 
-    // A failed refresh hides stale controls, then restores the same open steps.
+    // Validation remains editable, but an uncertain/stale write requires a reload.
+    await tab('Tiến độ')
+    await detail.getByRole('button', { name: 'Cập nhật', exact: true }).click()
+    await edit.getByLabel('Trạng thái', { exact: true }).selectOption('NEEDS_SUPPLEMENT')
+    assert.equal(await edit.getByLabel('Nội dung cần bổ sung cho học sinh *', { exact: true }).getAttribute('required'), '')
+    await edit.getByLabel('Trạng thái', { exact: true }).selectOption('NOT_APPLICABLE')
+    assert.equal(await edit.getByLabel('Lý do không áp dụng (nội bộ) *', { exact: true }).getAttribute('required'), '')
+    await edit.getByLabel('Trạng thái', { exact: true }).selectOption('PROCESSING')
+    rejectStatus = 422
+    await edit.getByRole('button', { name: 'Lưu tiến độ', exact: true }).click()
+    await edit.getByText('Ngày chưa hợp lệ', { exact: true }).waitFor()
+    assert.equal(await edit.getByRole('button', { name: 'Lưu tiến độ', exact: true }).isEnabled(), true)
+    rejectStatus = 409
+    await edit.getByRole('button', { name: 'Lưu tiến độ', exact: true }).click()
+    await edit.getByText('Phiên bản đã thay đổi', { exact: true }).waitFor()
+    assert.equal(await edit.getByRole('button', { name: 'Lưu tiến độ', exact: true }).isEnabled(), false)
+    await edit.getByRole('button', { name: 'Tải lại tiến độ', exact: true }).click()
+    await page.getByText('Chọn một giai đoạn ở trên để bắt đầu cập nhật.').waitFor()
+    assert.equal(await page.locator('.timeline-form').count(), 0)
+    rejectStatus = null
+    await tab('Nhật ký hồ sơ')
+
+    // A failed refresh hides stale controls, then restores the same open steps/history selection.
     failTree = true
     await page.getByRole('button', { name: 'Tải lại tiến độ', exact: true }).click()
     await page.getByRole('alert').waitFor()
@@ -143,18 +176,26 @@ test('Timeline preserves open steps and refreshes history without using a real A
     failTree = false
     allowWrite = false
     await page.getByRole('button', { name: 'Tải lại tiến độ', exact: true }).click()
-    await history.getByText('Sau: History version 2, page 1', { exact: true }).waitFor()
+    await history.getByText('History version 2, page 1', { exact: true }).waitFor()
     for (const openStep of [main, parent, detail]) assert.equal(await openStep.getAttribute('open'), '')
+    assert.equal(await page.getByRole('tab', { name: 'Cập nhật tiến độ', exact: true }).count(), 0)
+    await tab('Tiến độ')
     assert.equal(await page.getByRole('button', { name: 'Cập nhật', exact: true }).count(), 0)
 
-    // Closing a nested step must leave its parent open; another dossier starts closed.
+    // Nested toggles are independent and survive refresh; switching dossiers clears view state.
     await detail.locator(':scope > summary').click()
     await page.getByRole('button', { name: 'Tải lại tiến độ', exact: true }).click()
-    await page.getByText(/MOCK-2 · Mock student/).waitFor()
+    await page.getByText('MOCK-2', { exact: true }).waitFor()
     assert.equal(await parent.getAttribute('open'), '')
     assert.equal(await detail.getAttribute('open'), null)
+    // Keyboard tabs support Arrow keys, Home and End.
+    await page.getByRole('tab', { name: 'Tiến độ', exact: true }).focus()
+    await page.keyboard.press('End')
+    assert.equal(await page.getByRole('tab', { name: 'Giấy tờ & trường', exact: true }).getAttribute('aria-selected'), 'true')
+    await page.keyboard.press('Home')
+    assert.equal(await page.getByRole('tab', { name: 'Tiến độ', exact: true }).getAttribute('aria-selected'), 'true')
     await page.getByRole('button', { name: 'Switch dossier', exact: true }).click()
-    await page.getByText(/MOCK-3 · Mock student/).waitFor()
+    await page.getByText('MOCK-3', { exact: true }).waitFor()
     assert.equal(await page.locator('.timeline-stage > details[open]').count(), 0)
     assert.equal(await page.locator('.timeline-history').count(), 0)
     assert.deepEqual(unexpected, [])

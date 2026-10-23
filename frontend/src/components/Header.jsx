@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from './AuthContext.js'
 import { dashboardPath } from '../api/session.js'
+import DocumentNotifications from './DocumentNotifications.jsx'
 
 const menu = [['/', 'Trang chủ'], ['/gioi-thieu', 'Giới thiệu'], ['/truong-hoc', 'Trường học'], ['/dich-vu', 'Dịch vụ'], ['/tin-tuc', 'Tin tức'], ['/lien-he', 'Liên hệ']]
 
@@ -27,6 +28,7 @@ export default function Header() {
       <div id="main-menu" className={`collapse navbar-collapse ${open ? 'show' : ''}`}>
         <div className="navbar-nav mx-auto">{menu.map(([path, label]) => <NavLink key={path} to={path} end={path === '/'} onClick={() => setOpen(false)} className="nav-link">{label}</NavLink>)}</div>
         <div className="nav-actions d-flex flex-wrap gap-2 align-items-center">
+          {user && <DocumentNotifications />}
           {user && ['STAFF', 'STUDENT'].includes(user.role) && <Link to={`${user.role === 'STAFF' ? '/staff' : '/hoc-sinh'}/tien-do`} className="btn btn-outline-primary btn-sm" onClick={() => setOpen(false)}>Tiến độ hồ sơ</Link>}
           {user && ['STAFF', 'STUDENT'].includes(user.role) && <Link to={`${user.role === 'STAFF' ? '/staff' : '/hoc-sinh'}/dang-ky-truong`} className="btn btn-outline-primary btn-sm" onClick={() => setOpen(false)}>Đăng ký trường</Link>}
           {user && ['STAFF', 'STUDENT'].includes(user.role) && <Link to={`${user.role === 'STAFF' ? '/staff' : '/hoc-sinh'}/giay-to`} className="btn btn-outline-primary btn-sm" onClick={() => setOpen(false)}>Giấy tờ hồ sơ</Link>}

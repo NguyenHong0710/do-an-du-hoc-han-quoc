@@ -19,6 +19,7 @@ class ThongBao extends Model
         'noi_dung',
         'da_doc',
         'ho_so_du_hoc_id',
+        'lich_su_giay_to_id',
     ];
 
     /** @return array<string, string> */
@@ -43,5 +44,10 @@ class ThongBao extends Model
     public function hoSoDuHoc(): BelongsTo
     {
         return $this->belongsTo(HoSoDuHoc::class, 'ho_so_du_hoc_id', 'id');
+    }
+
+    public function suKienGiayTo(): BelongsTo
+    {
+        return $this->belongsTo(LichSuGiayTo::class, 'lich_su_giay_to_id');
     }
 }

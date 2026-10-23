@@ -48,6 +48,7 @@ class GhiNhanDangKyTruongController extends Controller
                 QuyenDangKyTruong::loi('Đăng ký đã thay đổi. Hãy tải lại trước khi cập nhật; không ghi trùng hoặc ghi đè lịch sử.');
             }
             if ($row->trang_thai === 'CHUAN_BI') {
+                app(\App\Support\DieuKienNopSauBuoc03::class)->check($file, $data['ngay_nop']);
                 $clean = collect($row->only(['ngay_nop', 'chot_giay_to_luc', 'nguoi_chot_giay_to_id', 'ngay_phong_van', 'ngay_ket_qua', 'noi_dung_ket_qua', 'ngay_rut', 'ly_do_rut']))->every(fn ($v) => $v === null);
                 if (! $clean || $row->lanNop()->exists()) {
                     QuyenDangKyTruong::loi('Đăng ký đã có thông tin nộp/kết quả cần rà soát. Không ghi đè dữ liệu hiện có.');

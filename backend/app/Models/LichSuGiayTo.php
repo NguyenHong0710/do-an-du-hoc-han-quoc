@@ -16,7 +16,7 @@ class LichSuGiayTo extends Model
     protected function casts(): array
     {
         return ['giay_to_ho_so_id' => 'integer', 'phien_ban_giay_to_id' => 'integer', 'nguoi_thuc_hien_id' => 'integer',
-            'ngay_nhan_truoc' => 'datetime', 'ngay_nhan_sau' => 'datetime'];
+            'ngay_nhan_truoc' => 'datetime', 'ngay_nhan_sau' => 'datetime', 'chi_tiet_truoc' => 'array', 'chi_tiet_sau' => 'array'];
     }
 
     protected static function booted(): void

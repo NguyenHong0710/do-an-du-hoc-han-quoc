@@ -18,6 +18,7 @@ class XuLyGiayTo
         return DB::transaction(function () use ($user, $hoSo, $giayTo, $data, $operation) {
             $file = QuyenGiayTo::lockFile($user, $hoSo);
             $doc = $file->giayToHoSo()->whereKey($giayTo)->lockForUpdate()->firstOrFail();
+            if (array_key_exists('yeu_cau_nop', $doc->getAttributes())) TiepNhanGiayTo::requireReady();
             QuyenGiayTo::revision($doc, (int) $data['phien_ban_cap_nhat']);
             if ($doc->duong_dan_file !== null) {
                 QuyenDangKyTruong::loi('Giấy tờ có file cũ cần rà soát trước khi sử dụng C1.');
@@ -42,21 +43,27 @@ class XuLyGiayTo
                 'ghi_chu_noi_bo' => trim($data['ghi_chu_noi_bo'] ?? '') ?: null, 'nguoi_thuc_hien_id' => $user->id,
             ]);
             $doc->setAttribute('lich_su_max_id', $history->id);
+            ThongBaoGiayTo::publish($file, $doc, $history, $user);
 
             return $doc->load(['loaiGiayTo', 'phienBanHienTai']);
         }, 3);
     }
 
-    public static function upload(NguoiDung $user, string $hoSo, string $giayTo, array $data, UploadedFile $upload): GiayToHoSo
+    public static function upload(NguoiDung $user, string $hoSo, string $giayTo, array $data, UploadedFile|array $upload): GiayToHoSo
     {
         // Authorize before writing bytes; write() repeats the checks under locks.
         $file = QuyenDangKyTruong::hoSo($user)->findOrFail($hoSo);
         $doc = $file->giayToHoSo()->findOrFail($giayTo);
+        if (array_key_exists('yeu_cau_nop', $doc->getAttributes())) TiepNhanGiayTo::requireReady();
+        ChecklistGiayTo::requireSelected($doc);
+        if ($user->role === 'STUDENT' && TiepNhanGiayTo::ready() && !TiepNhanGiayTo::requested($doc) && $doc->trang_thai !== 'NEEDS_SUPPLEMENT') QuyenDangKyTruong::loi('HP chưa gửi yêu cầu nộp cho giấy tờ này.', 409);
         if ($file->trang_thai !== 'DANG_XU_LY' || $doc->trang_thai === 'NOT_REQUIRED') {
             QuyenDangKyTruong::loi('Hồ sơ phải đang xử lý và giấy tờ không được miễn.');
         }
 
-        return FileGiayTo::store($upload, 'giay-to/'.$doc->id, fn ($metadata) => self::write($user, $hoSo, $giayTo, $data, function ($doc) use ($metadata, $user) {
+        return BoScan::store(is_array($upload)?$upload:[$upload], 'giay-to/'.$doc->id, fn ($metadata) => self::write($user, $hoSo, $giayTo, $data, function ($doc) use ($metadata, $user) {
+            ChecklistGiayTo::requireSelected($doc);
+            if ($user->role === 'STUDENT' && TiepNhanGiayTo::ready() && !TiepNhanGiayTo::requested($doc) && $doc->trang_thai !== 'NEEDS_SUPPLEMENT') QuyenDangKyTruong::loi('Yêu cầu nộp đã thay đổi. Hãy tải lại.', 409);
             if ($doc->trang_thai === 'NOT_REQUIRED') {
                 QuyenDangKyTruong::loi('Giấy tờ đã được miễn. Hãy tải lại.');
             }
@@ -78,6 +85,8 @@ class XuLyGiayTo
 
         return self::write($user, $hoSo, $giayTo, $data, function ($doc, $file) use ($user, $data) {
             $action = $data['thao_tac'];
+            if (TiepNhanGiayTo::ready() && in_array($action, ['MIEN','BO_MIEN','BAN_GIAY','XU_LY'], true)) QuyenDangKyTruong::loi('Dùng danh sách giấy tờ và tiếp nhận tại Bước 03; thao tác cũ không còn áp dụng.');
+            if (!in_array($action, ['MIEN', 'BO_MIEN'], true)) ChecklistGiayTo::requireSelected($doc);
             $reason = trim($data['noi_dung'] ?? '');
             if (in_array($action, ['TU_CHOI', 'YEU_CAU_BO_SUNG', 'MIEN', 'BO_MIEN'], true) && $reason === '') {
                 throw ValidationException::withMessages(['noi_dung' => 'Bắt buộc nhập nội dung cho học sinh xem.']);
@@ -94,7 +103,8 @@ class XuLyGiayTo
                     }
                     $doc->trang_thai = 'PROCESSING';
                 } else {
-                    if ($version->disk !== self::DISK || ! Storage::disk(self::DISK)->exists($version->duong_dan_file)) {
+                    if ($version->disk !== self::DISK || ! Storage::disk(self::DISK)->exists($version->duong_dan_file)
+                        || ($version->mime_type === BoScan::MIME && !BoScan::files($version,'giay-to/'.$doc->id,true))) {
                         QuyenDangKyTruong::loi('Không tìm thấy file để duyệt; cần rà soát dữ liệu.');
                     }
                     $version->trang_thai_duyet = $action === 'DUYET' ? 'CHAP_NHAN' : 'TU_CHOI';
@@ -116,10 +126,12 @@ class XuLyGiayTo
                     QuyenDangKyTruong::loi('Trạng thái miễn yêu cầu đã thay đổi hoặc thao tác không thay đổi dữ liệu.');
                 }
                 if ($action === 'MIEN') {
+                    if (array_key_exists('yeu_cau_nop', $doc->getAttributes())) $doc->yeu_cau_nop = false;
                     $doc->trang_thai = 'NOT_REQUIRED';
                     $doc->ly_do_khong_yeu_cau = $reason;
                     // Keep an outstanding supplement so lifting the exemption cannot bypass it.
                 } else {
+                    if (array_key_exists('yeu_cau_nop', $doc->getAttributes())) $doc->yeu_cau_nop = true;
                     $doc->trang_thai = $doc->noi_dung_yeu_cau_bo_sung ? 'NEEDS_SUPPLEMENT' : match ($version?->trang_thai_duyet) {
                         'CHAP_NHAN' => 'COMPLETED', 'TU_CHOI' => 'NEEDS_SUPPLEMENT', 'CHO_DUYET' => 'SUBMITTED', default => 'NOT_SUBMITTED',
                     };
@@ -129,6 +141,9 @@ class XuLyGiayTo
                     $doc->ly_do_khong_yeu_cau = null;
                 }
             } elseif ($action === 'BAN_GIAY') {
+                if (QuyTrinhBuoc03::ready()) {
+                    QuyenDangKyTruong::loi('Hãy cập nhật số bản theo từng loại bản tại Bước 03. Trạng thái nhận bản giấy cũ chỉ dùng để tra cứu.');
+                }
                 $next = $data['trang_thai_ban_giay'];
                 if ($next === $doc->trang_thai_ban_giay) {
                     QuyenDangKyTruong::loi('Trạng thái bản giấy không thay đổi.');

@@ -1,90 +1,104 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import SeoulIllustration from '../assets/SeoulIllustration.jsx'
+import api from '../api/client.js'
 import HomeBanners from '../components/HomeBanners.jsx'
-import AdminIcon from '../components/AdminIcon.jsx'
+import HomeScholarships from './HomeScholarships.jsx'
+import HomeConsultation from './HomeConsultation.jsx'
+import SchoolImage from './public/SchoolImage.jsx'
+import { homeContent } from './homeContent.js'
+import { homeMedia } from './homeMedia.js'
 import './home.css'
 
-// Company overview only; these groups are not the database service catalogue.
-const supportAreas = [
-  ['Tư vấn du học', 'Định hướng hệ học, trường và chương trình phù hợp với hồ sơ và mục tiêu của bạn.', 'staff'],
-  ['Tiếng Hàn & TOPIK', 'Học tiếng Hàn, luyện TOPIK và chuẩn bị kỹ năng phỏng vấn trước khi du học.', 'students'],
-  ['Hồ sơ & thủ tục', 'Hỗ trợ chuẩn bị, kiểm tra và hoàn thiện giấy tờ cần thiết trong quá trình làm hồ sơ.', 'folder'],
-  ['Hỗ trợ tại Hàn Quốc', 'Tiếp tục đồng hành về trường học, hồ sơ và các thủ tục liên quan khi bạn cần.', 'home'],
-]
+function useHomeContent() {
+  const [content, setContent] = useState({})
+  useEffect(() => {
+    const controller = new AbortController()
+    const requests = [['schools', '/public/truong?per_page=3'], ...(homeContent.features.news ? [['news', '/public/tin-tuc']] : [])]
+    for (const [key, path] of requests) {
+      api.get(path, { signal: controller.signal }).then(({ data }) => {
+        if (!controller.signal.aborted) setContent(previous => ({ ...previous, [key]: { items: data.data.items } }))
+      }).catch(() => {
+        if (!controller.signal.aborted) setContent(previous => ({ ...previous, [key]: { items: [], error: true } }))
+      })
+    }
+    return () => controller.abort()
+  }, [])
+  return content
+}
 
-// An introduction to HP's support, independent of the application workflow.
-const journey = [
-  ['Tư vấn & định hướng', 'Cùng trao đổi về mong muốn, năng lực và điều kiện của bạn.'],
-  ['Lựa chọn trường/chương trình', 'Tìm hướng học tập phù hợp với hồ sơ và mục tiêu.'],
-  ['Học tiếng & chuẩn bị hồ sơ', 'Xây dựng nền tảng ngôn ngữ và chuẩn bị giấy tờ cần thiết.'],
-  ['Hoàn thiện thủ tục du học', 'Rà soát hồ sơ và chuẩn bị các thủ tục trước khi sang Hàn.'],
-  ['Sang Hàn & tiếp tục đồng hành', 'Kết nối với HP khi cần hỗ trợ trong quá trình học tập tại Hàn Quốc.'],
-]
+function ContentState({ result, name }) {
+  return <p className="hp-content-state" role={result?.error ? 'alert' : 'status'}>{!result ? `Đang tải ${name}…` : result.error ? `Chưa tải được ${name}. Bạn có thể mở danh sách để thử lại.` : `${name.charAt(0).toUpperCase() + name.slice(1)} đang được cập nhật.`}</p>
+}
+
+function ActivityPhoto({ photo }) {
+  const [failed, setFailed] = useState(false)
+  if (!photo.src || failed) return null
+  return <figure><img src={photo.src} alt={photo.alt} loading="lazy" onError={() => setFailed(true)} /><figcaption>{photo.title}</figcaption></figure>
+}
+
+function ArticleImage({ item }) {
+  const [failed, setFailed] = useState(false)
+  if (!item.hinh_anh_url || failed) return null
+  return <img src={item.hinh_anh_url} alt={item.tieu_de} loading="lazy" onError={() => setFailed(true)} />
+}
+
+const Arrow = () => <span aria-hidden="true">↗</span>
+
+function WhyIcon({ name }) {
+  const paths = {
+    direction: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18 M16 8l-2 6-6 2 2-6 6-2z',
+    connection: 'M8 7H6a5 5 0 0 0 0 10h2 M16 7h2a5 5 0 0 1 0 10h-2 M7 12h10',
+    language: 'M12 5v15 M12 5C9 3 5 3 2 4v14c3-1 7-1 10 2 3-3 7-3 10-2V4c-3-1-7-1-10 1',
+  }
+  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]} /></svg>
+}
 
 export default function Home() {
+  const { schools, news } = useHomeContent()
+  const photos = homeMedia.moments.filter(photo => photo.src)
   return <>
     <HomeBanners />
-    <div className="hp-home">
-      <section className="hp-section hp-intro" aria-labelledby="hp-intro-title">
-        <div className="container hp-intro-grid">
-          <div>
-            <p className="eyebrow">CÔNG TY DU HỌC HÀN QUỐC HP</p>
-            <h1 id="hp-intro-title">Đồng hành cùng bạn trên hành trình <span>du học Hàn Quốc</span></h1>
-            <p>HP tư vấn và hỗ trợ học sinh từ định hướng, lựa chọn trường, học tiếng Hàn đến chuẩn bị hồ sơ và các thủ tục trước khi du học.</p>
-            <p>Với hoạt động tại Việt Nam và Hàn Quốc, HP tiếp tục đồng hành khi bạn bắt đầu cuộc sống và học tập tại Hàn Quốc.</p>
-            <Link className="btn btn-primary" to="/gioi-thieu">Tìm hiểu về HP <span aria-hidden="true">→</span></Link>
-          </div>
-          <figure className="hp-intro-visual">
-            <div className="hp-visual-label"><span>VIỆT NAM ↔ HÀN QUỐC</span><span lang="ko">함께, HP</span></div>
-            <SeoulIllustration label="Minh họa Seoul với tháp Namsan và kiến trúc truyền thống Hàn Quốc" />
-            <figcaption><strong>Từ những bước đầu, đến cuộc sống tại Hàn.</strong><span lang="ko">HP 한국유학센터</span></figcaption>
-          </figure>
-        </div>
-      </section>
-      <section className="hp-section hp-support" aria-labelledby="hp-support-title">
-        <div className="container">
-          <div className="hp-section-heading"><div><p className="eyebrow">LĨNH VỰC HỖ TRỢ</p><h2 id="hp-support-title">HP đồng hành cùng bạn</h2></div><p>Sự chuẩn bị hôm nay là nền tảng cho hành trình học tập phía trước.</p></div>
-          <div className="hp-support-grid">{supportAreas.map(([title, description, icon], index) => <article key={title}>
-            <span className="hp-item-number" aria-hidden="true"><span>0{index + 1}</span><AdminIcon name={icon} /></span><h3>{title}</h3><p>{description}</p>
-          </article>)}</div>
-        </div>
-      </section>
-      {/* Add public school records here when the public API is available. */}
-      <section className="hp-section hp-schools" aria-labelledby="hp-schools-title">
-        <div className="container hp-feature-grid">
-          <div><p className="eyebrow">MỘT ĐỊNH HƯỚNG PHÙ HỢP</p><h2 id="hp-schools-title">Khám phá các trường<br className="d-none d-md-block" /> Hàn Quốc</h2></div>
-          <div><p>Mỗi lựa chọn trường là một bước định hình hành trình học tập. Cùng HP tìm hiểu môi trường, hệ học và chương trình phù hợp với mục tiêu của bạn.</p><Link className="hp-text-link" to="/truong-hoc">Xem các trường <span aria-hidden="true">→</span></Link></div>
-        </div>
-      </section>
-      <section className="hp-section hp-journey" id="hanh-trinh" aria-labelledby="hp-journey-title">
-        <div className="container">
-          <div className="hp-section-heading"><div><p className="eyebrow">TỪNG BƯỚC, CÙNG HP</p><h2 id="hp-journey-title">Hành trình đồng hành</h2></div><p>Từ buổi trao đổi đầu tiên đến khi bạn học tập tại Hàn Quốc.</p></div>
-          <ol className="hp-journey-list">{journey.map(([title, description], index) => <li key={title}>
-            <span className="hp-journey-number" aria-hidden="true">0{index + 1}</span><h3>{title}</h3><p>{description}</p>
-          </li>)}</ol>
-        </div>
-      </section>
-      {/* These introductions do not substitute for future public service/news lists. */}
-      <section className="hp-section hp-services" aria-labelledby="hp-services-title">
-        <div className="container hp-feature-grid">
-          <div><p className="eyebrow">HỖ TRỢ THEO NHU CẦU</p><h2 id="hp-services-title">Dịch vụ của HP</h2></div>
-          <div><p>Từ chuẩn bị du học đến các thủ tục tại Hàn Quốc, HP cùng bạn tìm hướng hỗ trợ phù hợp. Nhu cầu chuyển trường, lên chuyên ngành hay chuyển đổi visa sẽ được xem xét theo từng trường hợp.</p><Link className="hp-text-link" to="/dich-vu">Xem dịch vụ <span aria-hidden="true">→</span></Link></div>
-        </div>
-      </section>
-      <section className="hp-section hp-news" aria-labelledby="hp-news-title">
-        <div className="container hp-feature-grid">
-          <div><p className="eyebrow">GÓC THÔNG TIN</p><h2 id="hp-news-title">Tin tức & thông tin du học</h2></div>
-          <div><p>Một nơi để tìm hiểu về du học, việc học tiếng Hàn và cuộc sống học sinh tại Hàn Quốc. Nội dung đang được HP chuẩn bị để bạn tiện theo dõi.</p><Link className="hp-text-link" to="/tin-tuc">Xem tất cả tin tức <span aria-hidden="true">→</span></Link></div>
-        </div>
-      </section>
-      <section className="hp-section hp-consultation" aria-labelledby="hp-consultation-title">
-        <div className="container hp-consultation-inner">
-          <p className="eyebrow">BẮT ĐẦU TỪ MỘT CUỘC TRÒ CHUYỆN</p>
-          <h2 id="hp-consultation-title">Bạn chưa biết hồ sơ của mình<br className="d-none d-md-block" /> phù hợp với trường nào?</h2>
-          <p>HP sẽ cùng bạn xem xét thông tin, định hướng lộ trình và lựa chọn chương trình phù hợp.</p>
-          <div className="hp-cta-actions"><Link className="btn btn-primary" to="/lien-he">Đăng ký tư vấn</Link><Link className="btn btn-outline-primary" to="/truong-hoc">Khám phá trường học</Link></div>
-        </div>
-      </section>
+    <div className="hp-home hp-editorial">
+      <div className="container"><div className="hp-edition"><span>HP · KOREAN STUDY ABROAD</span><span>VIỆT NAM <span aria-hidden="true">↔</span> HÀN QUỐC</span></div></div>
+      <section className="hp-section hp-why" aria-labelledby="hp-why-title"><div className="container hp-why-grid">
+        <div className="hp-why-intro"><p className="hp-kicker">01 / VÌ SAO CHỌN HP?</p><h1 id="hp-why-title">Đi xa hơn.<br />Bắt đầu từ<br /><em>hiểu mình.</em></h1><p className="hp-lead">Một lựa chọn du học tốt bắt đầu từ chính bạn. Cùng HP tìm hướng đi cho hành trình Hàn Quốc.</p><Link className="hp-text-link" to="/gioi-thieu">Gặp gỡ HP <Arrow /></Link></div>
+        <div className="hp-why-detail"><div className="hp-connection" role="img" aria-label="Hành trình kết nối Việt Nam – Hàn Quốc">
+          <svg className="hp-flight-route" viewBox="0 0 460 145" fill="none" aria-hidden="true">
+            <path className="hp-flight-guide" d="M35 120H425 M35 20V120 M425 20V120" />
+            <path className="hp-flight-echo" d="M65 105C175-25 295-5 395 55" />
+            <path className="hp-flight-line" d="M65 105C175 10 295 0 395 55" />
+            <circle className="hp-flight-halo" cx="65" cy="105" r="15" /><circle className="hp-flight-dot" cx="65" cy="105" r="5" />
+            <circle className="hp-flight-halo" cx="395" cy="55" r="15" /><circle className="hp-flight-dot" cx="395" cy="55" r="5" />
+            <g className="hp-flight-plane" transform="translate(249 27) rotate(7)"><path d="m-13 2 10-4 1-9 4-1 2 9 11 3v4L4 3 2 10h-3l-2-7-10 2z" /></g>
+          </svg>
+          <div className="hp-route-origin"><strong>VN</strong><span>VIỆT NAM</span></div><div className="hp-route-destination"><strong>KR</strong><span>HÀN QUỐC</span></div>
+          <small>KẾT NỐI ĐỂ ĐỒNG HÀNH</small>
+        </div><ol className="hp-reasons">{homeContent.reasons.map((reason,index) => <li key={reason.id}><div className="hp-reason-marker"><span className="hp-row-number" aria-hidden="true">0{index + 1}</span><WhyIcon name={reason.id} /></div><div><h2>{reason.title}</h2><p>{reason.text}</p></div></li>)}</ol></div>
+      </div></section>
+
+      <section className="hp-section hp-programs" aria-labelledby="hp-programs-title"><div className="container">
+        <header className="hp-section-heading"><div><p className="hp-kicker">02 / CÁC HỆ DU HỌC HÀN QUỐC</p><h2 id="hp-programs-title">Nhiều hướng đi.<br /><em>Một lựa chọn của bạn.</em></h2></div><p>Ngôn ngữ, chuyên ngành hay sau đại học?<br />Bắt đầu từ mục tiêu bạn muốn theo đuổi.</p></header>
+        <div className="hp-program-grid">{homeContent.programs.map(program => <article className={`hp-program hp-program-${program.id}`} key={program.id}><div className="hp-program-top"><span>{program.label}</span><Arrow /></div><strong className="hp-program-code">{program.code}</strong><span className="hp-program-motif" aria-hidden="true">{program.motif}</span><div className="hp-program-copy"><h3>{program.title}</h3><p>{program.text}</p></div><p className="hp-program-note">{program.note}</p></article>)}</div>
+        <p className="hp-small-note">Trao đổi với HP để xác nhận điều kiện tuyển sinh, thời gian và chi phí theo trường, chương trình và kỳ nhập học.</p>
+      </div></section>
+
+      <HomeScholarships />
+
+      <section className="hp-section hp-language" aria-labelledby="hp-language-title"><div className="container hp-language-grid">
+        <div className="hp-language-art" aria-hidden="true"><span className="hp-language-top">KOREAN, WITH HP.</span><span className="hp-hangul" lang="ko">안녕<span>하세요</span></span><span className="hp-language-sticker">TỪ LỜI CHÀO ĐẦU TIÊN<br />ĐẾN MỘT HÀNH TRÌNH MỚI. ↗</span></div>
+        <div className="hp-language-copy"><p className="hp-kicker">04 / ĐÀO TẠO TIẾNG HÀN TẠI HP</p><h2 id="hp-language-title">Tiếng Hàn mở lời.<br /><em>Bạn mở tương lai.</em></h2><div className="hp-class-formats">{homeContent.korean.formats.map(format => <span key={format}>{format}</span>)}</div><div className="hp-language-courses">{homeContent.korean.courses.map(course => <div key={course.title}><h3>{course.title}</h3><p>{course.text}</p></div>)}</div><div className="hp-skill-line">{homeContent.korean.skills.map(skill => <span key={skill}>{skill}</span>)}</div><Link className="hp-text-link" to="/lien-he">Tìm lớp học phù hợp <Arrow /></Link><p className="hp-small-note">Liên hệ để cập nhật lịch khai giảng, học phí và điều kiện hỗ trợ.</p></div>
+      </div></section>
+
+      <section className="hp-section hp-campus" aria-labelledby="hp-schools-title"><div className="container"><header className="hp-section-heading"><div><p className="hp-kicker">05 / KHÁM PHÁ TRƯỜNG HÀN QUỐC</p><h2 id="hp-schools-title">Một góc nhìn.<br /><em>Nhiều điểm đến.</em></h2></div><Link className="hp-text-link" to="/truong-hoc">Tất cả trường học <Arrow /></Link></header>
+        {schools?.items.length ? <div className="hp-school-grid">{schools.items.slice(0, 3).map(school => <article className="hp-school-card" key={school.id}><Link className="hp-school-photo" to={`/truong-hoc/${school.id}`} aria-label={`Khám phá ${school.ten_truong}`}><SchoolImage school={school} /><span className="hp-photo-arrow" aria-hidden="true">↗</span></Link><p className="hp-school-region">{school.khu_vuc?.ten_khu_vuc || 'Hàn Quốc'}</p><h3><Link to={`/truong-hoc/${school.id}`}>{school.ten_truong}</Link></h3>{school.ten_tieng_han && <p lang="ko" className="hp-school-korean">{school.ten_tieng_han}</p>}</article>)}</div> : <ContentState result={schools} name="danh sách trường" />}
+      </div></section>
+
+      {homeContent.features.news && <section className="hp-section hp-home-news" aria-labelledby="hp-news-title"><div className="container"><header className="hp-section-heading"><div><p className="hp-kicker">06 / HOẠT ĐỘNG & TIN TỨC HP</p><h2 id="hp-news-title">Chuyện ở HP.</h2></div><Link className="hp-text-link" to="/tin-tuc">Khám phá tin tức <Arrow /></Link></header>
+        {!!photos.length && <div className="hp-activity-grid">{photos.map(photo => <ActivityPhoto key={`${photo.id}-${photo.src}`} photo={photo} />)}</div>}
+        {news?.items.length ? <div className="hp-news-grid">{news.items.slice(0, 3).map(item => <article key={item.id}><ArticleImage key={item.hinh_anh_url} item={item} /><p className="hp-kicker">{item.danh_muc_tin?.ten_danh_muc || 'Tin tức'}</p><h3><Link to={`/tin-tuc/${item.duong_dan}`}>{item.tieu_de}</Link></h3><p>{item.tom_tat || item.noi_dung?.slice(0, 180)}</p><Link className="hp-text-link" to={`/tin-tuc/${item.duong_dan}`}>Đọc bài viết <Arrow /></Link></article>)}</div> : news && !news.error ? <p className="hp-news-intro">Góc chia sẻ về học tập, tiếng Hàn và những hoạt động của trung tâm. Đón đọc các cập nhật tiếp theo từ HP.</p> : <ContentState result={news} name="bài viết" />}
+      </div></section>}
+
+      <HomeConsultation />
     </div>
   </>
 }

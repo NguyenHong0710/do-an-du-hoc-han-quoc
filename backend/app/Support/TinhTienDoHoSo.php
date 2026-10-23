@@ -12,13 +12,20 @@ class TinhTienDoHoSo
         'Chuẩn bị giấy tờ', 'Dịch thuật hồ sơ', 'Xin tem tím', 'Xin tem vàng', 'Hoàn thiện hồ sơ'];
 
     // Read model only: never persist derived statuses, dates or percentages.
-    public static function calculate(Collection $catalog, Collection $rows, Collection $documents, bool $confirmed, bool $internal, ?array $review = null): array
+    public static function calculate(Collection $catalog, Collection $rows, Collection $documents, bool $confirmed, bool $internal, ?array $review = null, ?array $workflow = null): array
     {
         $stages = $catalog->keyBy('ma_giai_doan');
         $progress = $rows->keyBy('giai_doan_ho_so_id');
         $codes = [...KhoiTaoHoSoDuHoc::CHINH, ...KhoiTaoHoSoDuHoc::CON];
         $warnings = [];
         $doc = self::documents($documents, $confirmed, $review);
+        if ($workflow) {
+            $selected = collect($workflow['items'])->where('yeu_cau_nop', true);
+            $done = $selected->where('scan_da_duyet', true)->count();
+            $doc = [...$doc, 'tong_so' => $selected->count(), 'so_ap_dung' => $selected->count(),
+                'so_hoan_thanh' => $done, 'so_mien' => 0, 'da_xac_nhan' => $workflow['hoan_thanh'],
+                'phan_tram_tam_tinh' => $selected->count() ? $done / $selected->count() * 100 : null, 'canh_bao' => []];
+        }
         foreach ($doc['canh_bao'] as $warning) {
             $warnings[] = $warning;
         }
@@ -70,7 +77,29 @@ class TinhTienDoHoSo
             ];
             array_push($warnings, ...$nodeWarnings);
         }
-        $children = collect(KhoiTaoHoSoDuHoc::CON)->map(fn ($code) => $nodes[$code]);
+        if ($workflow !== null) {
+            foreach (QuyTrinhBuoc03::ORDER as $index => $code) {
+                $step = $workflow['buoc'][$code] ?? null;
+                $node = &$nodes[$code];
+                $node['thu_tu'] = $index + 1;
+                $node['trang_thai_hieu_luc'] = $step['trang_thai'] ?? null;
+                $node['phan_tram'] = ! $step || $step['trang_thai'] === null || $step['trang_thai'] === 'NOT_APPLICABLE' ? null : ($step['trang_thai'] === 'COMPLETED' ? 100.0 : 0.0);
+                $node['phan_tram_tam_tinh'] = null;
+                $node['quy_trinh_buoc03'] = true;
+                $node['can_ra_soat_lai'] = $step['can_ra_soat_lai'] ?? false;
+                if ($code === 'DICH_THUAT_HO_SO') $node['ten_giai_doan'] = 'Dịch thuật và công chứng';
+                if (in_array($code, ['CHUAN_BI_GIAY_TO', 'DICH_THUAT_HO_SO'], true)) {
+                    $node['cach_xac_dinh'] = 'TU_GIAY_TO';
+                    $node['ngay_bat_dau'] = $node['ngay_hoan_thanh'] = null;
+                }
+                $messages = $step['thieu'] ?? $workflow['thieu'];
+                if ($step['can_ra_soat_lai'] ?? false) array_unshift($messages, 'Giấy tờ hoặc công đoạn trước đã thay đổi; phải rà soát và xác nhận lại. Mốc cũ được giữ trong lịch sử.');
+                $node['canh_bao'] = $messages ? [['ma' => 'BUOC03_CAN_HOAN_TAT', 'noi_dung' => 'Còn '.count($messages).' điều kiện cần kiểm tra tại Bước 03.']] : [];
+                if (! $step || ($step['can_ra_soat_lai'] ?? false)) $node['ngay_hoan_thanh'] = null;
+                unset($node);
+            }
+        }
+        $children = collect($workflow !== null ? QuyTrinhBuoc03::ORDER : KhoiTaoHoSoDuHoc::CON)->map(fn ($code) => $nodes[$code]);
         $parent = &$nodes['CHUAN_BI_XU_LY_GIAY_TO'];
         $parent['buoc_con'] = $children->all();
         if ($parent['du_lieu_hop_le'] && $children->every(fn ($node) => $node['du_lieu_hop_le'])) {

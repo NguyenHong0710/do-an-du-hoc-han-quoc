@@ -16,7 +16,7 @@ export default function Footer() {
         </div>
         <nav aria-labelledby="hp-footer-quick"><h2 id="hp-footer-quick">Liên kết nhanh</h2><ul>{quickLinks.map(([path, label]) => <li key={path}><Link to={path}>{label}</Link></li>)}</ul></nav>
         <nav aria-labelledby="hp-footer-support"><h2 id="hp-footer-support">Hỗ trợ</h2><ul><li><Link to="/lien-he">Đăng ký tư vấn</Link></li><li><Link to="/dang-nhap">Đăng nhập</Link></li><li><Link to="/dang-ky">Đăng ký tài khoản</Link></li></ul></nav>
-        <div className="hp-footer-phone"><h2>Thông tin liên hệ</h2><p>Điện thoại Việt Nam</p><a href="tel:+84399993602">(+84) 399 993 602</a><a href="tel:+84969839841">(+84) 969 839 841</a><p className="hp-footer-phone-note">Kết nối với HP để trao đổi về nhu cầu tư vấn và hỗ trợ.</p></div>
+        <div className="hp-footer-phone"><h2>Thông tin liên hệ</h2><p>Điện thoại Việt Nam</p><span className="hp-footer-phone-value">(+84) 399 993 602</span><span className="hp-footer-phone-value">(+84) 969 839 841</span><p className="hp-footer-phone-note">Kết nối với HP để trao đổi về nhu cầu tư vấn và hỗ trợ.</p></div>
       </div>
       <div className="hp-footer-offices">
         <div><h2>Việt Nam · Hải Phòng</h2><address>TDP Tân Dương 1, phường Thủy Nguyên, Hải Phòng</address></div>

@@ -1,0 +1,26 @@
+.about-admin { min-width: 0; }
+.about-admin .about-editor-panel { padding: 24px; margin-bottom: 20px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+.about-admin .about-editor-panel > h2 { font-size: 20px; margin-bottom: 20px; }
+.about-admin .about-editor-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.about-admin .about-editor-actions > .form-select { width: auto; max-width: 100%; }
+.about-admin .about-editor-actions .btn { min-height: 40px; }
+.about-admin .about-block-editor { border: 1px solid var(--border-strong); border-radius: 12px; margin-bottom: 20px; overflow: hidden; }
+.about-admin .about-block-toolbar { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 18px; background: var(--surface-tint); }
+.about-admin .about-block-editor summary { padding: 16px 18px; cursor: pointer; overflow-wrap: anywhere; }
+.about-admin .about-block-fields { padding: 0 18px 20px; }
+.about-admin .about-image-editor { margin-top: 16px; }
+.about-admin .about-image-preview { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin: 16px 0; }
+.about-admin .about-image-preview img { width: 240px; max-width: 100%; aspect-ratio: 4 / 3; border-radius: 12px; background: var(--surface-tint); }
+.about-admin .about-card-editors { margin-top: 20px; }
+.about-admin .about-card-editor { padding: 18px; border: 1px solid var(--border); border-radius: 12px; margin-bottom: 18px; }
+.about-admin .about-card-editor legend { float: none; width: auto; font-size: 16px; font-weight: 700; padding-inline: 8px; }
+.about-admin .about-editor-save { padding: 20px 0; }
+.about-admin .about-preview { margin-top: 24px; border: 1px solid var(--border-strong); border-radius: 16px; overflow: hidden; background: var(--canvas); }
+.about-admin .about-preview-label { padding: 12px 20px; background: var(--surface-tint); font-weight: 600; }
+.about-admin .about-preview .hp-about { max-width: 100%; }
+@media (max-width: 575px) {
+  .about-admin .about-editor-panel { padding: 18px 14px; }
+  .about-admin .about-block-toolbar { padding: 12px; }
+  .about-admin .about-block-fields { padding: 0 12px 16px; }
+  .about-admin .about-card-editor { padding: 12px; }
+}

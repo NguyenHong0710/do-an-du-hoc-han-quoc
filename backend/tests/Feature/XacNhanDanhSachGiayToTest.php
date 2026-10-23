@@ -56,10 +56,23 @@ class XacNhanDanhSachGiayToTest extends DangKyTruongTestCase
         return '/ho-so-du-hoc/'.$this->file->id;
     }
 
+    // The public list no longer exposes the retired confirmation workflow.
+    // Retain these pre-migration safety tests against its internal compatibility service.
+    private function legacyReview($file, NguoiDung $user): array
+    {
+        return DB::transaction(function () use ($file, $user) {
+            $file=$file->fresh();
+            $docs=$file->giayToHoSo()->with(['loaiGiayTo','phienBanHienTai'])->withMax('lichSu','id')->orderBy('id')->get();
+            return \App\Support\XacNhanDanhSachGiayTo::review($file,$docs,$user);
+        });
+    }
+
     private function review(?NguoiDung $user = null): array
     {
-        return $this->api('GET', $this->base().'/giay-to?per_page=1', [], $user ?? $this->admin)
-            ->assertOk()->assertJsonCount(1, 'data.items')->json('data.xac_nhan_danh_sach');
+        $user??=$this->admin;
+        $this->api('GET', $this->base().'/giay-to?per_page=1', [], $user)
+            ->assertOk()->assertJsonCount(1, 'data.items')->assertJsonPath('data.xac_nhan_danh_sach',null);
+        return $this->legacyReview($this->file,$user);
     }
 
     private function confirm(string $token, ?NguoiDung $user = null)
@@ -361,7 +374,7 @@ class XacNhanDanhSachGiayToTest extends DangKyTruongTestCase
 
     public function test_empty_list_and_foreign_or_forged_tokens_are_rejected(): void
     {
-        $foreign = $this->api('GET', '/ho-so-du-hoc/'.$this->otherFile->id.'/giay-to', [], $this->admin)->assertOk()->json('data.xac_nhan_danh_sach.ma_ra_soat');
+        $foreign = $this->legacyReview($this->otherFile,$this->admin)['ma_ra_soat'];
         $this->confirm($foreign)->assertConflict();
         $this->confirm(str_repeat('a', 64))->assertConflict();
         $token = $this->review()['ma_ra_soat'];
@@ -369,7 +382,8 @@ class XacNhanDanhSachGiayToTest extends DangKyTruongTestCase
         DB::table('giay_to_ho_so')->whereIn('id', $ids)->update(['phien_ban_hien_tai_id' => null]);
         DB::table('phien_ban_giay_to')->whereIn('giay_to_ho_so_id', $ids)->delete();
         $this->file->giayToHoSo()->delete();
-        $this->api('GET', $this->base().'/giay-to', [], $this->admin)->assertOk()->assertJsonPath('data.xac_nhan_danh_sach.can_xac_nhan', false);
+        $this->api('GET', $this->base().'/giay-to', [], $this->admin)->assertOk()->assertJsonPath('data.xac_nhan_danh_sach', null);
+        $this->assertFalse($this->legacyReview($this->file,$this->admin)['can_xac_nhan']);
         $this->confirm($token)->assertConflict();
     }
 
@@ -428,6 +442,8 @@ class XacNhanDanhSachGiayToTest extends DangKyTruongTestCase
 
     public function test_registration_updates_refresh_context_without_touching_timeline_or_general_confirmation(): void
     {
+        // This test covers source isolation; the real Step 03 prerequisite has its own integration suite.
+        $this->mock(\App\Support\DieuKienNopSauBuoc03::class, fn ($mock) => $mock->shouldReceive('check')->andReturnNull());
         $this->confirm($this->review()['ma_ra_soat'])->assertOk();
         $confirmation = $this->file->fresh()->chot_giay_to_luc->toISOString();
         $before = DB::table('tien_do_ho_so')->get()->toJson();
