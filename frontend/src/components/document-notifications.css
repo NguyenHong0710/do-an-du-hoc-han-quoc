@@ -1,10 +1,40 @@
 .document-notifications { position: relative; font-size: 14px; color: #193b52; }
-.document-notifications > summary { padding: 10px; cursor: pointer; }
-.document-notifications-panel { position: absolute; right: 0; top: 100%; z-index: 1050; width: min(380px, 92vw); max-height: 70dvh; overflow: auto; padding: 16px; border: 1px solid #dbe5ec; border-radius: 8px; background: white; box-shadow: 0 8px 32px #193b5226; }
+.document-notifications > .notification-bell { position: relative; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid #dbe5ec; border-radius: 50%; list-style: none; background: #fff; color: #24536f; }
+.notification-bell { text-decoration: none; }
+.notification-bell:hover { background: #edf6fc; border-color: #9abed4; }
+.notification-bell:focus-visible, .notification-filters button:focus-visible { outline: 3px solid #76add0; outline-offset: 3px; }
+.notification-badge { position: absolute; top: -5px; right: -6px; min-width: 20px; height: 20px; padding: 0 4px; border: 2px solid white; border-radius: 12px; background: #b53643; color: white; font-size: 10px; line-height: 16px; font-weight: 700; text-align: center; }
+.hp-header-tools { display: flex; align-items: center; gap: 14px; }
+@media (min-width: 992px) { .hp-header-tools { order: 3; margin-left: 16px; } }
+.document-notifications-panel { padding: 16px; border: 1px solid #dbe5ec; border-radius: 8px; background: white; }
 .document-notifications-panel ul { list-style: none; padding: 0; margin: 12px 0; }
 .document-notifications-panel li { padding: 12px 8px; border-bottom: 1px solid #dbe5ec; overflow-wrap: anywhere; }
 .document-notifications-panel li p { margin: 6px 0; white-space: pre-wrap; }
 .document-notifications-panel .is-unread { background: #f1f8fe; }
 .document-notifications-panel small { display: block; color: #526879; }
 .document-notifications-panel li > div { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
-@media (max-width: 700px) { .document-notifications-panel { position: fixed; left: 12px; right: 12px; top: 84px; width: auto; max-height: calc(100dvh - 110px); } .document-notifications-panel .btn, .document-notifications-panel a { min-height: 44px; display: inline-flex; align-items: center; } }
+.notification-toolbar, .notification-pagination { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.hp-notifications-page { padding-top: 28px; padding-bottom: 60px; color: #193b52; min-width: 0; }
+.hp-notifications-page > header { margin: 24px 0; }
+.hp-notifications-page h1 { font-size: clamp(28px, 4vw, 38px); font-weight: 750; }
+.hp-notifications-page > header > p:last-child { color: #627586; }
+.notification-back { display: inline-flex; align-items: center; min-height: 44px; }
+.notifications-full-page { font-size: 16px; }
+.notifications-full-page .document-notifications-panel { padding: 24px; border-radius: 12px; }
+.notification-filters { display: flex; gap: 6px; padding: 4px; background: #f1f6fa; border-radius: 10px; }
+.notification-filters button { min-height: 44px; border: 0; border-radius: 7px; padding: 8px 18px; background: transparent; color: #31546d; }
+.notification-filters .is-active { background: #24536f; color: white; font-weight: 600; }
+.notifications-full-page ul { margin: 24px 0; display: grid; gap: 14px; }
+.notifications-full-page li { border: 1px solid #dbe5ec; border-radius: 10px; padding: 22px; }
+.notifications-full-page li.is-unread { border-left: 4px solid #3599cc; }
+.notifications-full-page li > strong { font-size: 18px; }
+.notifications-full-page li p { line-height: 1.7; margin: 10px 0; }
+.notifications-full-page small { font-size: 13px; }
+.notification-empty { margin: 24px 0 0; padding: 32px 16px; text-align: center; background: #f5f9fc; border-radius: 8px; }
+@media (max-width: 700px) {
+  .document-notifications-panel .btn, .document-notifications-panel a { min-height: 44px; display: inline-flex; align-items: center; }
+  .hp-notifications-page { padding-top: 16px; }
+  .notifications-full-page .document-notifications-panel { padding: 14px; }
+  .notifications-full-page li { padding: 16px; }
+  .notification-filters button { padding: 8px 12px; }
+}

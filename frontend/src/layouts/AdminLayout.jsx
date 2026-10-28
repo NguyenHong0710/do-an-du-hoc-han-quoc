@@ -58,7 +58,7 @@ export default function AdminLayout() {
     <header className="admin-topbar">
       <div className="admin-topbar-title">
         <button ref={menuButton} className="admin-menu-toggle" type="button" aria-label={open ? 'Đóng menu quản trị' : 'Mở menu quản trị'} aria-controls="admin-sidebar" aria-expanded={open} onClick={() => setOpenKey(open ? null : locationKey)}><AdminIcon name={open ? 'close' : 'menu'} /></button>
-        <div><span className="admin-topbar-caption">QUẢN TRỊ HỆ THỐNG</span><strong>{currentSection?.title || 'Không tìm thấy trang'}</strong></div>
+        <div><span className="admin-topbar-caption">QUẢN TRỊ HỆ THỐNG</span><strong>{pathname === '/admin/thong-bao' ? 'Thông báo' : currentSection?.title || 'Không tìm thấy trang'}</strong></div>
       </div>
       <DocumentNotifications />
       <div className="admin-account"><span className="admin-account-avatar" aria-hidden="true"><AdminIcon name="staff" /></span><div><strong>Quản trị viên</strong><span title={user.email}>{user.email}</span></div></div>

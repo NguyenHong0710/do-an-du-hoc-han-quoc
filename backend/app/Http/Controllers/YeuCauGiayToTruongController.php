@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\TaiGiayToRequest;
 use App\Http\Requests\XuLyYeuCauGiayToRequest;
 use App\Http\Requests\YeuCauGiayToTruongRequest;
 use App\Http\Resources\PhienBanGiayToResource;
@@ -103,6 +102,10 @@ class YeuCauGiayToTruongController extends Controller
 
     public function store(YeuCauGiayToTruongRequest $request, string $hoSo, string $dangKy): JsonResponse
     {
+        if (\App\Support\GiayToBoSung::ready()) {
+            $this->context($request, $hoSo, $dangKy);
+            abort(410, 'Tạo yêu cầu bổ sung tại Bước 03. Không tạo checklist riêng tại Bước 04.');
+        }
         return $this->mutation(fn () => XuLyYeuCauGiayTo::metadata($request->user(), $hoSo, $dangKy, null, $request->validated()), 201);
     }
 
@@ -116,9 +119,9 @@ class YeuCauGiayToTruongController extends Controller
         return $this->mutation(fn () => XuLyYeuCauGiayTo::act($request->user(), $hoSo, $dangKy, $yeuCau, $request->validated()));
     }
 
-    public function upload(TaiGiayToRequest $request, string $hoSo, string $dangKy, string $yeuCau): JsonResponse
+    public function upload(\App\Http\Requests\TaiBoScanRequest $request, string $hoSo, string $dangKy, string $yeuCau): JsonResponse
     {
-        return $this->mutation(fn () => XuLyYeuCauGiayTo::upload($request->user(), $hoSo, $dangKy, $yeuCau, $request->validated(), $request->file('file')), 201);
+        return $this->mutation(fn () => XuLyYeuCauGiayTo::upload($request->user(), $hoSo, $dangKy, $yeuCau, $request->validated(), $request->file('files') ?? $request->file('file')), 201);
     }
 
     public function download(Request $request, string $hoSo, string $dangKy, string $yeuCau, string $phienBan): StreamedResponse

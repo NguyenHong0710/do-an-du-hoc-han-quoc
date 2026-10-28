@@ -16,7 +16,7 @@ class LichSuTienDoHoSo extends Model
 
     protected function casts(): array
     {
-        return ['tien_do_ho_so_id' => 'integer', 'ho_so_du_hoc_id' => 'integer', 'phien_ban' => 'integer',
+        return ['chi_tiet_truoc'=>'array','chi_tiet_sau'=>'array','tien_do_ho_so_id' => 'integer', 'ho_so_du_hoc_id' => 'integer', 'phien_ban' => 'integer',
             'nguoi_cap_nhat_id' => 'integer', 'ngay_bat_dau_truoc' => 'datetime', 'ngay_bat_dau_sau' => 'datetime',
             'ngay_hoan_thanh_truoc' => 'datetime', 'ngay_hoan_thanh_sau' => 'datetime', 'created_at' => 'datetime'];
     }

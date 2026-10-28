@@ -126,6 +126,13 @@ Route::prefix('ho-so-du-hoc')->middleware(['auth:api', 'jwt.hoat_dong', 'vai_tro
 });
 
 // C1 and B1 use scoped reads/writes; Part A above stays ADMIN-only.
+Route::prefix('ho-so-du-hoc/{hoSo}/giay-to-bo-sung')->whereNumber('hoSo')
+    ->middleware(['auth:api', 'jwt.hoat_dong', 'vai_tro:ADMIN,STAFF,STUDENT'])->group(function () {
+        Route::get('/', [\App\Http\Controllers\GiayToBoSungController::class, 'index']);
+        Route::post('/', [\App\Http\Controllers\GiayToBoSungController::class, 'store'])->middleware('vai_tro:ADMIN,STAFF');
+        Route::post('/{yeuCau}/xac-nhan-gui', [\App\Http\Controllers\GiayToBoSungController::class, 'send'])->whereNumber('yeuCau')->middleware('vai_tro:ADMIN,STAFF');
+    });
+
 Route::prefix('ho-so-du-hoc/{hoSo}/dang-ky-truong/{dangKy}/lan-nop')->whereNumber(['hoSo', 'dangKy'])
     ->middleware(['auth:api', 'jwt.hoat_dong', 'vai_tro:ADMIN,STAFF,STUDENT'])->group(function () {
         Route::get('/ra-soat', [NopTruongController::class, 'review']);
@@ -172,6 +179,10 @@ Route::prefix('ho-so-du-hoc/{hoSo}/giay-to')->whereNumber('hoSo')
     });
 
 Route::middleware(['auth:api', 'jwt.hoat_dong', 'vai_tro:ADMIN,STAFF,STUDENT'])->group(function () {
+    Route::get('/ho-so-du-hoc/{hoSo}/buoc-02', [\App\Http\Controllers\Buoc02Controller::class, 'show'])->whereNumber('hoSo');
+    Route::get('/ho-so-du-hoc/{hoSo}/buoc-02/lich-su', [\App\Http\Controllers\Buoc02Controller::class, 'history'])->whereNumber('hoSo');
+    Route::patch('/ho-so-du-hoc/{hoSo}/buoc-02', [\App\Http\Controllers\Buoc02Controller::class, 'update'])->whereNumber('hoSo');
+    Route::get('/ho-so-du-hoc/{hoSo}/buoc-02/chuong-trinh', [DangKyTruongController::class, 'chuongTrinh'])->whereNumber('hoSo');
     Route::get('/ho-so-dang-ky', [DangKyTruongController::class, 'hoSo']);
     Route::get('/thong-bao', [\App\Http\Controllers\ThongBaoController::class, 'index']);
     Route::patch('/thong-bao/{id}/da-doc', [\App\Http\Controllers\ThongBaoController::class, 'read'])->whereNumber('id');

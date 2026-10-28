@@ -14,7 +14,8 @@ export async function buoc03UiHarness() {
       load(id) {
         if (id !== '\0' + entry) return
         return `import React from 'react'; import { createRoot } from 'react-dom/client';
-          import { MemoryRouter } from 'react-router-dom'; import { AuthContext } from '/src/components/AuthContext.js';
+          import { MemoryRouter, Routes, Route } from 'react-router-dom'; import { AuthContext } from '/src/components/AuthContext.js';
+          import NotificationsPage from '/src/pages/Notifications.jsx';
           import Notifications from '/src/components/DocumentNotifications.jsx'; import api from '/src/api/client.js'; import Panel from '/src/pages/documents/GiayToHoSoPanel.jsx';
           import 'bootstrap/dist/css/bootstrap.min.css'; import '/src/index.css'; import '/src/pages/admin/ho-so-detail.css';
           api.defaults.baseURL='/api'; const role=new URLSearchParams(location.search).get('role');
@@ -22,7 +23,7 @@ export async function buoc03UiHarness() {
           createRoot(document.getElementById('root')).render(h(React.StrictMode,null,h(MemoryRouter,null,
             h(AuthContext.Provider,{value:{user:{role}}},h('main',{style:{maxWidth:1200,margin:'auto',padding:16},className:role==='ADMIN'?'dossier-dashboard':''},
               h('h1',{style:{fontSize:26,margin:'16px 0'}},'Hồ sơ thử nghiệm · '+(role==='ADMIN'?'Admin':role==='STAFF'?'Nhân viên':'Học sinh')),
-              h(Notifications), h(Panel,{hoSoId:2,embedded:role==='ADMIN'}))))));`
+              h(Notifications), h(Routes,null,h(Route,{path:'/:role/thong-bao',element:h(NotificationsPage)}),h(Route,{path:'*',element:h(Panel,{hoSoId:2,embedded:role==='ADMIN'})})))))));`
       },
       configureServer(vite) {
         vite.middlewares.use('/__b03_ui__', async (_req, res, next) => {
@@ -86,6 +87,7 @@ export async function buoc03UiHarness() {
         if (request.method() === 'GET' && state.failRead && path.endsWith(state.failRead)) return send({ message: 'Không tải được dữ liệu thử nghiệm.' }, 503)
         if (request.method() === 'GET') {
           project();
+          if (path === '/api/ho-so-du-hoc/2/giay-to-bo-sung') return send({data:{san_sang:true,can_tao:false,ho_so:file(),truong_da_nop:[],items:[],pagination:{current_page:1,last_page:1,total:0}}})
           if (path.endsWith('/quy-trinh-buoc-03')) return send({ data: workflow() })
           if (path.endsWith('/tien-do')) return send({ data: { items: [{ ma_giai_doan: 'CHUAN_BI_XU_LY_GIAY_TO', buoc_con: stages.map(node => ({ ...node, can_cap_nhat: node.can_cap_nhat && !state.closed })) }] } })
           if (path.endsWith('/giay-to')) {

@@ -13,9 +13,9 @@ use Illuminate\Validation\ValidationException;
 
 class XuLyYeuCauGiayTo
 {
-    public static function write(NguoiDung $user, string $hoSo, string $dangKy, ?string $id, array $data, callable $operation): YeuCauGiayToTruong
+    public static function write(NguoiDung $user, string $hoSo, string $dangKy, ?string $id, array $data, callable $operation, array $historyMetadata = []): YeuCauGiayToTruong
     {
-        return DB::transaction(function () use ($user, $hoSo, $dangKy, $id, $data, $operation) {
+        return DB::transaction(function () use ($user, $hoSo, $dangKy, $id, $data, $operation, $historyMetadata) {
             $file = QuyenGiayTo::lockFile($user, $hoSo);
             $registration = $file->dangKyTruong()->whereKey($dangKy)->lockForUpdate()->firstOrFail();
             $doc = $id ? $registration->yeuCauGiayTo()->whereKey($id)->lockForUpdate()->firstOrFail()
@@ -23,19 +23,29 @@ class XuLyYeuCauGiayTo
                     'trang_thai' => 'NOT_SUBMITTED', 'trang_thai_ban_giay' => 'CHUA_XAC_NHAN']);
             if ($id) {
                 QuyenGiayTo::revision($doc, (int) $data['phien_ban_cap_nhat']);
+                if ($doc->gui_bo_sung_luc) QuyenDangKyTruong::loi('Yêu cầu đã gửi bổ sung, chỉ được xem. Tạo yêu cầu mới nếu trường cần thêm giấy tờ.');
+                if ($doc->ngay_yeu_cau_bo_sung) GiayToBoSung::requireSubmitted($registration);
             }
             $before = $id ? $doc->only(YeuCauGiayToTruong::PUBLIC_FIELDS) : null;
             $oldNote = $doc->ghi_chu_noi_bo;
             $event = $operation($doc, $file);
             $doc->nguoi_cap_nhat_id = $user->id;
             $doc->save();
-            $history = $doc->lichSu()->create(['su_kien' => $event, 'truoc' => $before,
-                'sau' => $doc->only(YeuCauGiayToTruong::PUBLIC_FIELDS),
+            $history = $doc->lichSu()->make(['su_kien' => $event, 'truoc' => $before,
+                // Only server-built metadata is stored here; public API snapshots use PUBLIC_FIELDS.
+                'sau' => [...$doc->only(YeuCauGiayToTruong::PUBLIC_FIELDS), ...($historyMetadata ? ['_meta' => $historyMetadata] : [])],
                 'phien_ban_truoc_id' => $before['phien_ban_duoc_chon_id'] ?? null, 'phien_ban_sau_id' => $doc->phien_ban_duoc_chon_id,
                 'noi_dung_cong_khai' => trim($data['noi_dung'] ?? '') ?: null,
                 'ghi_chu_noi_bo' => trim($data['ghi_chu_noi_bo'] ?? '') ?: null,
                 'ghi_chu_noi_bo_truoc' => $oldNote, 'ghi_chu_noi_bo_sau' => $doc->ghi_chu_noi_bo,
                 'nguoi_thuc_hien_id' => $user->id]);
+            $noticeId = GiayToBoSung::publish($file, $doc, $history, $user);
+            if ($noticeId) {
+                $after=$history->sau;
+                $after['_meta']['thong_bao_id']=$noticeId;
+                $history->sau=$after;
+            }
+            $history->save(); // Append once; history remains immutable.
             $doc->setAttribute('lich_su_max_id', $history->id);
 
             return $doc->load('phienBanDuocChon');
@@ -58,6 +68,17 @@ class XuLyYeuCauGiayTo
                 QuyenDangKyTruong::loi('Mã yêu cầu đã tồn tại trong đăng ký này.');
             }
             if (! $id) {
+                if (isset($data['ngay_yeu_cau_bo_sung'])) {
+                    GiayToBoSung::requireReady();
+                    $registration = $doc->dangKyTruong;
+                    GiayToBoSung::requireSubmitted($registration);
+                    $requested = \Carbon\CarbonImmutable::parse($data['ngay_yeu_cau_bo_sung'])->utc();
+                    if ($requested->isFuture() || $requested->lt($registration->ngay_nop)) {
+                        throw ValidationException::withMessages(['ngay_yeu_cau_bo_sung' => 'Ngày yêu cầu phải từ ngày nộp hồ sơ đến hiện tại.']);
+                    }
+                    $doc->ngay_yeu_cau_bo_sung = $requested;
+                    $doc->han_bo_sung = isset($data['han_bo_sung']) ? \Carbon\CarbonImmutable::parse($data['han_bo_sung'])->utc() : null;
+                }
                 $doc->nguon_tai_lieu = $data['nguon_tai_lieu'];
                 $doc->loai_giay_to_id = $data['loai_giay_to_id'] ?? null;
                 if ($doc->nguon_tai_lieu === 'CHUNG' && ! $file->giayToHoSo()->where('loai_giay_to_id', $doc->loai_giay_to_id)->exists()) {
@@ -190,7 +211,7 @@ class XuLyYeuCauGiayTo
         });
     }
 
-    public static function upload(NguoiDung $user, string $hoSo, string $dangKy, string $id, array $data, UploadedFile $upload): YeuCauGiayToTruong
+    public static function upload(NguoiDung $user, string $hoSo, string $dangKy, string $id, array $data, UploadedFile|array $upload): YeuCauGiayToTruong
     {
         $file = QuyenDangKyTruong::hoSo($user)->findOrFail($hoSo);
         $doc = $file->dangKyTruong()->findOrFail($dangKy)->yeuCauGiayTo()->findOrFail($id);
@@ -198,7 +219,7 @@ class XuLyYeuCauGiayTo
             QuyenDangKyTruong::loi('Chỉ tải tài liệu riêng không được miễn cho hồ sơ đang xử lý.');
         }
 
-        return FileGiayTo::store($upload, 'yeu-cau-truong/'.$doc->id, fn ($metadata) => self::write($user, $hoSo, $dangKy, $id, $data, function ($doc) use ($user, $metadata) {
+        return BoScan::store(is_array($upload) ? $upload : [$upload], 'yeu-cau-truong/'.$doc->id, fn ($metadata) => self::write($user, $hoSo, $dangKy, $id, $data, function ($doc) use ($user, $metadata) {
             if ($doc->nguon_tai_lieu !== 'RIENG' || $doc->trang_thai === 'NOT_REQUIRED') {
                 QuyenDangKyTruong::loi('Yêu cầu đã thay đổi. Hãy tải lại.');
             }

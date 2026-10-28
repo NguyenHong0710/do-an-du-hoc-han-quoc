@@ -26,11 +26,16 @@ class ThongBaoController extends Controller
         $ready = ThongBaoGiayTo::ready();
         if ($ready) $query->with('suKienGiayTo');
         $page = $query->orderByDesc('id')->paginate(20);
+        $supplements = \App\Support\GiayToBoSung::ready() ? \App\Models\LichSuYeuCauGiayTo::query()
+            ->whereIn('sau->_meta->thong_bao_id',$page->getCollection()->pluck('id'))
+            ->whereHas('yeuCauGiayTo.dangKyTruong',fn($q)=>$q->whereIn('ho_so_du_hoc_id',QuyenDangKyTruong::hoSo($request->user())->select('ho_so_du_hoc.id')))
+            ->get()->keyBy(fn($event)=>(string)data_get($event->sau,'_meta.thong_bao_id')) : collect();
         return response()->json(['success' => true, 'data' => ['san_sang' => $ready, 'chua_doc' => $unread,
-            'items' => $page->getCollection()->map(function ($notice) use ($request, $ready) {
+            'items' => $page->getCollection()->map(function ($notice) use ($request, $ready, $supplements) {
                 $doc = $ready && $notice->suKienGiayTo?->su_kien !== 'LUU_DANH_SACH' ? $notice->suKienGiayTo?->giay_to_ho_so_id : null;
                 $prefix = match ($request->user()->role) { 'ADMIN' => '/admin/ho-so/', 'STAFF' => '/staff/ho-so/', default => '/hoc-sinh/ho-so/' };
                 $url = $notice->ho_so_du_hoc_id ? $prefix.$notice->ho_so_du_hoc_id.($request->user()->role === 'ADMIN' ? '' : '/giay-to').($doc ? '?giayTo='.$doc : '').'#giay-to-ho-so' : null;
+                if ($event=$supplements->get((string)$notice->id)) $url=$prefix.$notice->ho_so_du_hoc_id.($request->user()->role==='ADMIN'?'':'/giay-to').'?yeuCau='.$event->yeu_cau_giay_to_truong_id.'#giay-to-ho-so';
                 return [...$notice->only(['id', 'tieu_de', 'noi_dung', 'da_doc', 'created_at']), 'url' => $url];
             }), 'pagination' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage()]]]);
     }

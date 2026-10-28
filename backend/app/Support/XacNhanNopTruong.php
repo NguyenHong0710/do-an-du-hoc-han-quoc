@@ -12,6 +12,10 @@ class XacNhanNopTruong
     public static function submit(NguoiDung $user, string $hoSo, string $dangKy, array $data): array
     {
         abort_unless(in_array($user->role, ['ADMIN', 'STAFF'], true), 403);
+        if (GiayToBoSung::ready()) {
+            QuyenDangKyTruong::hoSo($user)->findOrFail($hoSo)->dangKyTruong()->findOrFail($dangKy);
+            abort(410, 'Nộp theo checklist đã ngừng sử dụng. Ghi nhận nộp hồ sơ tại Bước 04; gửi bổ sung tại Bước 03.');
+        }
 
         return DB::transaction(function () use ($user, $hoSo, $dangKy, $data) {
             $file = QuyenGiayTo::lockFile($user, $hoSo);
@@ -27,6 +31,7 @@ class XacNhanNopTruong
             }
             $review = RaSoatNopTruong::inspect($file, $registration);
             app(DieuKienNopSauBuoc03::class)->check($file, $data['nop_luc']);
+            app(DieuKienNopBuoc02::class)->check($file, $registration, $data['nop_luc'], $data['ghi_chu_noi_bo'] ?? null, true, (bool) ($data['xac_nhan_ngoai_lich'] ?? false));
             if (! hash_equals($review['ma_ra_soat'], $data['ma_ra_soat'])) {
                 QuyenDangKyTruong::loi('Dữ liệu đã thay đổi sau rà soát. Hãy tải lại và kiểm tra trước khi xác nhận.');
             }
@@ -50,7 +55,7 @@ class XacNhanNopTruong
                 $registration->fill(['trang_thai' => 'DA_NOP', 'ngay_nop' => $date, 'chot_giay_to_luc' => now(), 'nguoi_chot_giay_to_id' => $user->id, 'nguoi_cap_nhat_id' => $user->id])->save();
             }
             $registration->lichSu()->create(['su_kien' => $last ? 'NOP_BO_SUNG' : 'NOP_LAN_DAU', 'trang_thai_truoc' => $old,
-                'trang_thai_sau' => $registration->trang_thai, 'nguoi_thuc_hien_id' => $user->id, 'lan_nop_id' => $submission->id]);
+                'trang_thai_sau' => $registration->trang_thai, 'nguoi_thuc_hien_id' => $user->id, 'lan_nop_id' => $submission->id, 'ly_do' => $data['ghi_chu_noi_bo'] ?? null]);
 
             return [$submission, false];
         }, 3);
@@ -59,6 +64,10 @@ class XacNhanNopTruong
     public static function feedback(NguoiDung $user, string $hoSo, string $dangKy, string $lanNop, array $data): void
     {
         abort_unless(in_array($user->role, ['ADMIN', 'STAFF'], true), 403);
+        if (GiayToBoSung::ready()) {
+            QuyenDangKyTruong::hoSo($user)->findOrFail($hoSo)->dangKyTruong()->findOrFail($dangKy);
+            abort(410, 'Tạo và xử lý yêu cầu bổ sung tại Bước 03. Lịch sử checklist vẫn được giữ.');
+        }
         DB::transaction(function () use ($user, $hoSo, $dangKy, $lanNop, $data) {
             $file = QuyenGiayTo::lockFile($user, $hoSo);
             $registration = $file->dangKyTruong()->whereKey($dangKy)->lockForUpdate()->firstOrFail();

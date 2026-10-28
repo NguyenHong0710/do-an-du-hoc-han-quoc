@@ -1,4 +1,5 @@
 import ScanVersionFiles from './ScanVersionFiles.jsx'
+import ScanFilesInput from './ScanFilesInput.jsx'
 import { useEffect, useRef, useState } from 'react'
 import api from '../../api/client.js'
 import { useAuth } from '../../components/AuthContext.js'
@@ -115,19 +116,22 @@ function RequirementForm({ base, doc, onSaved }) {
   </fieldset></form>
 }
 
-function RequirementDetail({ base, listBase, editable, manager, onSaved, onClose }) {
+export function RequirementDetail({ base, listBase, editable: mayEdit, manager, onSaved, onClose, supplement = false, expectedRevision, onBusyChange }) {
   const [doc, setDoc] = useState(null)
+  const stale=doc && expectedRevision!=null && doc.phien_ban_cap_nhat!==expectedRevision
+  const editable = mayEdit && !doc?.gui_bo_sung_luc && !stale
   const [versions, setVersions] = useState(null)
   const [history, setHistory] = useState(null)
   const [pages, setPages] = useState({ versions: 1, history: 1 })
   const [error, setError] = useState('')
   const [editing, setEditing] = useState(false)
-  const [file, setFile] = useState(null)
+  const [files, setFiles] = useState([])
   const [action, setAction] = useState('')
   const [reason, setReason] = useState('')
   const [note, setNote] = useState('')
   const [paper, setPaper] = useState('')
   const state = useMutation(onSaved)
+  useEffect(()=>{onBusyChange?.(state.busy)},[state.busy,onBusyChange])
   const { preview, setPreview, getFile } = useGiayToFiles(base, setError)
   useEffect(() => {
     const controller = new AbortController()
@@ -146,9 +150,9 @@ function RequirementDetail({ base, listBase, editable, manager, onSaved, onClose
   }, [base, pages.history])
   function upload(event) {
     event.preventDefault()
-    if (!file || file.size < 1 || file.size > 10485760 || !/\.(jpe?g|png|pdf)$/i.test(file.name)) { state.setError('Chọn JPG/JPEG, PNG hoặc PDF từ 1 byte đến 10 MB.'); return }
+    if (!files.length || files.length>20 || files.some(file=>file.size<1 || !/\.(jpe?g|png|pdf)$/i.test(file.name)) || files.reduce((total,file)=>total+file.size,0)>10485760) { state.setError('Chọn tối đa 20 ảnh/PDF, tổng dung lượng không quá 10 MB.'); return }
     const payload = new FormData()
-    payload.append('file', file); payload.append('phien_ban_cap_nhat', String(doc.phien_ban_cap_nhat))
+    files.forEach(file=>payload.append(files.length===1?'file':'files[]',file)); payload.append('phien_ban_cap_nhat', String(doc.phien_ban_cap_nhat))
     state.run('POST', `${base}/phien-ban`, payload)
   }
   function process(event) {
@@ -169,10 +173,12 @@ function RequirementDetail({ base, listBase, editable, manager, onSaved, onClose
     actions.push(...(doc.trang_thai === 'NOT_REQUIRED' ? ['BO_MIEN'] : ['YEU_CAU_BO_SUNG', 'MIEN']))
     if (doc.yeu_cau_ban_giay) actions.push('BAN_GIAY')
   }
-  return <section className="dk-subpanel mt-4"><div className="dk-actions dk-heading"><h4 className="h5">{doc?.ten_yeu_cau || 'Chi tiết yêu cầu'}</h4><button className="btn btn-outline-secondary" onClick={onClose} disabled={state.busy}>Đóng chi tiết</button></div>
+  return <section className="dk-subpanel mt-4"><div className="dk-actions dk-heading"><h4 className="h5">{doc?.ten_yeu_cau || 'Chi tiết yêu cầu'}</h4>{!supplement && <button className="btn btn-outline-secondary" onClick={onClose} disabled={state.busy}>Đóng chi tiết</button>}</div>
     {error && <div className="alert alert-danger" role="alert">{error}</div>}<MutationError state={state} />
+    {stale && <p role="alert" className="alert alert-warning">Yêu cầu đã thay đổi. Đóng và mở lại chi tiết để xem phiên bản mới trước khi thao tác.</p>}
     {!doc ? <p role="status">{error ? 'Chưa tải được yêu cầu.' : 'Đang tải…'}</p> : <>
-      <p>{sourceLabel[doc.nguon_tai_lieu]} · <strong>{trangThaiGiayTo[doc.trang_thai]}</strong></p><p className="dk-text">{doc.mo_ta}</p>
+      <p>{sourceLabel[doc.nguon_tai_lieu]} · <strong>{doc.tinh_trang_bo_sung || trangThaiGiayTo[doc.trang_thai]}</strong></p><p className="dk-text">{doc.mo_ta}</p>
+      {doc.gui_bo_sung_luc && <p>Ngày gửi: {thoiDiem(doc.gui_bo_sung_luc)} · {doc.nguoi_xac_nhan_gui}</p>}
       <p>Bản giấy: {doc.yeu_cau_ban_giay ? trangThaiBanGiay[doc.trang_thai_ban_giay] : 'Không yêu cầu'}{doc.ngay_nhan_ban_giay && ` · Nhận ${thoiDiem(doc.ngay_nhan_ban_giay)}`}</p>
       {doc.noi_dung_yeu_cau_bo_sung && <p className="dk-text"><strong>Yêu cầu bổ sung: </strong>{doc.noi_dung_yeu_cau_bo_sung}</p>}{doc.ly_do_khong_yeu_cau && <p className="dk-text">Lý do miễn: {doc.ly_do_khong_yeu_cau}</p>}
       {manager && doc.ghi_chu_noi_bo && <p className="dk-text">Nội bộ: {doc.ghi_chu_noi_bo}</p>}
@@ -181,21 +187,23 @@ function RequirementDetail({ base, listBase, editable, manager, onSaved, onClose
       </div> : <p>Chưa có phiên bản được chọn.</p>}
       <GiayToPreview preview={preview} onClose={() => setPreview(null)} />
       {editable && manager && <><button className="btn btn-outline-primary mb-3" onClick={() => setEditing(!editing)}>{editing ? 'Đóng sửa yêu cầu' : 'Sửa yêu cầu'}</button>{editing && <RequirementForm base={listBase} doc={doc} onSaved={onSaved} />}</>}
-      {editable && doc.trang_thai !== 'NOT_REQUIRED' && (doc.nguon_tai_lieu === 'RIENG' ? <form className="gt-form dk-subpanel" onSubmit={upload}><fieldset disabled={state.disabled}><legend className="h5">Tải tài liệu riêng</legend><label className="form-label d-block">JPG/JPEG, PNG hoặc PDF · tối đa 10 MB<input className="form-control" type="file" accept=".jpg,.jpeg,.png,.pdf" required onChange={(e) => setFile(e.target.files?.[0] || null)} /></label><p className="small text-muted">Ảnh tối đa 6000 px mỗi chiều và 24 triệu điểm ảnh. Mỗi lần tải tạo phiên bản mới, giữ file cũ.</p><button className="btn btn-primary" disabled={!file}>{state.busy ? 'Đang tải…' : 'Tải lên'}</button></fieldset></form> : manager && <CommonPicker base={base} doc={doc} onSaved={onSaved} />)}
+      {editable && doc.trang_thai !== 'NOT_REQUIRED' && (doc.nguon_tai_lieu === 'RIENG' ? <form className="gt-form dk-subpanel" onSubmit={upload}><fieldset disabled={state.disabled}><legend className="h5">Tải tài liệu riêng</legend><ScanFilesInput id={`supplement-files-${doc.id}`} files={files} onChange={setFiles} disabled={state.disabled}/><p className="small text-muted">Ảnh tối đa 6000 px mỗi chiều và 24 triệu điểm ảnh. Mỗi lần tải tạo phiên bản mới, giữ file cũ.</p><button className="btn btn-primary" disabled={!files.length}>{state.busy ? 'Đang tải…' : 'Tải lên'}</button></fieldset></form> : manager && <CommonPicker base={base} doc={doc} onSaved={onSaved} />)}
       {editable && manager && <form className="gt-form dk-subpanel" onSubmit={process}><fieldset disabled={state.disabled}><legend className="h5">Đánh giá yêu cầu của trường</legend>
         <label className="form-label d-block">Thao tác<select className="form-select" required value={action} onChange={(e) => { setAction(e.target.value); setReason(''); setNote(''); setPaper('') }}><option value="">Chọn thao tác</option>{actions.map((value) => <option key={value} value={value}>{events[value]}</option>)}</select></label>
         {canChiRoPhienBan(action) && <p>Áp dụng cho phiên bản {doc.phien_ban_duoc_chon.so_phien_ban}: {doc.phien_ban_duoc_chon.ten_file_goc}.</p>}
         {action === 'BAN_GIAY' && <label className="form-label d-block">Bản giấy<select className="form-select" value={paper} required onChange={(e) => setPaper(e.target.value)}><option value="">Chọn trạng thái</option>{['CHUA_NHAN', 'DA_NHAN'].filter((v) => v !== doc.trang_thai_ban_giay).map((v) => <option value={v} key={v}>{trangThaiBanGiay[v]}</option>)}</select></label>}
         {action && <><label className="form-label d-block">Nội dung / lý do cho học sinh{canLyDo(action, doc) ? ' *' : ''}<textarea className="form-control" value={reason} onChange={(e) => setReason(e.target.value)} required={canLyDo(action, doc)} rows={3} maxLength={4000} /></label><label className="form-label d-block">Ghi chú nội bộ<textarea className="form-control" value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={4000} /></label><button className="btn btn-primary">{state.busy ? 'Đang lưu…' : 'Lưu đánh giá'}</button></>}
       </fieldset></form>}
+      <details open={supplement ? undefined : true}><summary>Lịch sử phiên bản và xử lý giấy tờ</summary>
       <h4 className="h5 mt-4">Lịch sử phiên bản{doc.nguon_tai_lieu === 'CHUNG' ? ' đã sử dụng' : ' riêng'}</h4>
       {!versions ? <p>Đang tải phiên bản…</p> : <>{!versions.items.length ? <p>Chưa có phiên bản.</p> : <ol className="dk-history">{versions.items.map((v) => <li key={v.id}><strong>Phiên bản {v.so_phien_ban}</strong> · {v.ten_file_goc}<p>{thoiDiem(v.created_at)} · {trangThaiPhienBan[v.trang_thai_duyet]}</p>{v.ly_do_tu_choi && <p className="dk-text">{v.ly_do_tu_choi}</p>}{fileButtons(v)}</li>)}</ol>}<RegistrationPagination pagination={versions.pagination} onPage={(page) => { setVersions(null); setPages({ ...pages, versions: page }) }} /></>}
       <h4 className="h5 mt-4">Lịch sử yêu cầu</h4>
-      {!history ? <p>Đang tải lịch sử…</p> : <>{!history.items.length ? <p>Chưa có lịch sử.</p> : <ol className="dk-history">{history.items.map((event) => <li key={event.id}><strong>{events[event.su_kien]}</strong> · {thoiDiem(event.created_at)}{manager && ` · Tài khoản #${event.nguoi_thuc_hien_id}`}<p>{event.truoc ? `${trangThaiGiayTo[event.truoc.trang_thai]} → ` : ''}{trangThaiGiayTo[event.sau.trang_thai]}</p>
+      {!history ? <p>Đang tải lịch sử…</p> : <>{!history.items.length ? <p>Chưa có lịch sử.</p> : <ol className="dk-history">{history.items.map((event) => <li key={event.id}><strong>{event.sau?.gui_bo_sung_luc && !event.truoc?.gui_bo_sung_luc ? 'Đã gửi bổ sung' : events[event.su_kien]}</strong> · {thoiDiem(event.created_at)}{manager && ` · Tài khoản #${event.nguoi_thuc_hien_id}`}<p>{event.truoc ? `${trangThaiGiayTo[event.truoc.trang_thai]} → ` : ''}{trangThaiGiayTo[event.sau.trang_thai]}</p>
         {event.noi_dung_cong_khai && <p className="dk-text">{event.noi_dung_cong_khai}</p>}
         {manager && event.ghi_chu_noi_bo && <p className="dk-text text-muted">Nội bộ: {event.ghi_chu_noi_bo}</p>}
         <details><summary>Thông tin thay đổi</summary><div className="gt-grid">{[['Trước', event.truoc], ['Sau', event.sau]].map(([label, snapshot]) => <div key={label}><strong>{label}</strong>{snapshot ? <><p>{snapshot.ma_yeu_cau} · {snapshot.ten_yeu_cau}</p><p className="dk-text">{snapshot.mo_ta}</p><p>File #{snapshot.phien_ban_duoc_chon_id || '—'} · Bản giấy: {snapshot.yeu_cau_ban_giay ? trangThaiBanGiay[snapshot.trang_thai_ban_giay] : 'Không yêu cầu'}{snapshot.ngay_nhan_ban_giay && ` · ${thoiDiem(snapshot.ngay_nhan_ban_giay)}`}</p><p className="dk-text">{snapshot.noi_dung_yeu_cau_bo_sung || snapshot.ly_do_khong_yeu_cau}</p></> : <p>Chưa có yêu cầu.</p>}</div>)}</div></details>
       </li>)}</ol>}<RegistrationPagination pagination={history.pagination} onPage={(page) => { setHistory(null); setPages({ ...pages, history: page }) }} /></>}
+      </details>
     </>}
   </section>
 }

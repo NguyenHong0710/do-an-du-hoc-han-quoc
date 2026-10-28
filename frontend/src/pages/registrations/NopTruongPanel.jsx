@@ -6,6 +6,8 @@ import { loiDangKy, thoiDiem } from './dangKyTruong.js'
 import { RegistrationPagination } from './DangKyTruongPanel.jsx'
 import { useGiayToFiles } from '../documents/useGiayToFiles.js'
 import { GiayToPreview } from '../documents/fileGiayTo.jsx'
+import { AdmissionNotice } from './ProgramIdentity.jsx'
+import { outsideAdmissionSchedule } from './programPresentation.js'
 
 const feedbackLabels = { CHAP_NHAN: 'Trường chấp nhận giấy tờ', YEU_CAU_BO_SUNG: 'Trường yêu cầu bổ sung', TU_CHOI: 'Trường từ chối giấy tờ' }
 const timestamp = (value) => `${new Date(value).toISOString().slice(0, 19)}+00:00`
@@ -21,6 +23,9 @@ export default function NopTruongPanel({ base, editable, onSaved }) {
   const [date, setDate] = useState('')
   const [note, setNote] = useState('')
   const [confirmed, setConfirmed] = useState(false)
+  const [scheduleConfirmed, setScheduleConfirmed] = useState(false)
+  const [scheduleChanged, setScheduleChanged] = useState(false)
+  const outside = outsideAdmissionSchedule(review?.lich_tuyen_sinh) || scheduleChanged
   const submitting = useRef(false)
   const pendingRequest = useRef(null)
   const url = `${base}/lan-nop`
@@ -33,19 +38,22 @@ export default function NopTruongPanel({ base, editable, onSaved }) {
   }, [url, query])
   function reload(page = query.page) {
     setReview(null); setHistory(null); setError(''); setStale(false); setConfirmed(false); setSelected(null)
+    setScheduleConfirmed(false); setScheduleChanged(false)
     pendingRequest.current = null
     setQuery((old) => ({ page, revision: old.revision + 1 }))
   }
   async function submit(event) {
     event.preventDefault()
     if (submitting.current || stale || !confirmed || !review?.du_dieu_kien) return
+    if (outside && (!scheduleConfirmed || !note.trim())) { setError('Cần xác nhận nộp ngoài lịch và nhập lý do.'); return }
     if (!window.confirm('Xác nhận hồ sơ đã thực sự được gửi cho trường tại thời điểm đã nhập? Thao tác này lưu bằng chứng và không thể sửa/xóa lần nộp.')) return
     submitting.current = true; setBusy(true); setError('')
     try {
-      pendingRequest.current ??= { loai: review.loai, ma_ra_soat: review.ma_ra_soat, ma_chong_trung: crypto.randomUUID(), nop_luc: timestamp(date), xac_nhan_nop_thuc_te: true, ghi_chu_noi_bo: note.trim() || null }
+      pendingRequest.current ??= { loai: review.loai, ma_ra_soat: review.ma_ra_soat, ma_chong_trung: crypto.randomUUID(), nop_luc: timestamp(date), xac_nhan_nop_thuc_te: true, ghi_chu_noi_bo: note.trim() || null, ...(outside ? { xac_nhan_ngoai_lich: scheduleConfirmed } : {}) }
       const { data } = await api.post(url, pendingRequest.current, { timeout: 120000 })
       onSaved(data.message)
     } catch (failure) {
+      if (failure.response?.data?.errors?.xac_nhan_ngoai_lich) { setScheduleChanged(true); setScheduleConfirmed(false) }
       setError(failure.response?.status === 409 ? '409 — Dữ liệu đã thay đổi hoặc không còn đủ điều kiện. Hãy tải lại và rà soát lại.' : loiDangKy(failure))
       setStale(failure.response?.status !== 422)
       if (failure.response?.status === 422) pendingRequest.current = null
@@ -62,7 +70,8 @@ export default function NopTruongPanel({ base, editable, onSaved }) {
       {review.yeu_cau.map((doc) => <details key={doc.id} className="mb-2"><summary>{doc.ma_yeu_cau} · {doc.ten_yeu_cau} — {doc.du_dieu_kien ? 'Đạt' : 'Chưa đạt'}</summary><ul>{doc.dieu_kien.map((check) => <li key={check.ma} className={check.dat ? 'text-success' : 'text-danger'}>{check.dat ? 'Đạt' : 'Chưa đạt'} — {check.ly_do}</li>)}</ul></details>)}
       {editable && <form onSubmit={submit} className="my-3"><fieldset disabled={busy || stale || !review.du_dieu_kien}>
         <label className="form-label d-block">Thời điểm nộp thực tế (múi giờ thiết bị)<input className="form-control" type="datetime-local" step="1" required value={date} onChange={(event) => setDate(event.target.value)} /></label>
-        <label className="form-label d-block">Ghi chú nội bộ<textarea className="form-control" rows={2} maxLength={4000} value={note} onChange={(event) => setNote(event.target.value)} /></label>
+        <AdmissionNotice schedule={review.lich_tuyen_sinh} outside={outside} confirmed={scheduleConfirmed} onConfirm={setScheduleConfirmed}/>
+        <label className="form-label d-block">{outside ? 'Lý do ghi nhận nộp ngoài lịch * (nội bộ)' : 'Ghi chú nội bộ'}<textarea className="form-control" required={outside} rows={2} maxLength={4000} value={note} onChange={(event) => setNote(event.target.value)} /></label>
         <label className="d-block mb-2"><input type="checkbox" required checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} /> Tôi xác nhận đây là lần nộp thực tế cho trường.</label>
         <button className="btn btn-primary" disabled={!confirmed}>{busy ? 'Đang xác nhận…' : review.loai === 'LAN_DAU' ? 'Xác nhận đã nộp cho trường' : 'Xác nhận nộp bổ sung'}</button>
       </fieldset></form>}

@@ -22,7 +22,7 @@ export function DossierOverview({ progress }) {
   </section>
 }
 
-export function DossierTimeline({ hoSoId, progress, onHistory }) {
+export function DossierTimeline({ hoSoId, progress, onHistory, onOfficialChanged }) {
   const { data, error, notice, revision, reload } = progress
   const [views, setViews] = useState({})
   const [edit, setEdit] = useState(null)
@@ -30,7 +30,7 @@ export function DossierTimeline({ hoSoId, progress, onHistory }) {
     if (mode === 'history') onHistory(code)
     else setEdit({ code, revision })
   }
-  const workspace = { hoSoId, editingCode: edit?.revision === revision && data?.quyen.can_cap_nhat ? edit.code : '', onSaved: reload, onReload: () => reload() }
+  const workspace = { hoSoId, editingCode: edit?.revision === revision && data?.quyen.can_cap_nhat ? edit.code : '', onSaved: reload, onReload: () => reload(), onOfficialChanged }
   return <section className="timeline-panel dossier-timeline" aria-label="Tiến độ hồ sơ">
     <div className="dossier-panel-heading"><div><h2>Tiến độ xử lý</h2><p>{data ? `${data.items.length} giai đoạn chính · ${data.tong_hop.so_ban_ghi_da_khoi_tao}/18 bước đã khởi tạo` : 'Các giai đoạn của hồ sơ'}</p></div><button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => reload()}>Tải lại tiến độ</button></div>
     {notice && <p className="alert alert-success" role="status">{notice}</p>}

@@ -26,6 +26,8 @@ class NopTruongTest extends GiayToTruongTest
     protected function setUp(): void
     {
         parent::setUp();
+        // Isolate legacy submission contracts; Buoc02Test covers the real approval/capacity gate.
+        $this->mock(\App\Support\DieuKienNopBuoc02::class, fn ($m) => $m->shouldReceive('check')->andReturnNull());
         NopTruongSqliteSchema::create();
         // Isolate the existing C3 checklist/snapshot contracts from the new prerequisite.
         // Buoc03Test exercises the real gate and all submission entry points without mocks.

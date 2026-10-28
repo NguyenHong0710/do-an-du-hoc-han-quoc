@@ -25,7 +25,7 @@ class TiepNhanGiayTo
 
     public static function paper($doc): array
     {
-        $legacy = $doc->banGiay()->where('ap_dung', true)->orderBy('id')->get();
+        $legacy = $doc->banGiay()->where('ap_dung', true)->orderBy('id')->sharedLock()->get();
         $one = $legacy->count() === 1 ? $legacy->first() : null;
         $required = $doc->so_ban_can_nop ?? $one?->so_can_nop;
         $received = $doc->so_ban_da_nhan ?? $one?->so_da_nhan;
@@ -50,7 +50,7 @@ class TiepNhanGiayTo
 
     public static function paperRequested($doc): bool
     {
-        $event = $doc->lichSu()->where('su_kien', 'YEU_CAU_BAN_GIAY')->latest('id')->first();
+        $event = $doc->lichSu()->where('su_kien', 'YEU_CAU_BAN_GIAY')->latest('id')->sharedLock()->first();
         if ($event) {
             $paper = self::paper($doc);
             $request = $event->chi_tiet_sau['yeu_cau'] ?? [];

@@ -40,6 +40,12 @@ class RaSoatNopTruong
             self::condition('CHECKLIST_AP_DUNG', $docs->contains(fn ($doc) => $doc->trang_thai !== 'NOT_REQUIRED'), 'Cần ít nhất một yêu cầu không được miễn.'),
             self::condition('DU_LIEU_LAN_DAU', $first ? $cleanInitial : $registration->ngay_nop !== null, 'Không suy ra bằng chứng lần nộp từ dữ liệu cũ; các mốc nộp/phỏng vấn/kết quả phải nhất quán.')];
         $items = [];
+        try {
+            app(DieuKienNopBuoc02::class)->check($file, $registration);
+            $conditions[] = self::condition('BUOC_02', true, 'Lựa chọn trường hợp lệ.');
+        } catch (\Illuminate\Http\Exceptions\HttpResponseException $exception) {
+            $conditions[] = self::condition('BUOC_02', false, $exception->getResponse()->getData(true)['message']);
+        }
         $snapshots = [];
         $tokens = [];
         foreach ($docs as $doc) {
@@ -88,7 +94,8 @@ class RaSoatNopTruong
         $conditions[] = self::condition('NOI_DUNG_MOI', $first || $last->hash_noi_dung !== $contentHash, 'Nộp bổ sung phải có thay đổi nội dung cần nộp so với lần gần nhất.');
         $pass = ! in_array(false, array_column($conditions, 'dat'), true) && ! in_array(false, array_column($items, 'du_dieu_kien'), true);
 
-        return ['du_dieu_kien' => $pass, 'loai' => $first ? 'LAN_DAU' : 'BO_SUNG', 'trang_thai_dang_ky' => $registration->trang_thai,
+        return ['lich_tuyen_sinh' => LichTuyenSinh::describe($registration->chuongTrinhTruong()->sharedLock()->firstOrFail()),
+            'du_dieu_kien' => $pass, 'loai' => $first ? 'LAN_DAU' : 'BO_SUNG', 'trang_thai_dang_ky' => $registration->trang_thai,
             'lan_nop_moi_nhat_id' => $last?->id, 'ma_ra_soat' => self::hash([$file->getAttributes(), $registration->getAttributes(), $last?->id, $history?->id, $tokens]),
             'dieu_kien' => $conditions, 'yeu_cau' => $items, 'snapshots' => $snapshots, 'hash_noi_dung' => $contentHash];
     }

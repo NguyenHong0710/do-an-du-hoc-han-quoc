@@ -5,7 +5,7 @@ const sourceChanged = 'ho-so:nguon-thay-doi'
 // No document contents, credentials or personal data are broadcast.
 export function notifyHoSoSourceChanged(config) {
   if (!['post', 'put', 'patch', 'delete'].includes(config.method?.toLowerCase())) return
-  const match = config.url?.match(/^\/ho-so-du-hoc\/(\d+)\/(?:giay-to|dang-ky-truong|tien-do|ghi-chu)(?:\/|$)/)
+  const match = config.url?.match(/^\/ho-so-du-hoc\/(\d+)\/(?:giay-to|giay-to-bo-sung|dang-ky-truong|buoc-02|tien-do|ghi-chu)(?:\/|$)/)
   if (match) { invalidateTimeline(match[1]); window.dispatchEvent(new CustomEvent(sourceChanged, { detail: match[1] })) }
 }
 

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
 
 class LichSuYeuCauGiayTo extends Model
@@ -16,6 +17,16 @@ class LichSuYeuCauGiayTo extends Model
     protected function casts(): array
     {
         return ['truoc' => 'array', 'sau' => 'array'];
+    }
+
+    public function nguoiThucHien(): BelongsTo
+    {
+        return $this->belongsTo(NguoiDung::class, 'nguoi_thuc_hien_id');
+    }
+
+    public function yeuCauGiayTo(): BelongsTo
+    {
+        return $this->belongsTo(YeuCauGiayToTruong::class, 'yeu_cau_giay_to_truong_id');
     }
 
     protected static function booted(): void

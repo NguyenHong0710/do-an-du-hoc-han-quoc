@@ -20,6 +20,8 @@ class GhiNhanDangKyTruongTest extends DangKyTruongTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // Isolate legacy submission contracts; Buoc02Test covers the real approval/capacity gate.
+        $this->mock(\App\Support\DieuKienNopBuoc02::class, fn ($m) => $m->shouldReceive('check')->andReturnNull());
         // Keep these tests focused on manual registration/history contracts.
         // Buoc03Test verifies all submission APIs with the real prerequisite.
         $this->mock(\App\Support\DieuKienNopSauBuoc03::class, function ($mock) {

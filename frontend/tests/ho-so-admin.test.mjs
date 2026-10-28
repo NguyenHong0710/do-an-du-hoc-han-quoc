@@ -84,6 +84,7 @@ async function fixture() {
         return send({ message: 'Đã xác nhận hoàn tất rà soát giấy tờ.' })
       }
       if (request.method() !== 'GET') { unexpected.push(request.method() + ' ' + path); return route.abort() }
+      if (path === '/api/ho-so-du-hoc/2/giay-to-bo-sung') return send({data:{san_sang:true,can_tao:false,ho_so:file,truong_da_nop:[],items:[],pagination:{current_page:1,last_page:1,total:0}}})
       if (path.endsWith('/nhat-ky')) { state.historyReads++; if(state.confirmed && state.failNotes)return send({message:'Mock journal failure'},503);return send({data:{items:file.ghi_chu_ho_so.map(note=>({key:'note-'+note.id,noi_dung:note.noi_dung,nguoi_thuc_hien:'HP',ghi_chu:[]})),pagination}}) }
       if (path.endsWith('/quy-trinh-buoc-03')) return send({ data: { san_sang: false } })
       if (path === '/api/ho-so-du-hoc/2') {
@@ -327,6 +328,7 @@ test('Compact document rows preserve upload, preview, download and scan approval
     const page = await h.page('', async page => page.route('**/api/ho-so-du-hoc/2/giay-to**', async route => {
       const req = route.request(), path = new URL(req.url()).pathname, base = '/api/ho-so-du-hoc/2/giay-to'
       const send = data => route.fulfill({ json: { data } })
+      if (path === base + '-bo-sung') return send({san_sang:true,can_tao:false,ho_so:h.file,truong_da_nop:[],items:[],pagination:{current_page:1,last_page:1,total:0}})
       if (path.endsWith('/quy-trinh-buoc-03')) return send({san_sang:true,checklist_san_sang:true,can_cap_nhat:true,items:[{id:doc.id,phien_ban_cap_nhat:doc.phien_ban_cap_nhat,thieu:[],ban_cu:[]}],thieu:[],buoc:{}})
       if (path === base) return send({ ho_so: h.file, items: [doc], pagination })
       if (path === base + '/1') return send(doc)

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import api from '../../api/client.js'
 import { useAuth } from '../../components/AuthContext.js'
 import { trangThaiHoSo } from '../admin/hoSo.js'
@@ -16,6 +16,7 @@ export default function HoSoTienDo() {
 }
 
 function Files({ base, role }) {
+  const { hash } = useLocation()
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [query, setQuery] = useState({ page: 1, revision: 0 })
@@ -30,7 +31,7 @@ function Files({ base, role }) {
   return <div className="timeline-panel"><p>{role === 'STAFF' ? 'Các hồ sơ đang xử lý được phân công cho bạn.' : 'Các hồ sơ của bạn, bao gồm hồ sơ đã đóng.'}</p>
     <button className="btn btn-outline-primary mb-3" type="button" onClick={() => load(query.page)}>Tải lại danh sách</button>
     {error ? <p className="alert alert-danger" role="alert">{error}</p> : !data ? <p role="status">Đang tải hồ sơ…</p> : <>
-      {!data.items.length ? <p>Không có hồ sơ trong phạm vi được xem.</p> : <ul className="timeline-file-list">{data.items.map((file) => <li key={file.id}><strong>{file.ma_ho_so} · {file.ho_ten}</strong><p>{trangThaiHoSo[file.trang_thai]}</p><Link className="btn btn-primary" to={`${base}/ho-so/${file.id}/tien-do`}>Xem tiến độ</Link></li>)}</ul>}
+      {!data.items.length ? <p>Không có hồ sơ trong phạm vi được xem.</p> : <ul className="timeline-file-list">{data.items.map((file) => <li key={file.id}><strong>{file.ma_ho_so} · {file.ho_ten}</strong><p>{trangThaiHoSo[file.trang_thai]}</p><Link className="btn btn-primary" to={`${base}/ho-so/${file.id}/tien-do${['#buoc-02','#buoc-04'].includes(hash) ? hash : ''}`}>{hash === '#buoc-02' ? 'Mở lựa chọn trường' : hash === '#buoc-04' ? 'Theo dõi nộp trường' : 'Xem tiến độ'}</Link></li>)}</ul>}
       <RegistrationPagination pagination={data.pagination} onPage={load} />
     </>}
   </div>

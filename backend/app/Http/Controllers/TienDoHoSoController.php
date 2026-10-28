@@ -27,7 +27,9 @@ class TienDoHoSoController extends Controller
             $confirmed = $review['da_xac_nhan'];
             $workflow = \App\Support\QuyTrinhBuoc03::publicReview($file, $request->user()->role === 'STUDENT');
             $data = TinhTienDoHoSo::calculate(GiaiDoanHoSo::orderBy('id')->get(), $file->tienDoHoSo()->get(),
-                $documents, $confirmed, $request->user()->role !== 'STUDENT', $review, $workflow['san_sang'] ? $workflow : null);
+                $documents, $confirmed, $request->user()->role !== 'STUDENT', $review, $workflow['san_sang'] ? $workflow : null,
+                \App\Support\Buoc02::ready() ? \App\Support\Buoc02::state($file) : null);
+            $data['buoc_02'] = ['san_sang'=>\App\Support\Buoc02::ready()];
             $data['buoc_03'] = $workflow;
             if (! $workflow['san_sang']) $data['canh_bao'][] = ['ma' => 'BUOC03_CHUA_TRIEN_KHAI', 'noi_dung' => 'Đang hiển thị tiến độ theo dữ liệu cũ. Quy trình Bước 03 mới chưa được triển khai; chưa đủ căn cứ mở Bước 04.'];
             $registrations = $file->dangKyTruong()->with(['chuongTrinhTruong.truong', 'chuongTrinhTruong.heDuHoc'])->orderBy('id')->get();
@@ -54,6 +56,12 @@ class TienDoHoSoController extends Controller
                 return $node;
             };
             $data['items'] = array_map($decorate, $data['items']);
+            foreach ($data['items'] as &$node) {
+                $node['ho_so_id'] = $file->id;
+                $node['buoc02_san_sang'] = $data['buoc_02']['san_sang'];
+                if ($node['ma_giai_doan'] === \App\Support\Buoc02::CODE && $data['buoc_02']['san_sang']) $node['can_cap_nhat'] = false;
+            }
+            unset($node);
             // Explicit public allowlists: no file paths, internal notes or actor details.
             $data['giay_to']['items'] = $documents->map(fn ($doc) => [
                 ...$doc->only(['id', 'trang_thai', 'noi_dung_yeu_cau_bo_sung', 'ly_do_khong_yeu_cau']),

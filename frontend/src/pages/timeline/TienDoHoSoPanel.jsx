@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { loadDossierTimeline, invalidateTimeline } from '../../api/dossierTimeline.js'
 import { watchHoSoSources } from '../../api/hoSoEvents.js'
 import { useAuth } from '../../components/AuthContext.js'
@@ -8,6 +8,8 @@ import CapNhatTienDoForm from './CapNhatTienDoForm.jsx'
 import DossierJournal from './DossierJournal.jsx'
 import { date, states, percent, hasPercent, flattenStages, stageCounts } from './tienDo.js'
 import './timeline.css'
+import Buoc02Panel from '../registrations/Buoc02Panel.jsx'
+import DangKyTruongPanel from '../registrations/DangKyTruongPanel.jsx'
 
 const documents = { NOT_SUBMITTED: 'Chưa nộp', SUBMITTED: 'Đã nộp', PROCESSING: 'Đang xử lý', COMPLETED: 'Đã duyệt', NEEDS_SUPPLEMENT: 'Cần bổ sung', NOT_REQUIRED: 'Được miễn' }
 const registrations = { CHUAN_BI: 'Đang chuẩn bị', DA_NOP: 'Đã nộp', CHO_PHONG_VAN: 'Chờ phỏng vấn', DAU: 'Đậu tuyển sinh', TRUOT: 'Trượt', RUT: 'Đã rút' }
@@ -18,12 +20,14 @@ export default function TienDoHoSoPanel({ hoSoId }) {
 
 function Timeline({ hoSoId }) {
   const { user } = useAuth()
+  const { hash } = useLocation()
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [revision, setRevision] = useState(0)
   const [notice, setNotice] = useState('')
   const [stageViews, setStageViews] = useState({})
   const [tab, setTab] = useState('progress')
+  const [tabHash, setTabHash] = useState(hash)
   const [historyVisited, setHistoryVisited] = useState(false)
   const [editCode, setEditCode] = useState('')
   const tabId = useId()
@@ -52,12 +56,12 @@ function Timeline({ hoSoId }) {
   const editNodes = nodes.filter((node) => data.quyen.can_cap_nhat && node.can_cap_nhat && !node.quy_trinh_buoc03)
   const editNode = editNodes.find((node) => node.ma_giai_doan === editCode)
   // Keep the current view across refreshes, but remove controls if permissions changed.
-  const activeTab = tab === 'edit' && !editNodes.length ? 'progress' : tab
+  const activeTab = hash !== tabHash && ['#buoc-02','#buoc-04','#dang-ky-truong'].includes(hash) ? 'progress' : tab === 'edit' && !editNodes.length ? 'progress' : tab
   const tabs = [['progress', 'Tiến độ'], ['history', 'Nhật ký hồ sơ'], ...(editNodes.length ? [['edit', 'Cập nhật tiến độ']] : []), ['sources', 'Giấy tờ & trường']]
   function navigate(next, code, focus = true) {
     if (next === 'history') setHistoryVisited(true)
     if (next === 'edit' && code) setEditCode(code)
-    setTab(next)
+    setTab(next); setTabHash(hash)
     if (focus) {
       const button = tabBar.current?.querySelector(`[data-tab="${next}"]`)
       button?.focus({ preventScroll: true })
@@ -139,16 +143,17 @@ function Sources({ data, user, hoSoId }) {
             <p>{row.ten_chuong_trinh} · {row.he_du_hoc} · Kỳ {row.thang_nhap_hoc}/{row.nam_tuyen_sinh}</p><dl><dt>Ngày nộp thực tế</dt><dd>{date(row.ngay_nop)}</dd><dt>Lịch phỏng vấn</dt><dd>{date(row.ngay_phong_van)}</dd><dt>Ngày kết quả</dt><dd>{date(row.ngay_ket_qua)}</dd></dl>
             {row.noi_dung_ket_qua && <p className="timeline-note">{row.noi_dung_ket_qua}</p>}{row.trang_thai === 'DAU' && !row.ngay_phong_van && <p>Đã đậu tuyển sinh; chưa có thông tin lịch phỏng vấn.</p>}
           </details>)}
-          {user.role === 'ADMIN' ? <a href="#dang-ky-truong">Xem mục Đăng ký trường</a> : <Link to={`${base}/ho-so/${hoSoId}/dang-ky-truong`}>Xem mục Đăng ký trường</Link>}
+          <Link to={data.buoc_02?.san_sang ? '#buoc-02' : user.role === 'ADMIN' ? '#dang-ky-truong' : `${base}/ho-so/${hoSoId}/dang-ky-truong`}>{data.buoc_02?.san_sang ? 'Mở lựa chọn trường · Bước 02' : 'Xem mục Đăng ký trường'}</Link>
         </section>
       </div>
 }
 
-export function Stage({ node, number, stageViews, onViewChange, onNavigate, workspace }) {
+export function Stage({ node, number, stageViews, onViewChange, onNavigate, workspace, documentsPath }) {
   const view = stageViews[node.ma_giai_doan]
   const state = node.trang_thai_hieu_luc || 'UNKNOWN'
   const editing = workspace?.editingCode === node.ma_giai_doan
-  if (node.ma_giai_doan === 'CHUAN_BI_XU_LY_GIAY_TO') return <li className={`timeline-stage timeline-stage-${state}`}><details open={view?.open} onToggle={event => { if (event.target === event.currentTarget) onViewChange(node.ma_giai_doan, 'open', event.currentTarget.open) }}><summary><span className="timeline-number">{number}</span><span className="timeline-name">Chuẩn bị hồ sơ</span><span className={`timeline-status timeline-${state}`}>{states[node.trang_thai_hieu_luc] || 'Chưa thực hiện'}</span></summary><ol className="timeline-list timeline-children">{[...node.buoc_con].sort((a,b) => step03Order.indexOf(a.ma_giai_doan)-step03Order.indexOf(b.ma_giai_doan)).map(child => <li className="b03-stage-line" key={child.ma_giai_doan}><strong>{step03Names[child.ma_giai_doan] || child.ten_giai_doan}</strong><span>{states[child.trang_thai_hieu_luc] || 'Chưa thực hiện'}</span></li>)}</ol><p className="px-3">{workspace ? <a href="#giay-to-ho-so">Mở giấy tờ để xử lý</a> : <Link to="../giay-to" relative="path">Mở giấy tờ để xử lý</Link>}</p></details></li>
+  if (node.buoc02_san_sang && ['TU_VAN_CHON_TRUONG','NOP_HO_SO_TRUONG'].includes(node.ma_giai_doan)) return <SchoolStage node={node} number={number} view={view} onViewChange={onViewChange} onNavigate={onNavigate} workspace={workspace} />
+  if (node.ma_giai_doan === 'CHUAN_BI_XU_LY_GIAY_TO') return <li className={`timeline-stage timeline-stage-${state}`}><details open={view?.open} onToggle={event => { if (event.target === event.currentTarget) onViewChange(node.ma_giai_doan, 'open', event.currentTarget.open) }}><summary><span className="timeline-number">{number}</span><span className="timeline-name">Chuẩn bị hồ sơ</span><span className={`timeline-status timeline-${state}`}>{states[node.trang_thai_hieu_luc] || 'Chưa thực hiện'}</span></summary><ol className="timeline-list timeline-children">{[...node.buoc_con].sort((a,b) => step03Order.indexOf(a.ma_giai_doan)-step03Order.indexOf(b.ma_giai_doan)).map(child => <li className="b03-stage-line" key={child.ma_giai_doan}><strong>{step03Names[child.ma_giai_doan] || child.ten_giai_doan}</strong><span>{states[child.trang_thai_hieu_luc] || 'Chưa thực hiện'}</span></li>)}</ol><p className="px-3">{workspace ? <a href="#giay-to-ho-so">Mở giấy tờ để xử lý</a> : <Link to={documentsPath || "../giay-to"} relative="path">Mở giấy tờ để xử lý</Link>}</p></details></li>
   return <li className={`timeline-stage timeline-stage-${state}`}><details open={view?.open ?? Boolean(workspace && state === 'PROCESSING')} onToggle={(event) => {
     // A child step's toggle must not change the parent step's open state.
     if (event.target === event.currentTarget) onViewChange(node.ma_giai_doan, 'open', event.currentTarget.open)
@@ -163,7 +168,7 @@ export function Stage({ node, number, stageViews, onViewChange, onNavigate, work
       {node.canh_bao.map((warning) => <p className="text-warning-emphasis" key={warning.ma}>{warning.noi_dung}</p>)}
       <div className="timeline-actions">{node.can_cap_nhat && !node.quy_trinh_buoc03 && !editing && <button type="button" className="btn btn-primary btn-sm" onClick={() => onNavigate('edit', node.ma_giai_doan)}>Cập nhật</button>}</div>
       {editing && node.can_cap_nhat && !node.quy_trinh_buoc03 && <CapNhatTienDoForm hoSoId={workspace.hoSoId} node={node} onSaved={workspace.onSaved} onReload={workspace.onReload} onClose={() => onNavigate('edit', '')} />}
-      {!!node.buoc_con.length && <ol className="timeline-list timeline-children">{node.buoc_con.map((child) => <Stage key={child.ma_giai_doan} node={child} number={`${number}.${child.thu_tu}`} stageViews={stageViews} onViewChange={onViewChange} onNavigate={onNavigate} workspace={workspace} />)}</ol>}
+      {!!node.buoc_con.length && <ol className="timeline-list timeline-children">{node.buoc_con.map((child) => <Stage key={child.ma_giai_doan} node={child} number={`${number}.${child.thu_tu}`} stageViews={stageViews} onViewChange={onViewChange} onNavigate={onNavigate} workspace={workspace} documentsPath={documentsPath} />)}</ol>}
     </div>
   </details></li>
 }
@@ -171,3 +176,18 @@ export function Stage({ node, number, stageViews, onViewChange, onNavigate, work
 
 const step03Order = ['CHUAN_BI_GIAY_TO','DICH_THUAT_HO_SO','XIN_TEM_VANG','XIN_TEM_TIM','HOAN_THIEN_HO_SO']
 const step03Names = { CHUAN_BI_GIAY_TO:'Chuẩn bị giấy tờ',DICH_THUAT_HO_SO:'Dịch thuật công chứng',XIN_TEM_VANG:'Xin tem vàng',XIN_TEM_TIM:'Xin tem tím',HOAN_THIEN_HO_SO:'Hoàn thiện hồ sơ' }
+
+function SchoolStage({ node, number, view, onViewChange, onNavigate, workspace }) {
+  const { hash, key: locationKey } = useLocation()
+  const choice = node.ma_giai_doan === 'TU_VAN_CHON_TRUONG'
+  const id = choice ? 'buoc-02' : 'buoc-04'
+  const [visited,setVisited] = useState(false)
+  const [override,setOverride] = useState(null)
+  const linked = hash === `#${id}` || (choice && hash === '#dang-ky-truong')
+  const open = override?.key === locationKey ? override.open : linked || (view?.open ?? false)
+  const ref = useRef(null)
+  useEffect(() => { if (linked) ref.current?.scrollIntoView({block:'start'}) }, [linked,locationKey])
+  return <li className={`timeline-stage timeline-stage-${node.trang_thai_hieu_luc}`} id={id} ref={ref}><details open={open} onToggle={e=>{if(e.target!==e.currentTarget)return;setOverride({key:locationKey,open:e.currentTarget.open});onViewChange(node.ma_giai_doan,'open',e.currentTarget.open);if(e.currentTarget.open)setVisited(true)}}><summary><span className="timeline-number">{number}</span><span className="timeline-name">{choice?'Lựa chọn trường đăng ký':'Nộp hồ sơ cho trường'}</span><span className={`timeline-status timeline-${node.trang_thai_hieu_luc}`}>{states[node.trang_thai_hieu_luc] || 'Chưa xác định'}</span></summary>
+    {(visited || open) && (choice ? <Buoc02Panel key={node.ho_so_id} hoSoId={node.ho_so_id}/> : <div className="p-3"><Link to="#buoc-02">Xem lựa chọn tại Bước 02</Link>{node.canh_bao.filter(w=>w.ma!=='CHO_BUOC03').map(w=><p className="alert alert-warning" key={w.ma}>{w.noi_dung}</p>)}<DangKyTruongPanel embedded workflow hoSoId={node.ho_so_id} onOfficialChanged={workspace?.onOfficialChanged}/>{node.can_cap_nhat && <div className="mt-3"><button type="button" className="btn btn-outline-primary" onClick={()=>onNavigate('edit',node.ma_giai_doan)}>Cập nhật tiến độ Bước 04</button>{workspace?.editingCode === node.ma_giai_doan && <CapNhatTienDoForm hoSoId={node.ho_so_id} node={node} onSaved={workspace.onSaved} onReload={workspace.onReload} onClose={()=>onNavigate('edit','')}/>}</div>}</div>)}
+  </details></li>
+}

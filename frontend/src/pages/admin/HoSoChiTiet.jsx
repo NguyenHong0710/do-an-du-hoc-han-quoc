@@ -18,12 +18,14 @@ export default function HoSoChiTiet() {
 function Detail({ id }) {
   const { state, hash } = useLocation()
   const progress = useDossierProgress(id)
-  const hashTab = hash === '#giay-to-ho-so' ? 'documents' : hash === '#dang-ky-truong' ? 'registrations' : 'progress'
+  const schoolReady = progress.data?.buoc_02?.san_sang === true
+  const hashTab = hash === '#giay-to-ho-so' ? 'documents' : hash === '#dang-ky-truong' && !schoolReady ? 'registrations' : 'progress'
   const [view, setView] = useState({ tab: hashTab, hash })
-  const tab = view.hash === hash ? view.tab : hashTab
+  const requestedTab = view.hash === hash ? view.tab : hashTab
+  const tab = schoolReady && requestedTab === 'registrations' ? 'progress' : requestedTab
   const [historyVisited, setHistoryVisited] = useState(false)
   const tabsRef = useRef(null)
-  const tabs = [['progress', 'Tiến độ'], ['documents', 'Giấy tờ'], ['registrations', 'Đăng ký trường'], ['history', 'Nhật ký hồ sơ'], ['info', 'Thông tin hồ sơ']]
+  const tabs = [['progress', 'Tiến độ'], ['documents', 'Giấy tờ'], ...(!schoolReady ? [['registrations', 'Đăng ký trường']] : []), ['history', 'Nhật ký hồ sơ'], ['info', 'Thông tin hồ sơ']]
   function activate(next, focus = false) {
     setView({ tab: next, hash })
     if (next === 'history') setHistoryVisited(true)
@@ -60,14 +62,14 @@ function Detail({ id }) {
         <div className="dossier-workspace">
           <div className="dossier-tabs" role="tablist" aria-label="Các mục hồ sơ" ref={tabsRef} onKeyDown={tabKeys}>{tabs.map(([key, label]) => <button type="button" role="tab" key={key} id={`dossier-tab-${key}`} data-tab={key} aria-selected={tab === key} aria-controls={`dossier-panel-${key}`} tabIndex={tab === key ? 0 : -1} onClick={() => activate(key)}>{label}</button>)}</div>
           <div className="dossier-tab-content" role="tabpanel" id="dossier-panel-progress" aria-labelledby="dossier-tab-progress" hidden={tab !== 'progress'} tabIndex={0}>
-            <DossierTimeline key={`${file.id}-${file.trang_thai}-${file.nhan_vien_id}`} hoSoId={file.id} progress={progress} onHistory={() => activate('history', true)} />
+            <DossierTimeline key={`${file.id}-${file.trang_thai}-${file.nhan_vien_id}`} hoSoId={file.id} progress={progress} onHistory={() => activate('history', true)} onOfficialChanged={() => setRevision(current => current + 1)} />
           </div>
           <div className="dossier-tab-content" role="tabpanel" id="dossier-panel-documents" aria-labelledby="dossier-tab-documents" hidden={tab !== 'documents'} tabIndex={0}>
             <GiayToHoSoPanel embedded key={`giay-to-${file.id}-${file.trang_thai}-${file.nhan_vien_id}`} hoSoId={file.id} />
           </div>
-          <div className="dossier-tab-content" role="tabpanel" id="dossier-panel-registrations" aria-labelledby="dossier-tab-registrations" hidden={tab !== 'registrations'} tabIndex={0}>
+          {!schoolReady && <div className="dossier-tab-content" role="tabpanel" id="dossier-panel-registrations" aria-labelledby="dossier-tab-registrations" hidden={tab !== 'registrations'} tabIndex={0}>
             <DangKyTruongPanel embedded key={`${file.id}-${file.trang_thai}-${file.nhan_vien_id}`} hoSoId={file.id} onOfficialChanged={() => setRevision(current => current + 1)} />
-          </div>
+          </div>}
           <div className="dossier-tab-content" role="tabpanel" id="dossier-panel-history" aria-labelledby="dossier-tab-history" hidden={tab !== 'history'} tabIndex={0}>
             {historyVisited && <DossierJournal hoSoId={file.id} />}
           </div>

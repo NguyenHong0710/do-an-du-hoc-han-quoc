@@ -21,6 +21,7 @@ class DangKyTruongController extends Controller
 
     public function hoSo(Request $request): JsonResponse
     {
+        if ($request->boolean('tong_quan')) return $this->workspace($request);
         $filters = $this->filters($request);
         $query = QuyenDangKyTruong::hoSo($request->user())->with('hocSinh');
         if ($search = trim($filters['search'] ?? '')) {
@@ -34,19 +35,65 @@ class DangKyTruongController extends Controller
             'pagination' => $this->pagination($page)], 'Danh sách hồ sơ được xem đăng ký.');
     }
 
+    private function workspace(Request $request): JsonResponse
+    {
+        $filters = $request->validate(['tong_quan'=>['required','boolean'], 'search'=>['nullable','string','max:255'],
+            'cong_viec'=>['sometimes','in:ALL,cho_duyet,giay_to,bo_sung'], 'page'=>['sometimes','integer','min:1']]);
+        // Count the complete authorized set before search/pagination. No derived state is persisted.
+        $query = QuyenDangKyTruong::hoSo($request->user())->with('hocSinh')->withCount([
+            'dangKyTruong as cho_duyet'=>fn($q)=>$q->where('trang_thai_phe_duyet','CHO_DUYET'),
+            'giayToHoSo as giay_to'=>fn($q)=>$q->where('yeu_cau_nop',true)->whereIn('trang_thai',['SUBMITTED','PROCESSING']),
+        ]);
+        $rows = $query->orderByDesc('id')->get();
+        $supplements = \App\Support\GiayToBoSung::ready() ? \App\Models\YeuCauGiayToTruong::query()
+            ->whereHas('dangKyTruong',fn($q)=>$q->whereIn('ho_so_du_hoc_id',$rows->pluck('id'))
+                ->whereNull('ket_thuc_theo_duoi_luc')->whereNotNull('ngay_nop')->where('ngay_nop','<=',now())
+                ->whereIn('trang_thai',['DA_NOP','CHO_PHONG_VAN','DAU']))
+            ->whereNotNull('ngay_yeu_cau_bo_sung')->whereNull('gui_bo_sung_luc')->where('trang_thai','<>','NOT_REQUIRED')
+            ->with('dangKyTruong:id,ho_so_du_hoc_id')->get()->groupBy(fn($doc)=>$doc->dangKyTruong->ho_so_du_hoc_id) : collect();
+        $items = $rows->map(fn($file)=>[...$this->fileData($file),
+            'cho_duyet'=>$file->trang_thai==='DANG_XU_LY'?(int)$file->cho_duyet:0, 'giay_to'=>$file->trang_thai==='DANG_XU_LY'?(int)$file->giay_to:0,
+            'bo_sung'=>$file->trang_thai==='DANG_XU_LY'?$supplements->get($file->id,collect())->count():0]);
+        $totals = ['ho_so'=>$items->count(),'cho_duyet'=>$items->sum('cho_duyet'),'giay_to'=>$items->sum('giay_to'),'bo_sung'=>$items->sum('bo_sung')];
+        $search = mb_strtolower(trim($filters['search']??''));$work=$filters['cong_viec']??'ALL';
+        $filtered=$items->filter(fn($row)=>($search==='' || str_contains(mb_strtolower($row['ma_ho_so'].' '.$row['ho_ten']),$search)) && ($work==='ALL' || $row[$work]>0))->values();
+        $page=(int)($filters['page']??1);$size=10;
+        return $this->ok(['tong_quan'=>$totals,'items'=>$filtered->slice(($page-1)*$size,$size)->values(),
+            'pagination'=>['current_page'=>$page,'last_page'=>max(1,(int)ceil($filtered->count()/$size)),'total'=>$filtered->count()]],'Tổng quan hồ sơ trong phạm vi được xem.');
+    }
+
     public function index(Request $request, string $hoSo): JsonResponse
     {
         $file = QuyenDangKyTruong::hoSo($request->user())->with('hocSinh')->findOrFail($hoSo);
         $filters = $this->filters($request);
-        $page = $file->dangKyTruong()->with(self::QUAN_HE)->withMax('lichSu', 'id')->orderByDesc('id')->paginate($filters['per_page'] ?? 15);
+        $query = $file->dangKyTruong()->with(self::QUAN_HE)->withMax('lichSu', 'id');
+        $workflowReady = \App\Support\Buoc02::ready();
+        if ($workflowReady) {
+            if ($filters['buoc_04'] ?? false) $query->where(fn ($q) => $q->where('trang_thai_phe_duyet','DA_DUYET')->orWhereNotNull('ngay_nop')->orWhereIn('trang_thai',['DA_NOP','CHO_PHONG_VAN','DAU','TRUOT']));
+            // Apply the workflow order before pagination, including historical submissions.
+            $query->orderByRaw("CASE WHEN trang_thai_phe_duyet = 'DA_DUYET' OR ngay_nop IS NOT NULL OR trang_thai IN ('DA_NOP','CHO_PHONG_VAN','DAU','TRUOT') THEN 0 ELSE 1 END")
+                ->orderByRaw('thu_tu_uu_tien IS NULL')->orderBy('thu_tu_uu_tien');
+        }
+        $page = $query->orderByDesc('id')->paginate($filters['per_page'] ?? 15);
 
-        return $this->ok(['ho_so' => $this->fileData($file),
+        $summary = null;
+        if ($workflowReady) {
+            $rows = $file->dangKyTruong()->with('chuongTrinhTruong')->get();
+            $schools = fn ($list) => $list->map(fn ($r) => $r->chuongTrinhTruong->truong_id)->unique()->count();
+            $occupied = \App\Support\Buoc02::occupied($file);
+            $summary = ['da_duyet' => $schools($rows->where('trang_thai_phe_duyet', 'DA_DUYET')),
+                'da_nop' => $schools($rows->filter(fn ($r) => $r->ngay_nop !== null)),
+                'dang_xu_ly' => count($occupied),
+                'buoc_03_hoan_thanh' => app(\App\Support\DieuKienNopSauBuoc03::class)->completed($file)];
+        }
+        return $this->ok(['ho_so' => $this->fileData($file), 'buoc_04' => $summary,
             'items' => DangKyTruongResource::collection($page->getCollection())->resolve($request),
             'pagination' => $this->pagination($page)], 'Danh sách đăng ký trường.');
     }
 
     public function chuongTrinh(Request $request, string $hoSo): JsonResponse
     {
+        if ($request->user()->role === 'STUDENT') \App\Support\Buoc02::requireReady();
         $file = QuyenDangKyTruong::hoSo($request->user())->findOrFail($hoSo);
         if ($file->trang_thai !== 'DANG_XU_LY') {
             QuyenDangKyTruong::loi('Chỉ thêm đăng ký khi hồ sơ đang xử lý.');
@@ -68,11 +115,13 @@ class DangKyTruongController extends Controller
             'ngay_mo_don' => $program->ngay_mo_don?->format('Y-m-d'),
             'han_nop_ho_so' => $program->han_nop_ho_so?->format('Y-m-d'),
             'can_xac_minh_han_nop' => $program->han_nop_ho_so === null,
+            'lich_tuyen_sinh' => \App\Support\LichTuyenSinh::describe($program),
         ]), 'pagination' => $this->pagination($page)], 'Chương trình có thể chuẩn bị đăng ký.');
     }
 
     public function store(Request $request, string $hoSo): JsonResponse
     {
+        if (\App\Support\Buoc02::ready()) QuyenDangKyTruong::loi('Thêm và sắp xếp lựa chọn tại Bước 02 trong Tiến độ.');
         $snapshot = QuyenDangKyTruong::hoSo($request->user())->findOrFail($hoSo);
         $data = $this->validateWrite($request, ['chuong_trinh_truong_id' => ['required', 'integer', 'exists:chuong_trinh_truong,id'],
             'ghi_chu' => ['nullable', 'string', 'max:4000']]);
@@ -124,6 +173,7 @@ class DangKyTruongController extends Controller
 
     public function rut(Request $request, string $hoSo, string $dangKy): JsonResponse
     {
+        if (\App\Support\Buoc02::ready()) QuyenDangKyTruong::loi('Điều chỉnh lựa chọn tại Bước 02 để giữ đúng ưu tiên và lịch sử duyệt.');
         $snapshot = QuyenDangKyTruong::hoSo($request->user())->findOrFail($hoSo);
         $snapshot->dangKyTruong()->findOrFail($dangKy);
         $data = $this->validateWrite($request, ['ly_do' => ['required', 'string', 'max:4000']]);
@@ -157,7 +207,8 @@ class DangKyTruongController extends Controller
         $file = QuyenDangKyTruong::hoSo($request->user())->findOrFail($hoSo);
         $registration = $file->dangKyTruong()->findOrFail($dangKy);
         $filters = $this->filters($request);
-        $page = $registration->lichSu()->orderByDesc('id')->paginate($filters['per_page'] ?? 15);
+        if (\App\Support\GiayToBoSung::ready()) return $this->ok(\App\Support\GiayToBoSung::registrationHistory($registration, $request), 'Lịch sử đăng ký trường.');
+        $page = $registration->lichSu()->with(['nguoiThucHien.nhanVien','nguoiThucHien.hocSinh'])->orderByDesc('id')->paginate($filters['per_page'] ?? 15);
         $internal = $request->user()->role !== 'STUDENT';
 
         return $this->ok(['items' => $page->getCollection()->map(fn ($event) => [
@@ -166,6 +217,7 @@ class DangKyTruongController extends Controller
             'ngay_nop_thuc_te' => $event->ngay_nop_thuc_te?->toISOString(),
             'ngay_ket_qua' => $event->ngay_ket_qua?->toISOString(),
             'noi_dung_ket_qua' => $event->noi_dung_ket_qua,
+            'nguoi_thuc_hien' => $internal ? \App\Support\NhatKyHoSo::actor($event->nguoiThucHien) : 'HP',
             ...($internal ? $event->only(['ly_do', 'nguoi_thuc_hien_id']) : []),
         ]), 'pagination' => $this->pagination($page)], 'Lịch sử đăng ký trường.');
     }
@@ -203,7 +255,7 @@ class DangKyTruongController extends Controller
 
     private function filters(Request $request): array
     {
-        return $request->validate(['search' => ['nullable', 'string', 'max:255'],
+        return $request->validate(['search' => ['nullable', 'string', 'max:255'], 'buoc_04'=>['sometimes','boolean'],
             'page' => ['sometimes', 'integer', 'min:1'], 'per_page' => ['sometimes', 'integer', 'between:1,100']]);
     }
 

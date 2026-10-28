@@ -10,7 +10,7 @@ use Illuminate\Validation\ValidationException;
 class CapNhatKetQuaTruong
 {
     // Caller holds student -> dossier -> registration locks and checks write permission.
-    public static function apply(DangKyTruong $row, NguoiDung $user, array $data): void
+    public static function apply(DangKyTruong $row, NguoiDung $user, array $data, bool $statusOnly = false): void
     {
         $allowed = ['DA_NOP' => ['CHO_PHONG_VAN', 'DAU', 'TRUOT'], 'CHO_PHONG_VAN' => ['DAU', 'TRUOT']];
         if ($row->trang_thai !== $data['trang_thai_hien_tai'] || ! in_array($data['trang_thai'], $allowed[$row->trang_thai] ?? [], true)) {
@@ -33,7 +33,7 @@ class CapNhatKetQuaTruong
             $date = CarbonImmutable::parse($data['ngay_ket_qua'])->utc();
             $content = trim($data['noi_dung_ket_qua']);
             if ($date->isFuture() || $date->lt($row->ngay_nop)
-                || ($old === 'CHO_PHONG_VAN' && (! $row->ngay_phong_van || $date->lt($row->ngay_phong_van)))) {
+                || (!$statusOnly && $old === 'CHO_PHONG_VAN' && (! $row->ngay_phong_van || $date->lt($row->ngay_phong_van)))) {
                 throw ValidationException::withMessages(['ngay_ket_qua' => 'Ngày kết quả phải từ ngày nộp/phỏng vấn đến thời điểm hiện tại.']);
             }
             if ($content === '') {
@@ -47,6 +47,7 @@ class CapNhatKetQuaTruong
         $row->save();
         $row->lichSu()->create(['su_kien' => 'CAP_NHAT_KET_QUA', 'trang_thai_truoc' => $old,
             'trang_thai_sau' => $row->trang_thai, 'nguoi_thuc_hien_id' => $user->id,
-            'ngay_phong_van' => $row->ngay_phong_van, 'ngay_ket_qua' => $row->ngay_ket_qua, 'noi_dung_ket_qua' => $row->noi_dung_ket_qua]);
+            'ngay_phong_van' => $row->ngay_phong_van, 'ngay_ket_qua' => $row->ngay_ket_qua, 'noi_dung_ket_qua' => $row->noi_dung_ket_qua,
+            'ly_do' => $statusOnly ? 'Ghi nhận ngày kết quả thực tế tại Bước 04.' : null]);
     }
 }

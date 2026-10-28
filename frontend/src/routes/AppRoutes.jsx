@@ -1,3 +1,4 @@
+import SchoolEntry from '../pages/registrations/SchoolEntry.jsx'
 import { Link, Route, Routes } from 'react-router-dom'
 import PublicLayout from '../layouts/PublicLayout.jsx'
 import AdminLayout from '../layouts/AdminLayout.jsx'
@@ -33,6 +34,7 @@ import PublicSchoolCompare from '../pages/public/PublicSchoolCompare.jsx'
 import Login from '../pages/Login.jsx'
 import Register from '../pages/Register.jsx'
 import Dashboard from '../pages/Dashboard.jsx'
+import Notifications from '../pages/Notifications.jsx'
 import StudentProfile from '../pages/student/StudentProfile.jsx'
 import HoSoDangKy from '../pages/registrations/HoSoDangKy.jsx'
 import HoSoTienDo from '../pages/timeline/HoSoTienDo.jsx'
@@ -49,6 +51,7 @@ export default function AppRoutes() {
       <Route element={<ProtectedRoute role="ADMIN" />}>
         <Route path="admin" element={<AdminLayout />}>
           <Route index element={<AdminOverview />} />
+          <Route path="thong-bao" element={<Notifications />} />
           {adminSections.filter(({ path }) => path && path !== 'noi-dung' && path !== 'truong-chuong-trinh' && path !== 'nhan-vien' && path !== 'hoc-sinh' && path !== 'ho-so').map(({ path, title, icon }) => <Route key={path} path={path} element={<AdminPlaceholder title={title} icon={icon} />} />)}
           <Route path="ho-so" element={<HoSoDanhSach />} />
           <Route path="ho-so/them" element={<HoSoChinhSua />} />
@@ -95,19 +98,21 @@ export default function AppRoutes() {
 
         <Route element={<ProtectedRoute role="STAFF" />}>
           <Route path="staff" element={<Dashboard />} />
+          <Route path="staff/thong-bao" element={<Notifications />} />
           <Route path="staff/tien-do" element={<HoSoTienDo />} />
           <Route path="staff/ho-so/:id/tien-do" element={<HoSoTienDo />} />
-          <Route path="staff/dang-ky-truong" element={<HoSoDangKy />} />
-          <Route path="staff/ho-so/:id/dang-ky-truong" element={<HoSoDangKy />} />
+          <Route path="staff/dang-ky-truong" element={<SchoolEntry />} />
+          <Route path="staff/ho-so/:id/dang-ky-truong" element={<SchoolEntry />} />
           <Route path="staff/giay-to" element={<HoSoDangKy giayTo />} />
           <Route path="staff/ho-so/:id/giay-to" element={<HoSoDangKy giayTo />} />
         </Route>
         <Route element={<ProtectedRoute role="STUDENT" />}>
           <Route path="hoc-sinh" element={<StudentProfile />} />
+          <Route path="hoc-sinh/thong-bao" element={<Notifications />} />
           <Route path="hoc-sinh/tien-do" element={<HoSoTienDo />} />
           <Route path="hoc-sinh/ho-so/:id/tien-do" element={<HoSoTienDo />} />
-          <Route path="hoc-sinh/dang-ky-truong" element={<HoSoDangKy />} />
-          <Route path="hoc-sinh/ho-so/:id/dang-ky-truong" element={<HoSoDangKy />} />
+          <Route path="hoc-sinh/dang-ky-truong" element={<SchoolEntry />} />
+          <Route path="hoc-sinh/ho-so/:id/dang-ky-truong" element={<SchoolEntry />} />
           <Route path="hoc-sinh/giay-to" element={<HoSoDangKy giayTo />} />
           <Route path="hoc-sinh/ho-so/:id/giay-to" element={<HoSoDangKy giayTo />} />
         </Route>

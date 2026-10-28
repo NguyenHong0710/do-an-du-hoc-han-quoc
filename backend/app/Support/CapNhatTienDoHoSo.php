@@ -41,6 +41,9 @@ class CapNhatTienDoHoSo
             QuyenDangKyTruong::kiemTraGhi($user, $file);
             $row = $file->tienDoHoSo()->whereKey($tienDo)->lockForUpdate()->firstOrFail();
             $stage = $catalog->firstWhere('id', $row->giai_doan_ho_so_id);
+            if ($stage?->ma_giai_doan === Buoc02::CODE && Buoc02::ready()) {
+                self::invalid('trang_thai', 'Bước 02 được tính từ phê duyệt lựa chọn; không cập nhật thủ công.');
+            }
             if ($stage?->ma_giai_doan === 'DICH_THUAT_HO_SO' && QuyTrinhBuoc03::ready()) {
                 self::invalid('trang_thai', 'Dịch thuật và công chứng được tổng hợp từ từng giấy tờ; hãy cập nhật tại mục Giấy tờ.');
             }
@@ -63,6 +66,8 @@ class CapNhatTienDoHoSo
             if ($stage->ma_giai_doan === 'NOP_HO_SO_TRUONG'
                 && ($next['trang_thai'] !== 'NOT_STARTED' || $next['ngay_bat_dau'] !== null)) {
                 app(DieuKienNopSauBuoc03::class)->check($file, $data['ngay_bat_dau']);
+                Buoc02::requireReady();
+                if (!$file->dangKyTruong()->whereNotNull('ngay_nop')->exists()) self::invalid('trang_thai','Ghi nhận lần nộp thực tế cho trường đủ điều kiện tại Bước 04 trước khi cập nhật tiến độ.');
             }
             if (QuyTrinhBuoc03::ready()) {
                 $next['bang_chung_buoc03'] = in_array($stage->ma_giai_doan, QuyTrinhBuoc03::MANUAL, true)

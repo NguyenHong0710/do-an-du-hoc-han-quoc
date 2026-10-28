@@ -34,6 +34,7 @@ class NopTruongRequest extends FormRequest
                 'yeu_cau_bo_sung_ids.*' => ['required', 'integer', 'min:1', 'distinct']];
         } else {
             $rules += ['loai' => ['required', Rule::in(['LAN_DAU', 'BO_SUNG'])], 'nop_luc' => ['required', 'date_format:Y-m-d\TH:i:sP'],
+                'xac_nhan_ngoai_lich' => ['sometimes', 'boolean'],
                 'ma_chong_trung' => ['required', 'uuid'], 'xac_nhan_nop_thuc_te' => ['required', 'boolean', 'accepted']];
         }
         foreach (array_diff(array_keys($this->all()), array_keys($rules)) as $key) {

@@ -74,9 +74,9 @@ class Buoc03Test extends \Tests\Support\TiepNhanTestCase
     public function test_only_complete_academic_pair_can_be_stamped_yellow_before_purple():void
     {
         $this->prepareAcademic();$this->stage('XIN_TEM_TIM')->assertUnprocessable();$this->stage('XIN_TEM_VANG')->assertOk();$this->stage('XIN_TEM_TIM')->assertOk();$this->stage('HOAN_THIEN_HO_SO')->assertOk();
-        $this->assertTrue($this->review()['hoan_thanh']);$this->stage('NOP_HO_SO_TRUONG','PROCESSING')->assertOk();
+        $this->assertTrue($this->review()['hoan_thanh']);$this->stage('NOP_HO_SO_TRUONG','PROCESSING')->assertStatus(503); // B02 migration is intentionally absent.
         $this->receive(1)->assertOk();$this->receive(3)->assertOk();$this->assertFalse($this->review()['hoan_thanh']);$this->stage('NOP_HO_SO_TRUONG')->assertUnprocessable();
-        $this->assertDatabaseCount('lich_su_tien_do_ho_so',4);
+        $this->assertDatabaseCount('lich_su_tien_do_ho_so',3);
         $this->file->giayToHoSo()->update(['thuoc_bo_tem'=>false]);
         $this->assertNotSame('NOT_APPLICABLE',$this->review()['buoc']['XIN_TEM_VANG']['trang_thai']);
         $this->assertFalse($this->review()['hoan_thanh']);

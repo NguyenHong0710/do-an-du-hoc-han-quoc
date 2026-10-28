@@ -17,8 +17,9 @@ class NhatKyHoSoController extends Controller
             ->when($student,fn($q)=>$q->where('d.yeu_cau_nop',true))
             ->where(fn($q)=>$q->whereNull('h.ghi_chu_noi_bo')->orWhere('h.ghi_chu_noi_bo','not like','%dữ liệu thử nghiệm%'))
             ->selectRaw("'document' as source,h.id,h.su_kien as action,l.ten_loai as label,h.nguoi_thuc_hien_id as actor,h.created_at,h.noi_dung_cong_khai as public_note,h.ghi_chu_noi_bo as private_note,h.chi_tiet_sau as detail");
+        $stageAction=\App\Support\Buoc02::ready() ? 'COALESCE(h.su_kien,h.trang_thai_sau)' : 'h.trang_thai_sau';
         $stages=DB::table('lich_su_tien_do_ho_so as h')->join('tien_do_ho_so as t','t.id','=','h.tien_do_ho_so_id')->join('giai_doan_ho_so as g','g.id','=','t.giai_doan_ho_so_id')
-            ->where('h.ho_so_du_hoc_id',$file->id)->selectRaw("'stage' as source,h.id,h.trang_thai_sau as action,CASE WHEN g.ma_giai_doan = 'DICH_THUAT_HO_SO' THEN 'Dịch thuật công chứng' ELSE g.ten_giai_doan END as label,h.nguoi_cap_nhat_id as actor,h.created_at,h.noi_dung_cong_khai_sau as public_note,h.ghi_chu_sau as private_note,NULL as detail");
+            ->where('h.ho_so_du_hoc_id',$file->id)->selectRaw("'stage' as source,h.id,{$stageAction} as action,CASE WHEN g.ma_giai_doan = 'DICH_THUAT_HO_SO' THEN 'Dịch thuật công chứng' ELSE g.ten_giai_doan END as label,h.nguoi_cap_nhat_id as actor,h.created_at,h.noi_dung_cong_khai_sau as public_note,h.ghi_chu_sau as private_note,NULL as detail");
         $notes=DB::table('ghi_chu_ho_so as h')->where('h.ho_so_du_hoc_id',$file->id)->when($student,fn($q)=>$q->where('h.cho_hoc_sinh_xem',true))
             ->where('h.noi_dung','not like','[T3_REVIEW%')->where('h.noi_dung','not like','%dữ liệu thử nghiệm%')
             ->selectRaw("'note' as source,h.id,'' as action,'' as label,h.nguoi_tao_id as actor,h.created_at,h.noi_dung as public_note,NULL as private_note,NULL as detail");
@@ -27,7 +28,7 @@ class NhatKyHoSoController extends Controller
         $items=$page->getCollection()->map(function($event)use($users,$student){
             $title=match($event->source){
                 'document'=>NhatKyHoSo::document((object)['su_kien'=>$event->action,'chi_tiet_sau'=>$event->detail]).($event->action==='LUU_DANH_SACH'?'':' · '.$event->label),
-                'stage'=>$event->label.' · '.match($event->action){'COMPLETED'=>'Đã hoàn thành','PROCESSING'=>'Đang xử lý','NOT_APPLICABLE'=>'Không áp dụng','NEEDS_SUPPLEMENT'=>'Cần bổ sung',default=>'Chưa thực hiện'},
+                'stage'=>$event->label.' · '.match($event->action){'B02_LUU'=>'Lưu danh sách trường','B02_GUI_DUYET'=>'Gửi xét duyệt','B02_DUYET'=>'Phê duyệt lựa chọn','B02_TU_CHOI'=>'Từ chối lựa chọn','B02_GIOI_HAN'=>'Đổi giới hạn nộp (trước đây)','B02_DUNG_THEO_DUOI'=>'Ngừng đăng ký','COMPLETED'=>'Đã hoàn thành','PROCESSING'=>'Đang xử lý','NOT_APPLICABLE'=>'Không áp dụng','NEEDS_SUPPLEMENT'=>'Cần bổ sung',default=>'Chưa thực hiện'},
                 default=>NhatKyHoSo::technical($event->public_note)?'Đã ghi nhận thay đổi hồ sơ':$event->public_note};
             $notes=array_filter([$event->source==='note'?null:$event->public_note,$student?null:$event->private_note],fn($s)=>$s&&!NhatKyHoSo::technical($s));
             return ['key'=>$event->source.'-'.$event->id,'noi_dung'=>$title,'nguoi_thuc_hien'=>NhatKyHoSo::actor($users->get($event->actor)),

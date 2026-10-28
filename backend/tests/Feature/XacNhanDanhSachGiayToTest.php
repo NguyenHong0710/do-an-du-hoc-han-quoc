@@ -26,7 +26,9 @@ class XacNhanDanhSachGiayToTest extends DangKyTruongTestCase
 
     protected function setUp(): void
     {
-        parent::setUp(); // All connections replaced with guarded SQLite :memory:.
+        parent::setUp();
+        // Isolate legacy submission contracts; Buoc02Test covers the real approval/capacity gate.
+        $this->mock(\App\Support\DieuKienNopBuoc02::class, fn ($m) => $m->shouldReceive('check')->andReturnNull()); // All connections replaced with guarded SQLite :memory:.
         Storage::fake(XuLyGiayTo::DISK);
         (require database_path('migrations/2026_09_18_000010_create_loai_giay_to_table.php'))->up();
         TruongSqliteSchema::createCheckedTable('ghi_chu_ho_so', '2026_09_18_000014_create_ghi_chu_ho_so_table.php');

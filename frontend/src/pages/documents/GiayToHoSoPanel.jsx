@@ -11,6 +11,7 @@ import { stageNames } from './buoc03View.js'
 
 import TranslationBatch from './TranslationBatch.jsx'
 import Buoc03Panel from './Buoc03Panel.jsx'
+import GiayToBoSungPanel from './GiayToBoSungPanel.jsx'
 import DocumentList from './DocumentList.jsx'
 import DocumentDrawer from './DocumentDrawer.jsx'
 import DocumentWorkspace from './DocumentWorkspace.jsx'
@@ -67,9 +68,10 @@ export default function GiayToHoSoPanel({ hoSoId, embedded = false }) {
   function openDocument(doc, tab = 'file', action = '') { setSelected({ type: tab === 'paper-request' ? 'paper-request' : 'document', doc, tab, action, sourceSignature: documentSignature(result, doc.id), editable, canManage }) }
   useEffect(() => {
     const id = Number(new URLSearchParams(location.search).get('giayTo'))
-    const key = hoSoId + ':' + location.key + ':' + id
-    if (!id || !result || loading || error || openedLink.current === key) return
-    const doc = result.items.find(item => item.id === id)
+    const type = Number(new URLSearchParams(location.search).get('loaiGiayTo'))
+    const key = hoSoId + ':' + location.key + ':' + id + ':' + type
+    if ((!id && !type) || !result || loading || error || openedLink.current === key) return
+    const doc = result.items.find(item => id ? item.id === id : item.loai_giay_to.id === type)
     openedLink.current = key
     // oxlint-disable-next-line react/set-state-in-effect -- Synchronize an external URL navigation with the drawer.
     if (doc) setSelected({ type: 'document', doc, tab: 'file', sourceSignature: documentSignature(result, doc.id), editable, canManage })
@@ -79,7 +81,7 @@ export default function GiayToHoSoPanel({ hoSoId, embedded = false }) {
     if (canManage && node?.can_cap_nhat) setSelected({ type: 'stage', node, sourceSignature })
   }
   return <section className="dk-panel b03-workspace" id="giay-to-ho-so" aria-busy={loading}>
-    <div className="dk-actions dk-heading"><h2 className="mb-0">Giấy tờ hồ sơ</h2><button type="button" className="btn btn-outline-primary btn-sm" disabled={loading} onClick={() => reload()}>Tải lại giấy tờ</button></div>
+    <div className="dk-actions dk-heading"><h2 className="mb-0">{student && !embedded ? 'Danh sách giấy tờ' : 'Giấy tờ hồ sơ'}</h2><button type="button" className="btn btn-outline-primary btn-sm" disabled={loading} onClick={() => reload()}>Tải lại giấy tờ</button></div>
     {notice && <div className="alert alert-success" role="status">{notice}</div>}
     {error && <div className="alert alert-danger" role="alert">{error} <button type="button" className="btn btn-link" disabled={loading} onClick={() => reload()}>Thử lại</button></div>}
     {!result ? (!error && <p role="status">Đang tải giấy tờ…</p>) : <>
@@ -87,6 +89,7 @@ export default function GiayToHoSoPanel({ hoSoId, embedded = false }) {
       {!editable && <div className="alert alert-info">Hồ sơ hiện chỉ được xem và tải file đã có.</div>}
 
       <fieldset className="b03-content" disabled={!!error}>
+        <GiayToBoSungPanel hoSoId={hoSoId}/>
         {result.workflow.san_sang ? <Buoc03Panel hoSoId={hoSoId} items={result.items} workflow={result.workflow} student={student} onStage={openStage} onSaved={saved} /> : <>
           <p className="alert alert-info">Chưa xác định yêu cầu Bước 03 mới. Giấy tờ và file hiện có vẫn được giữ nguyên.</p>
         </>}

@@ -38,7 +38,7 @@ class QuyTrinhBuoc03
     {
         return self::digest([$doc->only(['id', 'phien_ban_hien_tai_id']), TiepNhanGiayTo::rules($doc),
             \Illuminate\Support\Arr::only(TiepNhanGiayTo::paper($doc), ['so_ban_can_nop','so_ban_da_nhan','huong_dan_nop','ban_giay_hop_le']),
-            $doc->lichSu()->whereIn('su_kien', ['NHAN_BAN','TAI_LEN','CHON_YEU_CAU','LUU_DANH_SACH','YEU_CAU_BAN_GIAY'])->max('id')]);
+            $doc->lichSu()->whereIn('su_kien', ['NHAN_BAN','TAI_LEN','CHON_YEU_CAU','LUU_DANH_SACH','YEU_CAU_BAN_GIAY'])->sharedLock()->max('id')]);
     }
 
     public static function review(HoSoDuHoc $file): array
@@ -47,8 +47,22 @@ class QuyTrinhBuoc03
             return ['san_sang' => false, 'hoan_thanh' => false, 'items' => [], 'buoc' => [],
                 'thieu' => ['Chưa xác định: chưa triển khai cấu trúc dữ liệu Bước 03 mới.']];
         }
-        $docs = $file->giayToHoSo()->with(['loaiGiayTo','phienBanHienTai','banGiay'])->withMax('lichSu','id')->orderBy('id')->get();
-        $progress = $file->tienDoHoSo()->with('giaiDoanHoSo')->get()->keyBy(fn ($row) => $row->giaiDoanHoSo->ma_giai_doan);
+        // Submission can wait on the dossier lock after InnoDB has established a
+        // snapshot. Re-read the evidence currently committed, not that older view.
+        $docs = $file->giayToHoSo()->with(['loaiGiayTo','phienBanHienTai'=>fn($q)=>$q->sharedLock(),'banGiay'=>fn($q)=>$q->sharedLock()])->withMax('lichSu','id')->orderBy('id')->sharedLock()->get();
+        // The existing HOC_BA/BANG_TOT_NGHIEP slots also hold university replacements
+        // described in the student's instructions. New dossiers need no stamp picker.
+        // Keep any explicit legacy selection and its evidence unchanged.
+        $defaultStampIds = [];
+        $selectedDocs = $docs->filter(fn ($doc) => $doc->yeu_cau_nop === true);
+        if (!$selectedDocs->contains(fn ($doc) => $doc->thuoc_bo_tem === true)) {
+            $pair = ['HOC_BA', 'BANG_TOT_NGHIEP'];
+            $matches = $selectedDocs->filter(fn ($doc) => in_array($doc->loaiGiayTo->ma_loai, $pair, true));
+            if ($matches->count() === 2 && $matches->pluck('loaiGiayTo.ma_loai')->unique()->count() === 2) {
+                $defaultStampIds = $matches->pluck('id')->all();
+            }
+        }
+        $progress = $file->tienDoHoSo()->with('giaiDoanHoSo')->sharedLock()->get()->keyBy(fn ($row) => $row->giaiDoanHoSo->ma_giai_doan);
         $items=[];$allEvidence=[];$stampEvidence=[];$paperMissing=[];$processMissing=[];$stampMissing=[];
         $membershipKnown=true;$stampCount=0;$processingCount=0;$received=false;$selectedCount=0;$stampDocs=[];
         foreach($docs as $doc){
@@ -72,19 +86,20 @@ class QuyTrinhBuoc03
                 $received=$received||$doc->phien_ban_hien_tai_id||($view['so_ban_da_nhan']??0)>0;
             }
             $eligible=TiepNhanGiayTo::stampGroup($doc)!==null;
+            $inStampSet=$doc->thuoc_bo_tem===true||in_array($doc->id,$defaultStampIds,true);
             $invalidStamp=$doc->thuoc_bo_tem===true&&!$eligible;
-            if($selected&&$eligible&&$doc->thuoc_bo_tem===null){$membershipKnown=false;$stampMissing[]='HP chưa xác định bộ giấy tờ học tập xin tem.';}
+            if($selected&&$eligible&&!$inStampSet&&$doc->thuoc_bo_tem===null){$membershipKnown=false;$stampMissing[]='HP chưa xác định bộ giấy tờ học tập xin tem.';}
             if($selected&&$invalidStamp)$stampMissing[]=$name.': bộ tem cũ không phù hợp; cần rà soát riêng.';
-            $evidence=[$doc->id,$selected,$source,$doc->only(['trang_thai','noi_dung_yeu_cau_bo_sung','dich_thuat','cong_chung','dich_thuat_nguon','cong_chung_nguon','thuoc_bo_tem']),$doc->phienBanHienTai?->only(['id','sha256','trang_thai_duyet','duyet_luc']),$doc->lichSu()->where('su_kien','CHON_BO_TEM')->max('id')];
+            $evidence=[$doc->id,$selected,$source,$doc->only(['trang_thai','noi_dung_yeu_cau_bo_sung','dich_thuat','cong_chung','dich_thuat_nguon','cong_chung_nguon','thuoc_bo_tem']),$doc->phienBanHienTai?->only(['id','sha256','trang_thai_duyet','duyet_luc']),$doc->lichSu()->where('su_kien','CHON_BO_TEM')->sharedLock()->max('id')];
             if($selected)$allEvidence[]=$evidence;
-            if($selected&&$doc->thuoc_bo_tem===true&&$eligible){
+            if($selected&&$inStampSet&&$eligible){
                 $stampCount++;$stampDocs[]=$doc;$stampEvidence[]=$evidence;
                 foreach([...$missing,...$processing] as $reason)$stampMissing[]=$name.': '.$reason;
             }
             foreach($missing as $reason)$paperMissing[]=$name.': '.$reason;
             foreach(array_unique($processing) as $reason)$processMissing[]=$name.': '.$reason;
             $items[]=['id'=>$doc->id,'ten_loai'=>$name,'phien_ban_cap_nhat'=>(int)($doc->lich_su_max_id??0),'yeu_cau_nop'=>$doc->yeu_cau_nop,
-                ...$view,'da_cau_hinh'=>$view['so_ban_can_nop']!==null,'thuoc_bo_tem'=>$selected&&$eligible&&$doc->thuoc_bo_tem===true,
+                ...$view,'da_cau_hinh'=>$view['so_ban_can_nop']!==null,'thuoc_bo_tem'=>$selected&&$eligible&&$inStampSet,
                 'canh_bao_tem_cu'=>$invalidStamp,'dich_thuat'=>$effective['dich_thuat'],'cong_chung'=>$effective['cong_chung'],
                 'can_ra_soat_xu_ly'=>in_array(true,$stale,true),'trang_thai_nhan'=>!$selected?'KHONG_AP_DUNG':($view['du_ban']?'DA_NHAN_DU':(($view['so_ban_da_nhan']??0)>0?'MOT_PHAN':'CHUA_NOP')),
                 'thieu'=>array_values(array_unique([...$missing,...$processing]))];

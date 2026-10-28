@@ -12,7 +12,7 @@ class TinhTienDoHoSo
         'Chuẩn bị giấy tờ', 'Dịch thuật hồ sơ', 'Xin tem tím', 'Xin tem vàng', 'Hoàn thiện hồ sơ'];
 
     // Read model only: never persist derived statuses, dates or percentages.
-    public static function calculate(Collection $catalog, Collection $rows, Collection $documents, bool $confirmed, bool $internal, ?array $review = null, ?array $workflow = null): array
+    public static function calculate(Collection $catalog, Collection $rows, Collection $documents, bool $confirmed, bool $internal, ?array $review = null, ?array $workflow = null, ?string $schoolState = null): array
     {
         $stages = $catalog->keyBy('ma_giai_doan');
         $progress = $rows->keyBy('giai_doan_ho_so_id');
@@ -111,6 +111,13 @@ class TinhTienDoHoSo
             $parent['canh_bao'][] = ['ma' => 'THIEU_BUOC_CON', 'noi_dung' => 'Chưa đủ dữ liệu hợp lệ của năm bước con để tổng hợp.'];
         }
         unset($parent);
+        if ($schoolState !== null) {
+            $nodes[Buoc02::CODE]['trang_thai_hieu_luc'] = $schoolState;
+            $nodes[Buoc02::CODE]['phan_tram'] = $schoolState === 'COMPLETED' ? 100.0 : 0.0;
+            $nodes[Buoc02::CODE]['ten_giai_doan'] = 'Lựa chọn trường đăng ký';
+            $nodes[Buoc02::CODE]['quy_trinh_buoc02'] = true;
+            if ($schoolState !== 'COMPLETED') $nodes[Buoc02::CODE]['ngay_hoan_thanh'] = null;
+        }
         $main = collect(KhoiTaoHoSoDuHoc::CHINH)->map(fn ($code) => $nodes[$code]);
         $structureValid = $catalog->count() === 18 && $rows->count() === 18 && $stages->count() === 18
             && $progress->count() === 18 && $main->every(fn ($node) => $node['du_lieu_hop_le']);

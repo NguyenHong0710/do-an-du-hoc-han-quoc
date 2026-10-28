@@ -1,54 +1,85 @@
-import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useId, useRef, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import api from '../api/client.js'
+import { dashboardPath } from '../api/session.js'
 import { useAuth } from './AuthContext.js'
 import './document-notifications.css'
 
-export default function DocumentNotifications() {
+export default function DocumentNotifications({ inline = false, fullPage = false }) {
   const { user } = useAuth()
+  const location = useLocation()
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
   const [page, setPage] = useState(1)
   const [unread, setUnread] = useState(false)
   const [revision, setRevision] = useState(0)
   const [busy, setBusy] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [actionError, setActionError] = useState('')
+  const [expanded,setExpanded]=useState(false)
   const request = useRef(null)
-  const menu = useRef(null)
+  const submitting = useRef(false)
+  const unreadId = useId()
   useEffect(() => {
     if (!user) return
     function refresh() {
       if (document.visibilityState === 'hidden') return
       request.current?.abort()
       const controller = new AbortController(); request.current = controller
+      setLoading(true)
       api.get('/thong-bao', { params: { page, chua_doc: unread ? 1 : 0 }, signal: controller.signal })
-        .then(({ data }) => { if (!controller.signal.aborted) { setResult(data.data); setError('') } })
+        .then(({ data }) => { if (!controller.signal.aborted) {
+          if (page > data.data.pagination.last_page) { setPage(Math.max(1, data.data.pagination.last_page)); return }
+          setResult(data.data); setError('')
+        } })
         .catch(() => { if (!controller.signal.aborted) setError('Không tải được thông báo. Hãy thử lại.') })
+        .finally(() => { if (!controller.signal.aborted) setLoading(false) })
     }
     refresh()
     const timer = setInterval(refresh, 30000)
     window.addEventListener('focus', refresh)
-    return () => { clearInterval(timer); window.removeEventListener('focus', refresh); request.current?.abort() }
+    window.addEventListener('hp:notifications-changed', refresh)
+    return () => { clearInterval(timer); window.removeEventListener('focus', refresh); window.removeEventListener('hp:notifications-changed', refresh); request.current?.abort() }
   }, [user, page, unread, revision])
   if (!user) return null
   async function markRead(id) {
-    if (busy) return
+    if (submitting.current) return
+    submitting.current = true
     setBusy(id)
-    try { await api.patch(`/thong-bao/${id}/da-doc`); setRevision(old => old + 1) }
-    catch { setError('Không đánh dấu được thông báo. Quyền truy cập có thể đã thay đổi.') }
-    finally { setBusy(null) }
+    setActionError('')
+    try { await api.patch(`/thong-bao/${id}/da-doc`); window.dispatchEvent(new Event('hp:notifications-changed')) }
+    catch { setActionError('Không đánh dấu được thông báo. Quyền truy cập có thể đã thay đổi. Hãy thử lại.') }
+    finally { submitting.current = false; setBusy(null) }
   }
-  return <details className="document-notifications" ref={menu} onKeyDown={e => { if (e.key === 'Escape') { menu.current.open = false; menu.current.querySelector('summary')?.focus() } }}>
-    <summary>Thông báo{result?.chua_doc ? ` (${result.chua_doc})` : ''}</summary>
-    <section aria-label="Thông báo giấy tờ" className="document-notifications-panel">
-      <div className="d-flex justify-content-between gap-2"><label><input type="checkbox" checked={unread} onChange={e => { setUnread(e.target.checked); setPage(1) }} /> Chưa đọc</label><button type="button" className="btn btn-link btn-sm" onClick={() => setRevision(old => old + 1)}>Tải lại</button></div>
+  const notificationsPath = `${dashboardPath(user.role)}/thong-bao`
+  if (!inline && !fullPage) return <div className="document-notifications">
+    <Link className="notification-bell" aria-label="Thông báo" aria-describedby={unreadId} to={notificationsPath} state={location.pathname === notificationsPath ? location.state : { from: location.pathname + location.search + location.hash }}>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4M12 2V1"/></svg>
+      {result?.chua_doc>0 && <span className="notification-badge" aria-hidden="true">{result.chua_doc>99?'99+':result.chua_doc}</span>}
+      <span id={unreadId} className="visually-hidden">{error ? 'Không tải được thông báo' : result ? `${result.chua_doc} thông báo chưa đọc` : 'Đang tải thông báo'}</span>
+    </Link>
+  </div>
+  function filter(value) {
+    if (value === unread) return
+    setUnread(value); setPage(1); setResult(null); setError(''); setActionError(''); setLoading(true)
+  }
+  function changePage(value) { setPage(value); setResult(null); setError(''); setLoading(true) }
+  return <div className={`document-notifications${fullPage ? ' notifications-full-page' : ''}`}>
+    <section aria-label="Thông báo giấy tờ" className="document-notifications-panel" aria-busy={loading}>
+      <div className="notification-toolbar">
+        {fullPage ? <div className="notification-filters" role="group" aria-label="Lọc thông báo">{[[false,'Tất cả'],[true,'Chưa đọc']].map(([value,label])=><button key={label} type="button" className={unread===value?'is-active':''} aria-pressed={unread===value} onClick={()=>filter(value)} disabled={loading}>{label}</button>)}</div> : <label><input type="checkbox" checked={unread} onChange={e => filter(e.target.checked)} /> Chưa đọc</label>}
+        <button type="button" className="btn btn-outline-primary btn-sm" disabled={loading} onClick={() => { setLoading(true); setRevision(old => old + 1) }}>Tải lại</button>
+      </div>
       {error && <p role="alert">{error}</p>}
-      {!result && !error && <p role="status">Đang tải…</p>}
-      {result?.items.length === 0 && <p>Chưa có thông báo.</p>}
-      <ul>{result?.items.map(notice => <li key={notice.id} className={notice.da_doc ? '' : 'is-unread'}>
-        <strong>{notice.tieu_de}</strong><p>{notice.noi_dung}</p><small>{notice.da_doc ? 'Đã đọc' : 'Chưa đọc'} · {new Date(notice.created_at).toLocaleString('vi-VN')}</small>
-        <div>{notice.url && <Link to={notice.url} onClick={() => { if (!notice.da_doc) void markRead(notice.id); menu.current.open = false }}>Mở giấy tờ</Link>}{!notice.da_doc && <button type="button" className="btn btn-link btn-sm" disabled={!!busy} onClick={() => markRead(notice.id)}>Đánh dấu đã đọc</button>}</div>
-      </li>)}</ul>
-      {result && result.pagination.last_page > 1 && <div className="d-flex justify-content-between"><button className="btn btn-outline-secondary btn-sm" disabled={page <= 1} onClick={() => setPage(old => old - 1)}>Trước</button><span>Trang {page}</span><button className="btn btn-outline-secondary btn-sm" disabled={page >= result.pagination.last_page} onClick={() => setPage(old => old + 1)}>Sau</button></div>}
+      {actionError && <p role="alert">{actionError}</p>}
+      {loading && <p role="status">Đang tải thông báo…</p>}
+      {!error && result?.items.length === 0 && <p className="notification-empty">{unread ? 'Không có thông báo chưa đọc.' : 'Chưa có thông báo.'}</p>}
+      {!error && <ul>{(inline && !expanded ? result?.items.slice(0,3) : result?.items)?.map(notice => <li key={notice.id} className={notice.da_doc ? '' : 'is-unread'}>
+        <strong>{notice.tieu_de}</strong><p>{notice.noi_dung}</p><small>{notice.da_doc ? 'Đã đọc' : 'Chưa đọc'} · <time dateTime={notice.created_at}>{new Date(notice.created_at).toLocaleString('vi-VN')}</time></small>
+        <div>{notice.url && <Link to={notice.url} onClick={() => { if (!notice.da_doc) void markRead(notice.id) }}>{fullPage ? (/giay-to|giayTo=|yeuCau=/.test(notice.url) ? 'Xem giấy tờ' : 'Xem chi tiết') : 'Mở giấy tờ'}</Link>}{!notice.da_doc && <button type="button" className="btn btn-link btn-sm" disabled={!!busy || loading} onClick={() => markRead(notice.id)}>Đánh dấu đã đọc</button>}</div>
+      </li>)}</ul>}
+      {!error && inline && result?.items.length>3 && <button type="button" className="btn btn-link btn-sm" onClick={()=>setExpanded(value=>!value)}>{expanded?'Thu gọn thông báo':`Xem thêm ${result.items.length-3} thông báo`}</button>}
+      {!error && result && result.pagination.last_page > 1 && <nav className="notification-pagination" aria-label="Phân trang thông báo"><button className="btn btn-outline-secondary btn-sm" disabled={loading || page <= 1} onClick={() => changePage(page - 1)}>Trước</button><span>Trang {page} / {result.pagination.last_page}</span><button className="btn btn-outline-secondary btn-sm" disabled={loading || page >= result.pagination.last_page} onClick={() => changePage(page + 1)}>Sau</button></nav>}
     </section>
-  </details>
+  </div>
 }

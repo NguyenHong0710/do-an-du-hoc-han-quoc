@@ -208,6 +208,32 @@ class KetQuaDangKyTruongTest extends DangKyTruongTestCase
         $this->assertDatabaseCount('lich_su_chon_truong', 0);
     }
 
+    public function test_passed_legacy_choice_requires_valid_submission_and_result_dates(): void
+    {
+        $row = $this->passed();
+        $valid = $row->only(['ngay_nop', 'ngay_ket_qua']);
+        foreach ([['ngay_nop' => null], ['ngay_ket_qua' => null],
+            ['ngay_ket_qua' => $row->ngay_nop->copy()->subSecond()],
+            ['ngay_ket_qua' => now()->addDay()]] as $invalid) {
+            // Simulate historical rows from before CHECK constraints, only in this memory DB.
+            $this->assertSame('sqlite', DB::connection()->getDriverName());
+            $this->assertSame(':memory:', DB::connection()->getDatabaseName());
+            DB::statement('PRAGMA ignore_check_constraints = ON');
+            try {
+                $row->forceFill([...$valid, ...$invalid])->save();
+            } finally {
+                DB::statement('PRAGMA ignore_check_constraints = OFF');
+            }
+            $before = $row->fresh()->getAttributes();
+            $this->choose($row->id)->assertUnprocessable()->assertJsonValidationErrors('dang_ky_truong_id');
+            $this->assertNull($this->file->fresh()->chuong_trinh_truong_id);
+            $this->assertDatabaseCount('lich_su_chon_truong', 0);
+            $this->assertSame($before, $row->fresh()->getAttributes());
+        }
+        $row->forceFill($valid)->save();
+        $this->choose($row->id)->assertOk()->assertJsonPath('data.dang_ky_chinh_thuc_id', $row->id);
+    }
+
     public function test_choice_change_clear_preserve_registrations_and_full_history(): void
     {
         $a = $this->passed();

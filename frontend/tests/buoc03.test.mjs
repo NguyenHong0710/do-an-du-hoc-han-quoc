@@ -280,10 +280,10 @@ test('Checklist failure preserves choices and requires reload after uncertain re
 for (const role of ['ADMIN', 'STAFF', 'STUDENT']) test(role + ': notification opens the exact document and becomes read', async () => {
   const h = await harness.fixture(role, 390); const { page } = h
   try {
-    await page.locator('.document-notifications > summary').click()
+    await page.getByRole('link', { name: 'Thông báo', exact: true }).click()
     await page.getByRole('region', { name: 'Thông báo giấy tờ' }).getByText('Học bạ: trang cuối bị mờ', { exact: true }).waitFor()
     await capture(page, role.toLowerCase() + '-notifications-390')
-    await page.getByRole('link', { name: 'Mở giấy tờ', exact: true }).click()
+    await page.getByRole('link', { name: 'Xem giấy tờ', exact: true }).click()
     await page.getByRole('dialog').getByRole('heading', { name: 'Học bạ THPT', exact: true }).waitFor()
     assert.equal(h.state.notices[0].da_doc, true)
     assert.equal(h.requests.filter(r => r.path === '/api/thong-bao/1/da-doc').length, 1)

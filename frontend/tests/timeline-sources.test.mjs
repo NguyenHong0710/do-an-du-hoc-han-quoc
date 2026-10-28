@@ -72,6 +72,7 @@ test('Step 03 replaces legacy review and refreshes shared timeline sources', asy
       }
       if (url.pathname.endsWith('/nhat-ky')) { historyRequests++; return send({ data: { items: [], pagination: { total: 0, current_page: 1, last_page: 1 } } }) }
       if (url.pathname.endsWith('/giay-to/6')) return send({data: {...docs[5], phien_ban_hien_tai:null, phien_ban_cap_nhat:0}})
+      if (url.pathname === '/api/ho-so-du-hoc/2/giay-to-bo-sung') return send({data:{san_sang:true,can_tao:false,ho_so:{id:2,trang_thai:'DANG_XU_LY'},truong_da_nop:[],items:[],pagination:{current_page:1,last_page:1,total:0}}})
       if (url.pathname.endsWith('/phien-ban')) return send({data:{items:[],pagination:{total:0,current_page:1,last_page:1}}})
       if (url.pathname.endsWith('/giay-to')) return send({ data: {
         ho_so: { ma_ho_so: 'T3-2', ho_ten: 'Test', trang_thai: 'DANG_XU_LY' }, items: docs.slice(Number(url.searchParams.get('page') || 1) - 1, Number(url.searchParams.get('page') || 1)),

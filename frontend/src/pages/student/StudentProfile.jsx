@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import api from '../../api/client.js'
 import { displayStudentField, studentGroups } from '../admin/students.js'
 import './student-profile.css'
+import WorkspaceOverview from '../../components/WorkspaceOverview.jsx'
 
 const endpoint = '/student/ho-so-ca-nhan'
 const personalFields = new Set(studentGroups[0].fields.map(({ name }) => name))
@@ -29,11 +30,11 @@ export default function StudentProfile() {
     setRevision((current) => current + 1)
   }
 
-  return <section className="container student-profile">
-    <header><p className="eyebrow">KHÔNG GIAN CỦA BẠN</p><h1>Hồ sơ cá nhân</h1><p className="text-muted">Xem và bổ sung thông tin của bạn khi được Admin mở quyền chỉnh sửa.</p></header>
+  return <><WorkspaceOverview student/><section className="container student-profile" aria-label="Thông tin cá nhân">
+    <header><h2>Thông tin cá nhân</h2><p className="text-muted">Xem và bổ sung thông tin của bạn khi được Admin mở quyền chỉnh sửa.</p></header>
     {error ? <div className="alert alert-danger" role="alert">{error} <button className="btn btn-link" onClick={reload}>Thử lại</button></div>
       : !student ? <p role="status">Đang tải hồ sơ…</p> : <ProfileContent key={revision} initialStudent={student} onReload={reload} />}
-  </section>
+  </section></>
 }
 
 function ProfileContent({ initialStudent, onReload }) {
@@ -158,8 +159,9 @@ function ProfileContent({ initialStudent, onReload }) {
           if (window.confirm('Bỏ thay đổi chưa lưu và trở về chế độ xem?')) { setEditing(false); setValues(profileValues(student)); setError(''); setErrors({}) }
         }}>Hủy chỉnh sửa</button>}
       </div>
-    </form> : studentGroups.map((group) => <section className="profile-panel" key={group.title}>
-      <h2>{group.title}</h2><dl className="profile-grid">{group.fields.map((field) => <div key={field.name}><dt>{field.label}</dt><dd>{displayStudentField(student, field)}</dd></div>)}</dl>
-    </section>)}
+    </form> : studentGroups.map((group,index) => <details className="profile-panel" key={group.title} open={index===0}>
+      <summary>{group.title}</summary><dl className="profile-grid mt-3">{group.fields.filter(field=>student[field.name]!=null && student[field.name]!=='').map((field) => <div key={field.name}><dt>{field.label}</dt><dd>{displayStudentField(student, field)}</dd></div>)}</dl>
+      {!group.fields.some(field=>student[field.name]!=null && student[field.name]!=='') && <p className="text-muted">Chưa có thông tin được cập nhật.</p>}
+    </details>)}
   </>
 }

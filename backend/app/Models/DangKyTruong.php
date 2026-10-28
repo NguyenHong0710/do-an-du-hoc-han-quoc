@@ -16,7 +16,8 @@ class DangKyTruong extends Model
 
     protected function casts(): array
     {
-        return ['ho_so_du_hoc_id' => 'integer', 'chuong_trinh_truong_id' => 'integer',
+        return ['thu_tu_uu_tien'=>'integer','nguoi_xet_duyet_id'=>'integer','xet_duyet_luc'=>'datetime','ket_thuc_theo_duoi_luc'=>'datetime',
+            'ho_so_du_hoc_id' => 'integer', 'chuong_trinh_truong_id' => 'integer',
             'nguoi_tao_id' => 'integer', 'nguoi_cap_nhat_id' => 'integer', 'nguoi_chot_giay_to_id' => 'integer',
             'ngay_nop' => 'datetime', 'ngay_phong_van' => 'datetime', 'ngay_ket_qua' => 'datetime',
             'ngay_rut' => 'datetime', 'chot_giay_to_luc' => 'datetime'];
