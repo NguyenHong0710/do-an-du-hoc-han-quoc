@@ -22,7 +22,7 @@ $harness=new class('testBridge') extends \Tests\Support\Buoc02TestCase {
    DB::table('loai_giay_to')->insert(['id'=>2,'ma_loai'=>'BANG_TOT_NGHIEP','ten_loai'=>'Bằng tốt nghiệp']);
    $this->file->giayToHoSo()->create(['loai_giay_to_id'=>2]);
   }
-  if (in_array(getenv('BUOC02_TEST_SCENARIO'), ['dated-status','supplement','compact','schedule','schedule-checklist','schedule-checklist-missing','schedule-checklist-future'], true)) {
+  if (in_array(getenv('BUOC02_TEST_SCENARIO'), ['corrections','dated-status','supplement','compact','schedule','schedule-checklist','schedule-checklist-missing','schedule-checklist-future'], true)) {
    if(DB::connection()->getDatabaseName()!==':memory:')throw new RuntimeException('Memory database required');
    $this->travelTo(now()->startOfMinute());
    $today=now('Asia/Ho_Chi_Minh')->toImmutable();
@@ -41,7 +41,8 @@ $harness=new class('testBridge') extends \Tests\Support\Buoc02TestCase {
     $registration->lichSu()->create(['su_kien'=>'TAO','trang_thai_truoc'=>null,'trang_thai_sau'=>'CHUAN_BI','nguoi_thuc_hien_id'=>$this->admin->id]);
    }
    $this->choose()->assertOk();$this->readyPaper();$this->receive()->assertOk();$this->stage('HOAN_THIEN_HO_SO')->assertOk();
-   if (getenv('BUOC02_TEST_SCENARIO') === 'dated-status') $this->travelTo(now()->addDays(4));
+   if (in_array(getenv('BUOC02_TEST_SCENARIO'), ['dated-status','corrections'], true)) $this->travelTo(now()->addDays(4));
+   if (getenv('BUOC02_TEST_SCENARIO') === 'corrections') \Tests\Support\Buoc04CorrectionSqliteSchema::apply();
    if (getenv('BUOC02_TEST_SCENARIO') === 'compact') {
     DB::table('dang_ky_truong')->where('id',4)->update(['trang_thai_phe_duyet'=>'CHO_DUYET','nguoi_xet_duyet_id'=>null,'xet_duyet_luc'=>null]);
     DB::table('dang_ky_truong')->where('id',5)->update(['trang_thai_phe_duyet'=>null,'nguoi_xet_duyet_id'=>null,'xet_duyet_luc'=>null,'thu_tu_uu_tien'=>null,'trang_thai'=>'DAU','ngay_nop'=>now()->subDay(),'ngay_ket_qua'=>now(),'noi_dung_ket_qua'=>'Kết quả đậu từ hồ sơ cũ.']);

@@ -81,7 +81,7 @@ class DangKyTruongController extends Controller
             $rows = $file->dangKyTruong()->with('chuongTrinhTruong')->get();
             $schools = fn ($list) => $list->map(fn ($r) => $r->chuongTrinhTruong->truong_id)->unique()->count();
             $occupied = \App\Support\Buoc02::occupied($file);
-            $summary = ['da_duyet' => $schools($rows->where('trang_thai_phe_duyet', 'DA_DUYET')),
+            $summary = ['dinh_chinh_san_sang' => \App\Support\DinhChinhDangKyTruong::ready(), 'da_duyet' => $schools($rows->where('trang_thai_phe_duyet', 'DA_DUYET')),
                 'da_nop' => $schools($rows->filter(fn ($r) => $r->ngay_nop !== null)),
                 'dang_xu_ly' => count($occupied),
                 'buoc_03_hoan_thanh' => app(\App\Support\DieuKienNopSauBuoc03::class)->completed($file)];

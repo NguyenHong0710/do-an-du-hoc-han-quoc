@@ -77,7 +77,7 @@ class Buoc04SimpleStatusTest extends \Tests\Support\Buoc02TestCase
         $this->change($one,'CHUAN_BI')->assertUnprocessable();
         $this->change($one,'DAU')->assertOk();
         $snapshot=$one->fresh()->getAttributes();
-        $this->change($one,'TRUOT')->assertUnprocessable();
+        $this->change($one,'TRUOT')->assertStatus(503);
         $this->assertSame($snapshot,$one->fresh()->getAttributes());$this->assertSame(3,$one->lichSu()->count());
     }
     public function test_status_write_rolls_back_if_history_fails_and_can_retry(): void
@@ -137,7 +137,7 @@ class Buoc04SimpleStatusTest extends \Tests\Support\Buoc02TestCase
             $this->change($one,'DAU',null,['ngay_ket_qua'=>$date])->assertUnprocessable()->assertJsonValidationErrors('ngay_ket_qua');
             $this->assertSame($before,$one->fresh()->getAttributes());
         }
-        $this->change($one,'DAU',null,['ngay_nop'=>now()->toIso8601String()])->assertUnprocessable();
+        $this->change($one,'DAU',null,['ngay_nop'=>null])->assertUnprocessable();
         $this->change($one,'DAU',$this->student)->assertForbidden();
         $this->change($one,'TRUOT',$this->account('STAFF'))->assertNotFound();
     }

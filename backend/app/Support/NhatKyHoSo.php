@@ -13,6 +13,23 @@ class NhatKyHoSo
     {
         return (bool)preg_match('/\[T3_REVIEW|dữ liệu thử nghiệm|sửa riêng.*CCCD|\bsha256\b|\bgiay_to_ho_so\b/iu',$text??'');
     }
+    public static function registration(object $event,bool $student): array
+    {
+        $detail=json_decode($event->detail,true)??[];
+        $states=['DA_NOP'=>'Đã nộp','CHO_PHONG_VAN'=>'Chờ phỏng vấn','DAU'=>'Đã đậu','TRUOT'=>'Trượt'];
+        $submission=$event->action==='GHI_NHAN_NOP_THU_CONG';
+        $same=($detail['before']??null)===($detail['after']??null);
+        $title=$submission ? ($same?'Đính chính ngày nộp':'Ghi nhận nộp hồ sơ')
+            : ($same?'Đính chính ngày kết quả ('.($states[$detail['after']]??'Kết quả').')'
+                :'Cập nhật kết quả: '.($states[$detail['before']]??'Chưa có kết quả').' → '.($states[$detail['after']]??'Kết quả'));
+        $notes=[];
+        foreach(['submitted'=>'Ngày nộp','result'=>($detail['after']??null)==='DAU'?'Ngày đậu':'Ngày trượt','interview'=>'Ngày phỏng vấn'] as $key=>$label){
+            if(!empty($detail[$key]))$notes[]=$label.': '.\Carbon\CarbonImmutable::parse($detail[$key],'UTC')->setTimezone('Asia/Ho_Chi_Minh')->format('d/m/Y H:i:s').' (giờ Việt Nam)';
+        }
+        // Automatic correction snapshots stay in immutable history; do not display raw JSON.
+        if(!$student && $event->private_note && !str_starts_with($event->private_note,'Cập nhật Bước 04: ') && !self::technical($event->private_note))$notes[]=$event->private_note;
+        return ['title'=>$title,'notes'=>$notes];
+    }
     public static function document($event): string
     {
         $after=$event->chi_tiet_sau??[];

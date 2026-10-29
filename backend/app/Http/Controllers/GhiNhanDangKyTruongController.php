@@ -35,6 +35,8 @@ class GhiNhanDangKyTruongController extends Controller
         ];
         $rules['chi_trang_thai'] = ['sometimes', 'boolean'];
         if ($statusOnly) {
+            $rules['trang_thai_hien_tai'] = ['required', Rule::in(['CHUAN_BI', 'DA_NOP', 'CHO_PHONG_VAN', 'DAU', 'TRUOT'])];
+            $rules['ngay_nop'] = $request->input('trang_thai_hien_tai') === 'CHUAN_BI' ? ['required', ...$date] : ['sometimes', 'required', ...$date];
             $rules['trang_thai'] = ['required', Rule::in(['DA_NOP', 'DAU', 'TRUOT'])];
             foreach (['ly_do', 'xac_nhan_ngoai_lich', 'ngay_phong_van', 'noi_dung_ket_qua'] as $field) {
                 $rules[$field] = ['missing'];
@@ -66,7 +68,8 @@ class GhiNhanDangKyTruongController extends Controller
                 if ($row->trang_thai === 'CHUAN_BI') {
                     $data['ly_do'] = 'Ghi nhận ngày nộp thực tế tại Bước 04.';
                 } else {
-                    $data['noi_dung_ket_qua'] = $data['trang_thai'] === 'DAU' ? 'Đã đậu' : 'Trượt';
+                    \App\Support\DinhChinhDangKyTruong::apply($file, $row, $request->user(), $data);
+                    return $row;
                 }
             }
             if ($row->trang_thai === 'CHUAN_BI') {
