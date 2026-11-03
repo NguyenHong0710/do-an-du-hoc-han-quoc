@@ -1,9 +1,10 @@
 import axios from 'axios'
+import { resolveApiBaseUrl } from './apiBaseUrl.js'
 import { AUTH_EXPIRED, clearToken, getToken } from './session.js'
 import { notifyHoSoSourceChanged } from './hoSoEvents.js'
 
 const api = axios.create({
-  baseURL: import.meta.env?.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api',
+  baseURL: resolveApiBaseUrl(import.meta.env?.VITE_API_BASE_URL),
   timeout: 15000,
   headers: { Accept: 'application/json' },
   withCredentials: false,

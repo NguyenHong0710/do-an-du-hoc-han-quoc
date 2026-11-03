@@ -9,6 +9,7 @@ import { DossierOverview, DossierTimeline } from './HoSoProgress.jsx'
 import DossierJournal from '../timeline/DossierJournal.jsx'
 import { useDossierProgress } from './useDossierProgress.js'
 import './ho-so-detail.css'
+import HopDongPanel from '../contracts/HopDongPanel.jsx'
 
 export default function HoSoChiTiet() {
   const { id } = useParams()
@@ -19,13 +20,13 @@ function Detail({ id }) {
   const { state, hash } = useLocation()
   const progress = useDossierProgress(id)
   const schoolReady = progress.data?.buoc_02?.san_sang === true
-  const hashTab = hash === '#giay-to-ho-so' ? 'documents' : hash === '#dang-ky-truong' && !schoolReady ? 'registrations' : 'progress'
+  const hashTab = hash === '#hop-dong-thanh-toan' ? 'contract' : hash === '#giay-to-ho-so' ? 'documents' : hash === '#dang-ky-truong' && !schoolReady ? 'registrations' : 'progress'
   const [view, setView] = useState({ tab: hashTab, hash })
   const requestedTab = view.hash === hash ? view.tab : hashTab
   const tab = schoolReady && requestedTab === 'registrations' ? 'progress' : requestedTab
   const [historyVisited, setHistoryVisited] = useState(false)
   const tabsRef = useRef(null)
-  const tabs = [['progress', 'Tiến độ'], ['documents', 'Giấy tờ'], ...(!schoolReady ? [['registrations', 'Đăng ký trường']] : []), ['history', 'Nhật ký hồ sơ'], ['info', 'Thông tin hồ sơ']]
+  const tabs = [['progress', 'Tiến độ'], ['documents', 'Giấy tờ'], ['contract', 'Hợp đồng & Thanh toán'], ...(!schoolReady ? [['registrations', 'Đăng ký trường']] : []), ['history', 'Nhật ký hồ sơ'], ['info', 'Thông tin hồ sơ']]
   function activate(next, focus = false) {
     setView({ tab: next, hash })
     if (next === 'history') setHistoryVisited(true)
@@ -72,6 +73,9 @@ function Detail({ id }) {
           </div>}
           <div className="dossier-tab-content" role="tabpanel" id="dossier-panel-history" aria-labelledby="dossier-tab-history" hidden={tab !== 'history'} tabIndex={0}>
             {historyVisited && <DossierJournal hoSoId={file.id} />}
+          </div>
+          <div className="dossier-tab-content" role="tabpanel" id="dossier-panel-contract" aria-labelledby="dossier-tab-contract" hidden={tab !== 'contract'} tabIndex={0}>
+            {tab === 'contract' && <HopDongPanel key={`${file.id}-${file.trang_thai}`} hoSoId={file.id} />}
           </div>
           <div className="dossier-tab-content" role="tabpanel" id="dossier-panel-info" aria-labelledby="dossier-tab-info" hidden={tab !== 'info'} tabIndex={0}>
             <section className="ho-so-panel"><h2>Thông tin bổ sung</h2><dl className="ho-so-grid">

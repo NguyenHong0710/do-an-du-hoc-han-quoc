@@ -19,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        $middleware->replace(\Illuminate\Http\Middleware\TrustProxies::class, \App\Http\Middleware\TrustHpProxy::class);
         $middleware->alias([
             'vai_tro' => KiemTraVaiTro::class,
             'jwt.hoat_dong' => KiemTraPhienJwt::class,

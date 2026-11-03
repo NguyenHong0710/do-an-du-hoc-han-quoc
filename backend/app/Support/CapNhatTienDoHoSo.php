@@ -114,6 +114,9 @@ class CapNhatTienDoHoSo
                 }
             }
             $row->lichSu()->create($history);
+            if (in_array($stage->ma_giai_doan, ['NHAN_INVOICE', 'NHAN_VISA'], true)) {
+                ThanhToanHp::notifyEligible($file);
+            }
 
             return $row;
         }, 3);

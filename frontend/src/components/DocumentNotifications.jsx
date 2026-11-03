@@ -36,10 +36,10 @@ export default function DocumentNotifications({ inline = false, fullPage = false
         .finally(() => { if (!controller.signal.aborted) setLoading(false) })
     }
     refresh()
-    const timer = setInterval(refresh, 30000)
     window.addEventListener('focus', refresh)
     window.addEventListener('hp:notifications-changed', refresh)
-    return () => { clearInterval(timer); window.removeEventListener('focus', refresh); window.removeEventListener('hp:notifications-changed', refresh); request.current?.abort() }
+    window.addEventListener('ho-so:nguon-thay-doi', refresh)
+    return () => { window.removeEventListener('ho-so:nguon-thay-doi', refresh); window.removeEventListener('focus', refresh); window.removeEventListener('hp:notifications-changed', refresh); request.current?.abort() }
   }, [user, page, unread, revision])
   if (!user) return null
   async function markRead(id) {

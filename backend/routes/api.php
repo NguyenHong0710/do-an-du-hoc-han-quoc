@@ -33,6 +33,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:dang-nhap');
 Route::post('/register', DangKyController::class)->middleware('throttle:dang-ky');
+Route::post('/webhooks/sepay', \App\Http\Controllers\SePayWebhookController::class);
 
 Route::get('/public/banner', PublicBannerController::class);
 Route::get('/public/noi-dung/{maTrang}', [PublicNoiDungTrangController::class, 'show'])->whereIn('maTrang', ['GIOI_THIEU', 'LIEN_HE']);
@@ -209,4 +210,39 @@ foreach (['nganh-hoc' => NganhHocController::class, 'truong' => TruongController
     });
 }
 
-Route::get('ho-so-du-hoc/{hoSo}/nhat-ky', [\App\Http\Controllers\NhatKyHoSoController::class,'index'])->whereNumber('hoSo')->middleware(['auth:api','jwt.hoat_dong','vai_tro:ADMIN,STAFF,STUDENT']);
+Route::get('ho-so-du-hoc/{hoSo}/nhat-ky', [\App\Http\Controllers\NhatKyHoSoController::class, 'index'])->whereNumber('hoSo')->middleware(['auth:api', 'jwt.hoat_dong', 'vai_tro:ADMIN,STAFF,STUDENT']);
+
+Route::prefix('ho-so-du-hoc/{hoSo}/hop-dong')->whereNumber('hoSo')
+    ->middleware(['auth:api', 'jwt.hoat_dong', 'vai_tro:ADMIN,STAFF,STUDENT'])->group(function () {
+        $controller = \App\Http\Controllers\HopDongController::class;
+        Route::get('/', [$controller, 'index']);
+        Route::post('/', [$controller, 'store'])->middleware('vai_tro:ADMIN');
+        Route::post('/{hopDong}/tep', [$controller, 'upload'])->whereNumber('hopDong');
+        Route::post('/{hopDong}/thao-tac', [$controller, 'act'])->whereNumber('hopDong')->middleware('vai_tro:ADMIN,STAFF');
+        Route::get('/{hopDong}/tep/{tep}/{index}', [$controller, 'download'])->whereNumber(['hopDong', 'tep', 'index']);
+    });
+
+Route::prefix('ho-so-du-hoc/{hoSo}/thanh-toan')->whereNumber('hoSo')
+    ->middleware(['auth:api', 'jwt.hoat_dong', 'vai_tro:ADMIN,STAFF,STUDENT'])->group(function () {
+        $controller = \App\Http\Controllers\ThanhToanController::class;
+        Route::get('/', [$controller, 'index']);
+        Route::post('/xem-truoc', [$controller, 'quote'])->middleware('vai_tro:ADMIN')->middleware(\App\Http\Middleware\PaymentIntakeGate::class);
+        Route::get('/ho-tro', [\App\Http\Controllers\HoTroThanhToanController::class, 'index']);
+        Route::post('/ho-tro', [\App\Http\Controllers\HoTroThanhToanController::class, 'store']);
+        Route::post('/ho-tro/{support}', [\App\Http\Controllers\HoTroThanhToanController::class, 'update'])->whereNumber('support')->middleware('vai_tro:ADMIN');
+        Route::post('/gui', [$controller, 'send'])->middleware('vai_tro:ADMIN')->middleware(\App\Http\Middleware\PaymentIntakeGate::class);
+        Route::get('/doi-soat', [$controller, 'reconcile'])->middleware('vai_tro:ADMIN');
+        Route::post('/doi-soat/{transaction}/ghi-chu', [$controller, 'reconcileNote'])->whereNumber('transaction')->middleware('vai_tro:ADMIN');
+        Route::post('/doi-soat/{transaction}/xu-ly', [$controller, 'resolve'])->whereNumber('transaction')->middleware('vai_tro:ADMIN');
+        Route::post('/{notice}/webhook-that-lac', [$controller, 'missingWebhook'])->whereNumber('notice')->middleware('vai_tro:ADMIN');
+        Route::get('/{notice}/checkout', [$controller, 'checkout'])->whereNumber('notice')->middleware(\App\Http\Middleware\PaymentIntakeGate::class);
+    });
+
+Route::get('thanh-toan/cong-no', [\App\Http\Controllers\CongNoThanhToanController::class, 'index'])->middleware(['auth:api', 'jwt.hoat_dong', 'vai_tro:ADMIN']);
+Route::get('thanh-toan/giao-dich', [\App\Http\Controllers\CongNoThanhToanController::class, 'transactions'])->middleware(['auth:api', 'jwt.hoat_dong', 'vai_tro:ADMIN']);
+
+Route::prefix('thanh-toan/nghiem-thu')->middleware(['auth:api', 'jwt.hoat_dong', 'vai_tro:ADMIN'])->group(function () {
+    Route::get('/', [\App\Http\Controllers\NghiemThuSePayController::class, 'index']);
+    Route::post('/', [\App\Http\Controllers\NghiemThuSePayController::class, 'store']);
+    Route::post('/{id}/xac-minh-mb', [\App\Http\Controllers\NghiemThuSePayController::class, 'confirm'])->whereNumber('id');
+});

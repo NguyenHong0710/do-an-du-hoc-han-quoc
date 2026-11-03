@@ -36,6 +36,12 @@ class ThongBaoController extends Controller
                 $prefix = match ($request->user()->role) { 'ADMIN' => '/admin/ho-so/', 'STAFF' => '/staff/ho-so/', default => '/hoc-sinh/ho-so/' };
                 $url = $notice->ho_so_du_hoc_id ? $prefix.$notice->ho_so_du_hoc_id.($request->user()->role === 'ADMIN' ? '' : '/giay-to').($doc ? '?giayTo='.$doc : '').'#giay-to-ho-so' : null;
                 if ($event=$supplements->get((string)$notice->id)) $url=$prefix.$notice->ho_so_du_hoc_id.($request->user()->role==='ADMIN'?'':'/giay-to').'?yeuCau='.$event->yeu_cau_giay_to_truong_id.'#giay-to-ho-so';
+                if ($notice->getAttribute('lich_su_hop_dong_id')) {
+                    $url = $prefix.$notice->ho_so_du_hoc_id.($request->user()->role === 'ADMIN' ? '' : '/tien-do').'#hop-dong-thanh-toan';
+                }
+                if ($notice->getAttribute('lich_su_thanh_toan_id') && $notice->ho_so_du_hoc_id) {
+                    $url = $prefix.$notice->ho_so_du_hoc_id.($request->user()->role === 'ADMIN' ? '' : '/tien-do').'#hop-dong-thanh-toan';
+                }
                 return [...$notice->only(['id', 'tieu_de', 'noi_dung', 'da_doc', 'created_at']), 'url' => $url];
             }), 'pagination' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage()]]]);
     }

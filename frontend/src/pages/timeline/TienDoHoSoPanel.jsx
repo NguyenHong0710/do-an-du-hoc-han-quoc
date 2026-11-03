@@ -10,6 +10,7 @@ import { date, states, percent, hasPercent, flattenStages, stageCounts } from '.
 import './timeline.css'
 import Buoc02Panel from '../registrations/Buoc02Panel.jsx'
 import DangKyTruongPanel from '../registrations/DangKyTruongPanel.jsx'
+import HopDongPanel from '../contracts/HopDongPanel.jsx'
 
 const documents = { NOT_SUBMITTED: 'Chưa nộp', SUBMITTED: 'Đã nộp', PROCESSING: 'Đang xử lý', COMPLETED: 'Đã duyệt', NEEDS_SUPPLEMENT: 'Cần bổ sung', NOT_REQUIRED: 'Được miễn' }
 const registrations = { CHUAN_BI: 'Đang chuẩn bị', DA_NOP: 'Đã nộp', CHO_PHONG_VAN: 'Chờ phỏng vấn', DAU: 'Đậu tuyển sinh', TRUOT: 'Trượt', RUT: 'Đã rút' }
@@ -26,7 +27,7 @@ function Timeline({ hoSoId }) {
   const [revision, setRevision] = useState(0)
   const [notice, setNotice] = useState('')
   const [stageViews, setStageViews] = useState({})
-  const [tab, setTab] = useState('progress')
+  const [tab, setTab] = useState(hash === '#hop-dong-thanh-toan' ? 'contract' : 'progress')
   const [tabHash, setTabHash] = useState(hash)
   const [historyVisited, setHistoryVisited] = useState(false)
   const [editCode, setEditCode] = useState('')
@@ -56,8 +57,8 @@ function Timeline({ hoSoId }) {
   const editNodes = nodes.filter((node) => data.quyen.can_cap_nhat && node.can_cap_nhat && !node.quy_trinh_buoc03)
   const editNode = editNodes.find((node) => node.ma_giai_doan === editCode)
   // Keep the current view across refreshes, but remove controls if permissions changed.
-  const activeTab = hash !== tabHash && ['#buoc-02','#buoc-04','#dang-ky-truong'].includes(hash) ? 'progress' : tab === 'edit' && !editNodes.length ? 'progress' : tab
-  const tabs = [['progress', 'Tiến độ'], ['history', 'Nhật ký hồ sơ'], ...(editNodes.length ? [['edit', 'Cập nhật tiến độ']] : []), ['sources', 'Giấy tờ & trường']]
+  const activeTab = hash !== tabHash && hash === '#hop-dong-thanh-toan' ? 'contract' : hash !== tabHash && ['#buoc-02','#buoc-04','#dang-ky-truong'].includes(hash) ? 'progress' : tab === 'edit' && !editNodes.length ? 'progress' : tab
+  const tabs = [['progress', 'Tiến độ'], ['contract', 'Hợp đồng & Thanh toán'], ['history', 'Nhật ký hồ sơ'], ...(editNodes.length ? [['edit', 'Cập nhật tiến độ']] : []), ['sources', 'Giấy tờ & trường']]
   function navigate(next, code, focus = true) {
     if (next === 'history') setHistoryVisited(true)
     if (next === 'edit' && code) setEditCode(code)
@@ -91,6 +92,9 @@ function Timeline({ hoSoId }) {
       </div>
       <div role="tabpanel" id={`${tabId}-panel-history`} aria-labelledby={`${tabId}-history`} hidden={activeTab !== 'history'} tabIndex={0}>
         {historyVisited && <DossierJournal hoSoId={hoSoId} />}
+      </div>
+      <div role="tabpanel" id={`${tabId}-panel-contract`} aria-labelledby={`${tabId}-contract`} hidden={activeTab !== 'contract'} tabIndex={0}>
+        {activeTab === 'contract' && <HopDongPanel hoSoId={hoSoId} />}
       </div>
       {!!editNodes.length && <div role="tabpanel" id={`${tabId}-panel-edit`} aria-labelledby={`${tabId}-edit`} hidden={activeTab !== 'edit'} tabIndex={0}>
         <div className="timeline-tab-heading"><h3>Cập nhật tiến độ</h3><p>Chọn giai đoạn cần thao tác. Mỗi lần lưu được ghi nhận trong lịch sử.</p></div>

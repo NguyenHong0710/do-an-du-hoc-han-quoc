@@ -1,0 +1,27 @@
+.hp-contract { color: #24364b; }
+.hp-contract-heading { display: flex; align-items: start; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.hp-contract h2 { font-size: 1.35rem; }
+.hp-contract h3 { font-size: 1rem; font-weight: 650; }
+.hp-contract-card { border: 1px solid #dbe4ee; border-radius: 12px; background: #fff; padding: 1.1rem; margin: 1rem 0; }
+.hp-contract-card > summary { font-weight: 650; cursor: pointer; }
+.hp-contract-summary { display: flex; flex-wrap: wrap; gap: 1rem 3rem; margin: 1rem 0; }
+.hp-contract-summary dt, .hp-contract-version small { color: #58697c; font-size: .85rem; }
+.hp-contract-summary dd { font-weight: 600; }
+.hp-contract-files { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.hp-contract-files > section { border-radius: 8px; padding: 1rem; background: #f5f8fc; overflow-wrap: anywhere; }
+.hp-contract-version { margin-top: .8rem; border-top: 1px solid #dbe4ee; padding-top: .6rem; }
+.hp-contract-version small { display: block; }
+.hp-contract-version .btn-link { text-align: left; padding: .2rem 0; overflow-wrap: anywhere; max-width: 100%; }
+.hp-contract-form { display: grid; gap: .85rem; max-width: 700px; margin-top: 1rem; }
+.hp-contract-form label, .hp-contract-actions label { display: grid; gap: .35rem; }
+.hp-contract-form > button { justify-self: start; }
+.hp-contract-actions { margin-top: 1rem; }
+.hp-contract-actions button { margin: .75rem .75rem 0 0; }
+@media (max-width: 850px) { .hp-contract-files { grid-template-columns: 1fr; } .hp-contract-heading { flex-wrap: wrap; } }
+.hp-payment-stages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.hp-payments h4 { font-size: 1rem; font-weight: 650; }
+.hp-payments p, .hp-payments code { overflow-wrap: anywhere; }
+.hp-payment-checkout { display: flex; flex-wrap: wrap; align-items: center; gap: 1.5rem; background: #f5f8fc; padding: 1rem; border-radius: 12px; }
+.hp-payment-checkout img { max-width: 100%; height: auto; }
+.hp-payment-checkout > div { flex: 1; min-width: 200px; }
+@media (max-width: 1000px) { .hp-payment-stages { grid-template-columns: 1fr; } }

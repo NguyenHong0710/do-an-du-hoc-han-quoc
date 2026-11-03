@@ -4,5 +4,6 @@ export const adminSections = [
   { path: 'nhan-vien', title: 'Quản lý nhân viên', icon: 'staff' },
   { path: 'truong-chuong-trinh', title: 'Trường & chương trình', icon: 'school' },
   { path: 'ho-so', title: 'Hồ sơ du học', icon: 'folder' },
+  { path: 'cong-no', title: 'Công nợ & giao dịch', icon: 'folder' },
   { path: 'noi-dung', title: 'Nội dung website', icon: 'content' },
 ]

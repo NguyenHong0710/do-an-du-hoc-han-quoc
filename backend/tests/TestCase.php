@@ -21,6 +21,12 @@ abstract class TestCase extends BaseTestCase
     public function createApplication(): Application
     {
         $app = require __DIR__.'/../bootstrap/app.php';
+        // Never read the Live intake gate, Recovery state, JWT cache or uploads in tests.
+        $testStorage = sys_get_temp_dir().'/hp-test-storage-'.getmypid().'-'.bin2hex(random_bytes(6));
+        foreach (['app/private', 'framework/cache/data', 'framework/views', 'framework/sessions', 'logs'] as $folder) {
+            mkdir($testStorage.'/'.$folder, 0777, true);
+        }
+        $app->useStoragePath($testStorage);
         $this->traitsUsedByTest = array_flip(class_uses_recursive(static::class));
 
         // Replace all database connections BEFORE providers boot; never use .env's DB.
