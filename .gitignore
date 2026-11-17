@@ -24,3 +24,9 @@ backup/
 backups/
 audit/
 audits/
+
+# Local working artifacts, downloads, and additional database formats.
+/work/
+*.db
+*.db.*
+*.db-*

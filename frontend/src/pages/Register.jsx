@@ -1,5 +1,6 @@
+import { chatReturn } from '../components/ai-chat/chatReturn.js'
 import { useRef, useState } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import api from '../api/client.js'
 import { dashboardPath } from '../api/session.js'
 import { useAuth } from '../components/AuthContext.js'
@@ -17,6 +18,8 @@ const fields = [
 export default function Register() {
   const { user, status } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
+  const returnTo = chatReturn(location.state?.chatReturnTo)
   const [values, setValues] = useState({ ho_ten: '', email: '', so_dien_thoai: '', password: '', password_confirmation: '' })
   const [busy, setBusy] = useState(false)
   const [visible, setVisible] = useState(false)
@@ -25,7 +28,7 @@ export default function Register() {
   const submitting = useRef(false)
 
   if (status === 'loading' || status === 'error') return <AuthStatus />
-  if (user) return <Navigate to={dashboardPath(user.role)} replace />
+  if (user) return <Navigate to={returnTo || dashboardPath(user.role)} replace />
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -52,7 +55,7 @@ export default function Register() {
       })
       if (!data.success) throw new Error('Chưa thể xác nhận đăng ký thành công. Vui lòng thử lại.')
       setValues({ ho_ten: '', email: '', so_dien_thoai: '', password: '', password_confirmation: '' })
-      navigate('/dang-nhap', { replace: true, state: { registrationSuccess: true } })
+      navigate('/dang-nhap', { replace: true, state: { registrationSuccess: true, chatReturnTo: returnTo } })
     } catch (failure) {
       const response = failure.response
       if (response?.status === 422) setErrors(response.data?.errors || {})
@@ -108,7 +111,7 @@ export default function Register() {
               {busy ? <><span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />Đang đăng ký…</> : 'Đăng ký'}
             </button>
           </form>
-          <p className="login-help">Đã có tài khoản? <Link to="/dang-nhap">Đăng nhập</Link></p>
+          <p className="login-help">Đã có tài khoản? <Link to="/dang-nhap" state={{ chatReturnTo: returnTo }}>Đăng nhập</Link></p>
         </div>
       </div>
     </div>

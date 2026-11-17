@@ -246,3 +246,23 @@ Route::prefix('thanh-toan/nghiem-thu')->middleware(['auth:api', 'jwt.hoat_dong',
     Route::post('/', [\App\Http\Controllers\NghiemThuSePayController::class, 'store']);
     Route::post('/{id}/xac-minh-mb', [\App\Http\Controllers\NghiemThuSePayController::class, 'confirm'])->whereNumber('id');
 });
+
+// All chat APIs require a valid active account. No dossier/contract precondition.
+Route::middleware(['auth:api','jwt.hoat_dong'])->group(function () {
+    Route::get('/public/ai/status', [\App\Http\Controllers\HpAiController::class, 'status']);
+    Route::post('/public/ai/chat', [\App\Http\Controllers\HpChatController::class, 'send']);
+    Route::get('/chat/conversation', [\App\Http\Controllers\HpChatController::class, 'mine']);
+    Route::post('/chat/messages', [\App\Http\Controllers\HpChatController::class, 'send']);
+    Route::post('/chat/action', [\App\Http\Controllers\HpChatController::class, 'action']);
+    Route::post('/chat/read', [\App\Http\Controllers\HpChatController::class, 'read']);
+    Route::middleware('vai_tro:ADMIN,STAFF')->prefix('chat/manage')->group(function () {
+        Route::get('/', [\App\Http\Controllers\HpChatController::class, 'index']);
+        Route::get('/staff', [\App\Http\Controllers\HpChatController::class, 'staff']);
+        Route::get('/{id}', [\App\Http\Controllers\HpChatController::class, 'show'])->whereNumber('id');
+        Route::post('/{id}/messages', [\App\Http\Controllers\HpChatController::class, 'send'])->whereNumber('id');
+        Route::post('/{id}/action', [\App\Http\Controllers\HpChatController::class, 'action'])->whereNumber('id');
+        Route::post('/{id}/read', [\App\Http\Controllers\HpChatController::class, 'read'])->whereNumber('id');
+    });
+    // Existing intake records remain available to authorized staff; the public form is retired.
+    Route::get('/hp-ai/consultations', [\App\Http\Controllers\HpAiController::class, 'requests'])->middleware('vai_tro:ADMIN,STAFF');
+});

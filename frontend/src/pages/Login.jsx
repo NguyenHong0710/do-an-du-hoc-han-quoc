@@ -1,3 +1,4 @@
+import { chatReturn } from '../components/ai-chat/chatReturn.js'
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../components/AuthContext.js'
@@ -9,6 +10,7 @@ export default function Login() {
   const { user, status, login } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
+  const returnTo = chatReturn(location.state?.chatReturnTo)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [visible, setVisible] = useState(false)
@@ -17,7 +19,7 @@ export default function Login() {
   const [errors, setErrors] = useState({})
 
   if (status === 'loading' || status === 'error') return <AuthStatus />
-  if (user) return <Navigate to={dashboardPath(user.role)} replace />
+  if (user) return <Navigate to={returnTo || dashboardPath(user.role)} replace />
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -28,7 +30,7 @@ export default function Login() {
     try {
       const currentUser = await login(email, password)
       setPassword('')
-      navigate(dashboardPath(currentUser.role), { replace: true })
+      navigate(returnTo || dashboardPath(currentUser.role), { replace: true })
     } catch (failure) {
       const response = failure.response
       if (response?.status === 422) setErrors(response.data.errors || {})
@@ -101,7 +103,7 @@ export default function Login() {
                 )}
               </button>
             </form>
-            <p className="text-center small mt-4">Chưa có tài khoản? <Link to="/dang-ky">Đăng ký</Link></p>
+            <p className="text-center small mt-4">Chưa có tài khoản? <Link to="/dang-ky" state={{ chatReturnTo: returnTo }}>Đăng ký</Link></p>
             <p className="login-help">
               Bạn cần hỗ trợ về tài khoản?<br />
               <span>Vui lòng liên hệ nhân viên tư vấn của trung tâm.</span>

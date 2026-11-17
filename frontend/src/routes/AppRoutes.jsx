@@ -1,3 +1,4 @@
+import ChatConversations from '../pages/ChatConversations.jsx'
 import SchoolEntry from '../pages/registrations/SchoolEntry.jsx'
 import { Link, Route, Routes } from 'react-router-dom'
 import PublicLayout from '../layouts/PublicLayout.jsx'
@@ -53,7 +54,8 @@ export default function AppRoutes() {
         <Route path="admin" element={<AdminLayout />}>
           <Route index element={<AdminOverview />} />
           <Route path="thong-bao" element={<Notifications />} />
-          {adminSections.filter(({ path }) => path && !['noi-dung', 'truong-chuong-trinh', 'nhan-vien', 'hoc-sinh', 'ho-so', 'cong-no'].includes(path)).map(({ path, title, icon }) => <Route key={path} path={path} element={<AdminPlaceholder title={title} icon={icon} />} />)}
+          {adminSections.filter(({ path }) => path && !['noi-dung', 'truong-chuong-trinh', 'nhan-vien', 'hoc-sinh', 'ho-so', 'cong-no', 'hoi-thoai'].includes(path)).map(({ path, title, icon }) => <Route key={path} path={path} element={<AdminPlaceholder title={title} icon={icon} />} />)}
+          <Route path="hoi-thoai" element={<ChatConversations />} />
           <Route path="cong-no" element={<CongNoThanhToan />} />
           <Route path="ho-so" element={<HoSoDanhSach />} />
           <Route path="ho-so/them" element={<HoSoChinhSua />} />
@@ -100,6 +102,7 @@ export default function AppRoutes() {
 
         <Route element={<ProtectedRoute role="STAFF" />}>
           <Route path="staff" element={<Dashboard />} />
+          <Route path="staff/hoi-thoai" element={<ChatConversations />} />
           <Route path="staff/thong-bao" element={<Notifications />} />
           <Route path="staff/tien-do" element={<HoSoTienDo />} />
           <Route path="staff/ho-so/:id/tien-do" element={<HoSoTienDo />} />

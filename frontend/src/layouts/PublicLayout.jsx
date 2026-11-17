@@ -1,8 +1,11 @@
 import { Outlet, useLocation } from 'react-router-dom'
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import Header from '../components/Header.jsx'
 import Footer from '../components/Footer.jsx'
 import DossierNavigation from '../components/DossierNavigation.jsx'
+
+const HpAiChat = lazy(() => import('../components/ai-chat/HpAiChat.jsx'))
+const chatPublicRoutes = ['/', '/gioi-thieu', '/truong-hoc', '/so-sanh-truong', '/dich-vu', '/tin-tuc', '/lien-he']
 
 export default function PublicLayout() {
   const { pathname } = useLocation()
@@ -14,5 +17,6 @@ export default function PublicLayout() {
     <DossierNavigation />
     <main id="main-content" tabIndex={-1}><Outlet /></main>
     <Footer />
+    {chatPublicRoutes.some(route => pathname === route || (route !== '/' && pathname.startsWith(route + '/'))) && <Suspense fallback={null}><HpAiChat key={pathname}/></Suspense>}
   </div>
 }
