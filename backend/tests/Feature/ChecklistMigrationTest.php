@@ -40,9 +40,9 @@ class ChecklistMigrationTest extends \Tests\Support\Buoc03TestCase
         $doc = $this->otherFile->giayToHoSo()->make(['loai_giay_to_id' => 1]);
         $doc->forceFill(['id' => 11, 'cau_hinh_ban_giay_luc' => now(), 'can_dich_thuat' => true,
             'can_cong_chung' => true, 'thuoc_bo_tem' => true, 'dich_thuat' => 'PROCESSING'])->save();
-        $doc->banGiay()->createMany([
-            ['loai_ban' => 'Bản công chứng', 'so_can_nop' => 3, 'so_da_nhan' => 3],
-            ['loai_ban' => 'Bản dịch thuật', 'so_can_nop' => 3, 'so_da_nhan' => null],
+        DB::table('ban_giay_ho_so')->insert([
+            ['giay_to_ho_so_id' => $doc->id, 'loai_ban' => 'Bản công chứng', 'so_can_nop' => 3, 'so_da_nhan' => 3],
+            ['giay_to_ho_so_id' => $doc->id, 'loai_ban' => 'Bản dịch thuật', 'so_can_nop' => 3, 'so_da_nhan' => null],
         ]);
         foreach ([1, 2] as $id) DB::table('thong_bao')->insert(['nguoi_nhan_id' => $this->student->id,
             'tieu_de' => 'Thông báo cũ '.$id, 'noi_dung' => 'Giữ nguyên', 'ho_so_du_hoc_id' => $this->file->id]);

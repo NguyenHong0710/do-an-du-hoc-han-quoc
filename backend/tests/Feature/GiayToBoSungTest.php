@@ -79,7 +79,7 @@ class GiayToBoSungTest extends Buoc02TestCase
         $this->api('PATCH', '/ho-so-du-hoc/1/buoc-02', ['thao_tac' => 'LUU', 'phien_ban' => 0, 'chuong_trinh_ids' => [1,2]], $this->student)->assertOk();
         foreach (DangKyTruong::all() as $row) $this->api('PATCH', '/ho-so-du-hoc/1/buoc-02', ['thao_tac' => 'DUYET',
             'phien_ban' => Buoc02::stage($this->file)->phien_ban, 'dang_ky_id' => $row->id], $this->staff)->assertOk();
-        $this->choose()->assertOk(); $this->readyPaper(); $this->receive()->assertOk(); $this->stage('HOAN_THIEN_HO_SO')->assertOk();
+        $this->choose()->assertOk(); $this->readyPaper(); $this->receive()->assertOk(); $this->completeStep03();
         foreach (DangKyTruong::when(!$submitBoth, fn ($q) => $q->whereKey(1))->get() as $row) $this->api('PATCH', $this->path().'/'.$row->id.'/ghi-nhan', [
             'phien_ban_cap_nhat' => (int)$row->lichSu()->max('id'), 'trang_thai_hien_tai' => 'CHUAN_BI', 'trang_thai' => 'DA_NOP', 'ngay_nop' => now()->toIso8601String()], $this->staff)->assertOk();
     }

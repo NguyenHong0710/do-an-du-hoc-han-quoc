@@ -15,6 +15,20 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class ThanhToanHp
 {
+    /** Read the existing confirmed receipt; never confirm or write a payment here. */
+    public static function receptionCompletedAt(HoSoDuHoc $file): ?CarbonImmutable
+    {
+        if (! Schema::hasTable('hop_dong') || ! Schema::hasTable('thu_hop_dong')) return null;
+        $contract = HopDong::where('ho_so_du_hoc_id', $file->id)->latest('id')->first();
+        if (! $contract || $contract->trang_thai !== 'HOAN_TAT' || ! $contract->hoan_tat_luc) return null;
+        $confirmed = DB::table('thu_hop_dong')->where('hop_dong_id', $contract->id)->where('dot', 1)
+            ->whereNotNull('xac_nhan_luc')->value('xac_nhan_luc');
+        if (! $confirmed) return null;
+        $completed = CarbonImmutable::parse($confirmed, 'UTC')->max($contract->hoan_tat_luc);
+
+        return $completed->isFuture() ? null : $completed;
+    }
+
     public static function ready(): bool
     {
         return Schema::hasTable('thong_bao_thanh_toan') && Schema::hasTable('thu_hop_dong') && Schema::hasTable('giao_dich_sepay')
@@ -112,6 +126,14 @@ class ThanhToanHp
         $basis = ['hop_dong_id' => $contract->id, 'phien_ban' => $contract->phien_ban, 'hoan_tat_luc' => $contract->hoan_tat_luc->toISOString()];
         if ($stage > 1) {
             $code = $stage === 2 ? 'NHAN_INVOICE' : 'NHAN_VISA';
+            // Reuse HP contracts and notices; release installment 3 on explicit visa PASS.
+            if ($stage === 3 && QuyTrinhTruong::ready() && $file->dangKyTruong()->where('phien_ban_quy_trinh','>',0)->exists()) {
+                $school = QuyTrinhTruong::official($file);
+                $visa = $school?->quy_trinh['ket_qua_visa'] ?? [];
+                QuyTrinhHopDong::ensure(($visa['trang_thai'] ?? null) === 'DAU' && !empty($visa['ngay']) && !\Carbon\CarbonImmutable::parse($visa['ngay'])->isFuture(), 'Chưa có kết quả visa đậu của trường chính thức.');
+                $basis['ket_qua_visa'] = ['dang_ky_truong_id'=>$school->id,'phien_ban'=>$school->phien_ban_quy_trinh,'ngay'=>$visa['ngay']];
+                return $basis;
+            }
             $row = $file->tienDoHoSo()->whereHas('giaiDoanHoSo', fn ($q) => $q->where('ma_giai_doan', $code))->lockForUpdate()->first();
             QuyTrinhHopDong::ensure($row && $row->trang_thai === 'COMPLETED' && $row->ngay_hoan_thanh && ! $row->ngay_hoan_thanh->isFuture() && $row->nguoi_cap_nhat_id,
                 $stage === 2 ? 'Chưa có căn cứ xác nhận đã nhận Invoice.' : 'Chưa có căn cứ xác nhận học viên đã có visa Hàn Quốc.');

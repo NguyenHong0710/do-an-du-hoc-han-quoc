@@ -4,35 +4,41 @@ import api from '../../api/client.js'
 import { useAuth } from '../../components/AuthContext.js'
 import { watchHoSoSources } from '../../api/hoSoEvents.js'
 import { createPaymentPoller } from './paymentPolling.js'
-import PaymentSupport from './PaymentSupport.jsx'
 import TransactionFilters from './TransactionFilters.jsx'
 import { paymentReasons } from './paymentLabels.js'
+import DocumentIcon from '../documents/DocumentIcon.jsx'
+import { money, PaymentOverview, PaymentHistory, paymentTone, stageTitles } from './ContractPresentation.jsx'
+import './contract-workspace.css'
 
 const states = { CHUA_DU_DIEU_KIEN: 'Chưa đủ điều kiện', CHO_LAP_THONG_BAO: 'Chờ Admin lập thông báo', CHO_THANH_TOAN: 'Chờ thanh toán', CAN_KIEM_TRA: 'Cần kiểm tra', DA_THANH_TOAN: 'Thanh toán thành công', DA_THAY_THE: 'Thông báo đã thay thế' }
-const money = value => {
-  const [whole, decimals = ''] = String(value ?? '0').split('.')
-  const fraction = decimals.replace(/0+$/, '')
-  return whole.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (fraction ? ',' + fraction : '')
-}
 const date = value => value ? new Date(value.includes('T') ? value : `${value.replace(' ', 'T')}Z`).toLocaleString('vi-VN') : '—'
 const errorText = e => Object.values(e.response?.data?.errors || {}).flat().join(' ') || e.response?.data?.message || 'Không xác định được kết quả. Hãy tải lại để kiểm tra.'
 
-export default function ThanhToanPanel({ hoSoId }) {
+export default function ThanhToanPanel({ hoSoId, children, embedded = false }) {
   const { user } = useAuth()
-  return <PaymentPanel key={`${hoSoId}-${user.role}`} hoSoId={hoSoId} role={user.role} />
+  return <PaymentPanel key={`${hoSoId}-${user.role}`} hoSoId={hoSoId} role={user.role} embedded={embedded}>{children}</PaymentPanel>
 }
 
-function PaymentPanel({ hoSoId, role }) {
+function PaymentPanel({ hoSoId, role, children, embedded }) {
   const base = `/ho-so-du-hoc/${hoSoId}/thanh-toan`
   const [data, setData] = useState(null), [error, setError] = useState('')
   const [checkout, setCheckout] = useState(null), [qr, setQr] = useState(''), [processing, setProcessing] = useState(false)
   const generation = useRef(0)
   const poller = useRef(null), checkoutId = useRef(null)
+  const confirmedFirstPayment = useRef(null)
   useEffect(() => () => { generation.current++ }, [])
   useEffect(() => {
     const current = createPaymentPoller({
       load: async signal => (await api.get(base, { signal })).data.data,
-      onData: result => { setData(result); setError('') },
+      onData: result => {
+        setData(result); setError('')
+        const first = result.items?.find(n => n.dot === 1 && n.trang_thai === 'DA_THANH_TOAN')
+        const key = first ? result.hop_dong_id + '-' + first.id : null
+        if (key && key !== confirmedFirstPayment.current) {
+          confirmedFirstPayment.current = key
+          window.dispatchEvent(new CustomEvent('ho-so:nguon-thay-doi', { detail: String(hoSoId) }))
+        }
+      },
       onError: e => {
         generation.current++; checkoutId.current = null
         setData(null); setCheckout(null); setProcessing(false); setError(errorText(e))
@@ -62,42 +68,43 @@ function PaymentPanel({ hoSoId, role }) {
   const latestDue = latest.find(n => n.dot === data?.dot_tiep)
   const due = data?.cac_dot?.find(n => n.dot === data.dot_tiep)
   const canPay = n => data?.enabled && data.cap_qr_moi !== false && !data.ly_do_chua_mo && n?.co_the_thanh_toan === true && n.trang_thai === 'CHO_THANH_TOAN' && !n.can_doi_soat
-  return <section className="hp-contract-card hp-payments" aria-label="Thanh toán hợp đồng">
-    <header className="hp-contract-heading"><h3>Thanh toán hợp đồng</h3><button type="button" className="btn btn-outline-primary" onClick={reload}>Tải lại thanh toán</button></header>
+  return <div className="hp-finance-content"><PaymentOverview data={data}/>{children}<section className="hp-contract-card hp-payments" aria-label="Thanh toán hợp đồng">
+    <header className="hp-contract-heading"><h3><DocumentIcon name="paper"/>Thanh toán hợp đồng</h3>{!embedded && <button type="button" className="btn btn-outline-primary" onClick={reload}><DocumentIcon name="refresh"/>Tải lại thanh toán</button>}</header>
     {error && <p className="alert alert-danger" role="alert">{error}</p>}
     {!data ? <p role="status">{error ? 'Không tải được thanh toán.' : 'Đang tải thanh toán…'}</p> : !data.san_sang ? <p>Thanh toán trực tuyến chưa được mở.</p> : <>
       {['simulation', 'sandbox'].includes(data.mode) && <p className="alert alert-warning">Môi trường thử nghiệm — không chuyển tiền thật. QR mô phỏng không phải lệnh chuyển khoản ngân hàng.</p>}
       {data.enabled && data.cap_qr_moi === false && <p role="status" className="alert alert-info">HP đang tạm ngừng cấp QR mới. Giao dịch đã chuyển vẫn được tiếp nhận và đối soát; vui lòng không chuyển thêm tiền.</p>}
       {!data.enabled && <p className="alert alert-info">Thanh toán đang tắt trên môi trường này.</p>}
-      {data.tong_usd == null ? <p>Chưa có hợp đồng — chưa xác định công nợ.</p> : <dl className="hp-contract-summary"><div><dt>Tổng hợp đồng</dt><dd>{money(data.tong_usd)} USD</dd></div><div><dt>Đã thanh toán được xác nhận</dt><dd>{money(data.da_thanh_toan_usd)} USD</dd></div><div><dt>Còn lại</dt><dd>{money(data.con_lai_usd)} USD</dd></div></dl>}
-      <p>Đây là khoản thu theo hợp đồng HP, không phải xác nhận đã đóng học phí cho trường.</p>
-      <p>Số VNĐ làm tròn đến 1 đồng; phần lẻ từ 0,5 trở lên làm lên. Chỉ giao dịch hợp lệ được hệ thống ghi nhận mới giảm công nợ.</p>
+      <p className="hp-finance-muted">Khoản thu theo hợp đồng HP, không phải xác nhận đóng học phí cho trường.</p>
       {data.ly_do_chua_mo && <p role="status">{data.ly_do_chua_mo}</p>}
       <div className="hp-payment-stages">{[1, 2, 3].map(stage => {
         const notice = latest.find(n => n.dot === stage)
         const status = data.cac_dot?.find(n => n.dot === stage)
-        return <section key={stage} className="hp-contract-card">
-          <h4>Đợt {stage}{stage === 1 ? ' · Đặt cọc' : ''}</h4>
-          {status && !notice && <p role="status">{states[status.trang_thai]}{status.ly_do ? ` · ${status.ly_do}` : ''}</p>}
-          <p>{stage === 1 ? 'Sau khi hợp đồng hoàn tất ký hai bên' : stage === 2 ? 'Sau Invoice của trường' : 'Sau khi học viên có visa Hàn Quốc'}</p>
-          {!notice ? <p>Chưa có thông báo · {stage < 3 ? '1.000 USD' : 'USD còn lại'}</p> : <>
-            <strong>{states[notice.trang_thai]}</strong>
-            {status?.ly_do && notice.trang_thai !== 'DA_THANH_TOAN' && <p role="status">{status.ly_do}</p>}
-            {notice.can_doi_soat && <p className="text-danger">Có giao dịch cần HP kiểm tra. Không chuyển thêm tiền.</p>}
-            <p>{money(notice.usd)} USD × {money(notice.ty_gia)} → <strong>{money(notice.vnd)} VNĐ</strong> (đã làm tròn)</p>
-            {notice.trang_thai === 'CHO_THANH_TOAN' && notice.co_the_thanh_toan === false && <p>QR tạm khóa. Vui lòng liên hệ HP kiểm tra.</p>}
-            <p>Tỷ giá bán Vietcombank · Chốt {date(notice.chot_luc)}<br />Nguồn: {notice.nguon_ty_gia}</p>
-            <p>Mã thanh toán: <code>{notice.ma_thanh_toan}</code></p>
-            {canPay(notice) &&
-              <button type="button" className="btn btn-primary" disabled={processing} onClick={() => pay(notice)}>{processing ? 'Đang xử lý…' : role === 'STUDENT' ? 'Thanh toán ngay' : 'Xem hướng dẫn thanh toán'}</button>}
-            {role === 'ADMIN' && notice.ly_do_khoa_dieu_chinh && <p>Không thể điều chỉnh: {notice.ly_do_khoa_dieu_chinh}</p>}
-            {notice.cho_webhook && <p role="status">Đang tìm webhook thất lạc. Không chuyển thêm tiền.</p>}
-            {role === 'ADMIN' && data.co_the_ghi && ['CHO_THANH_TOAN', 'CAN_KIEM_TRA'].includes(notice.trang_thai) &&
-              <MissingWebhook key={`${notice.id}-${notice.phien_ban_doi_soat}`} base={base} notice={notice} onSaved={reload} />}
-            {role === 'ADMIN' && !!notice.lich_su_doi_soat?.length && <details><summary>Lịch sử xử lý thông báo (50 mục gần nhất)</summary><ol>{notice.lich_su_doi_soat.map(event => <li key={event.id}>
-              {date(event.created_at)} · Người thao tác #{event.nguoi_thuc_hien_id} · {event.noi_dung}<Evidence detail={event.chi_tiet} />
-            </li>)}</ol></details>}
-          </>}
+        const state = notice?.can_doi_soat ? 'CAN_KIEM_TRA' : status?.trang_thai || notice?.trang_thai || 'CHUA_DU_DIEU_KIEN'
+        const receipt = data.khoan_thu?.find(item => item.dot === stage)
+        const amount = notice?.usd ?? receipt?.usd
+        const canIssue = stage === data.dot_tiep && role === 'ADMIN' && data.enabled && (due?.co_the_lap || due?.co_the_dieu_chinh)
+        return <section key={stage} className={`hp-payment-stage is-${paymentTone(state)}`} aria-label={`Đợt ${stage} – ${stageTitles[stage - 1]}`}>
+          <header><span className="hp-payment-stage-index">{String(stage).padStart(2,'0')}</span><h4>Đợt {stage}<small>{stageTitles[stage - 1]}</small></h4></header>
+          <p className="hp-payment-amount">{amount == null ? '—' : money(amount)} <small>USD</small></p>
+          <span className={`hp-finance-badge is-${paymentTone(state)}`}>{state === 'CAN_KIEM_TRA' ? 'Cần đối soát' : states[state] || (paymentTone(state) === 'red' ? 'Giao dịch lỗi' : state)}</span>
+          <p className="hp-payment-condition">{stage === 1 ? 'Sau khi hợp đồng hoàn tất ký hai bên' : stage === 2 ? 'Sau Invoice của trường' : 'Sau khi học viên có visa Hàn Quốc'}</p>
+          {notice ? <p className="hp-payment-vnd">{money(notice.vnd)} VNĐ <small>Đã chốt tỷ giá</small></p> : <p className="hp-payment-vnd hp-finance-muted">Chưa phát hành thông báo<small>Số tiền hiển thị theo thông báo được phát hành.</small></p>}
+          {status?.ly_do && state !== 'DA_THANH_TOAN' && <p role="status" className="hp-payment-reason">{status.ly_do}</p>}
+          {notice?.can_doi_soat && <p className="hp-payment-warning">Có giao dịch cần HP kiểm tra. Không chuyển thêm tiền.</p>}
+          {notice?.trang_thai === 'CHO_THANH_TOAN' && notice.co_the_thanh_toan === false && <p className="hp-payment-reason">QR tạm khóa. Vui lòng liên hệ HP kiểm tra.</p>}
+          {notice?.cho_webhook && <p role="status" className="hp-payment-warning">Đang tìm webhook thất lạc. Không chuyển thêm tiền.</p>}
+          <div className="hp-payment-stage-actions">
+            {notice && canPay(notice) && <button type="button" className="btn btn-primary" disabled={processing} onClick={() => pay(notice)}>{processing ? 'Đang xử lý…' : role === 'STUDENT' ? 'Thanh toán ngay' : 'Xem hướng dẫn thanh toán'}</button>}
+            {canIssue && <NoticeForm key={`${data.hop_dong_id}-${latestDue?.id || 0}`} base={base} data={data} latest={latestDue} onSaved={reload}/>}
+          </div>
+          {notice && <details className="hp-payment-detail"><summary>Chi tiết thanh toán</summary>
+            <dl className="hp-finance-detail-grid"><div><dt>Tỷ giá bán USD/VNĐ Vietcombank</dt><dd>{money(notice.ty_gia)}</dd></div><div><dt>Nguồn tỷ giá</dt><dd>{notice.nguon_ty_gia || '—'}</dd></div><div><dt>Thời điểm chốt</dt><dd>{date(notice.chot_luc)}</dd></div><div><dt>Mã thanh toán</dt><dd><code>{notice.ma_thanh_toan}</code></dd></div></dl>
+            <p className="hp-finance-muted">Số VNĐ làm tròn đến 1 đồng; từ 0,5 trở lên làm lên. Chỉ khoản được xác nhận mới giảm công nợ.</p>
+            {role === 'ADMIN' && notice.ly_do_khoa_dieu_chinh && <p className="hp-finance-muted">Không thể điều chỉnh: {notice.ly_do_khoa_dieu_chinh}</p>}
+            {role === 'ADMIN' && data.co_the_ghi && ['CHO_THANH_TOAN', 'CAN_KIEM_TRA'].includes(notice.trang_thai) && <MissingWebhook key={`${notice.id}-${notice.phien_ban_doi_soat}`} base={base} notice={notice} onSaved={reload}/>}
+            {role === 'ADMIN' && !!notice.lich_su_doi_soat?.length && <details><summary>Lịch sử xử lý thông báo (50 mục gần nhất)</summary><ol>{notice.lich_su_doi_soat.map(event => <li key={event.id}>{date(event.created_at)} · Người thao tác #{event.nguoi_thuc_hien_id} · {event.noi_dung}<Evidence detail={event.chi_tiet}/></li>)}</ol></details>}
+          </details>}
         </section>
       })}</div>
       {checkout && active && <section className="hp-payment-checkout" aria-label="QR thanh toán" aria-live="polite">
@@ -109,14 +116,10 @@ function PaymentPanel({ hoSoId, role }) {
             <p>{data.mode === 'live' ? 'Giữ nguyên số tiền và mã. Chỉ chuyển một lần.' : 'Chỉ mô phỏng giao dịch, không chuyển tiền thật.'} Website tự cập nhật sau khi nhận giao dịch hợp lệ.</p><p role="status">{data.mode === 'live' ? 'Đang chờ xác nhận từ ngân hàng…' : 'Đang chờ giao dịch thử nghiệm hợp lệ…'}</p></div>
         </> : <p role="status">{states[active.trang_thai]}{active.can_doi_soat ? ' · Có giao dịch cần kiểm tra. Không chuyển thêm tiền.' : ''}{active.trang_thai === 'CHO_THANH_TOAN' ? ' · QR tạm khóa. Vui lòng liên hệ HP kiểm tra.' : ''}</p>}
       </section>}
-      {!!data.khoan_thu?.length && <details><summary>Lịch sử thanh toán đã xác nhận</summary><p>Biên nhận nội bộ HP, không phải hóa đơn pháp lý.</p><ul>{data.khoan_thu.map(r => <li key={r.id}><strong>Biên nhận HP-{r.id} · Đã xác nhận · Đợt {r.dot}</strong><p>{money(r.vnd)} VNĐ / {money(r.usd)} USD · Ngày thu {date(r.thu_luc)}<br />Xác nhận {date(r.xac_nhan_luc)} · {r.phuong_thuc}<br />Mã thanh toán: {r.ma_thanh_toan} · Tham chiếu: {r.bank_reference || '—'} · {r.moi_truong}</p></li>)}</ul></details>}
+      <PaymentHistory receipts={data.khoan_thu}/>
       {data.items.some(n => n.trang_thai === 'DA_THAY_THE') && <details><summary>Thông báo cũ đã thay thế</summary><ul>{data.items.filter(n => n.trang_thai === 'DA_THAY_THE').map(n => <li key={n.id}>Đợt {n.dot}, lần {n.lan}: {money(n.vnd)} VNĐ · {n.ma_thanh_toan}. Không thanh toán theo mã này.</li>)}</ul></details>}
-      {role === 'ADMIN' && data.enabled && (due?.co_the_lap || due?.co_the_dieu_chinh) &&
-        <NoticeForm key={`${data.hop_dong_id}-${latestDue?.id || 0}`} base={base} data={data} latest={latestDue} onSaved={reload} />}
-      {role === 'ADMIN' && <Reconciliation base={base} data={data} onSaved={reload} />}
-      <PaymentSupport base={base} role={role} notices={latest} writable={data.co_the_ghi === true} />
     </>}
-  </section>
+  </section></div>
 }
 
 function CopyValue({ label, value }) {
@@ -163,7 +166,7 @@ function NoticeForm({ base, data, latest, onSaved }) {
   </details>
 }
 
-function Reconciliation({ base, data, onSaved }) {
+export function Reconciliation({ base, data, onSaved }) {
   const [filters, setFilters] = useState({})
   const [result, setResult] = useState(null), [page, setPage] = useState(1), [open, setOpen] = useState(false), [revision, setRevision] = useState(0)
   const [noticeMessage, setNoticeMessage] = useState('')

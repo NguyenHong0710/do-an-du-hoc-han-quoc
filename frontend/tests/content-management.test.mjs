@@ -77,26 +77,21 @@ test('Page editors create once, reload/update by code, handle null and block all
   assert.deepEqual(h.errors, [])
 })
 
-test('Category, service and news forms create and switch two real records without stale values or null errors', { timeout: 120000 }, async t => {
+test('Service and news forms create and switch two real records without stale values', { timeout: 120000 }, async t => {
   const h = await fixture(t)
   const { page } = h
-  let categoryId
   for (const spec of [
-    { path: 'danh-muc-tin', title: 'Danh mục', label: 'Tên danh mục *', field: 'ten_danh_muc', nullable: 'mo_ta', add: 'Thêm danh mục', save: 'Lưu danh mục' },
     { path: 'dich-vu', title: 'Dịch vụ', label: 'Tên dịch vụ *', field: 'ten_dich_vu', nullable: 'tom_tat', add: 'Thêm dịch vụ', save: 'Lưu dịch vụ' },
-    { path: 'tin-tuc', title: 'Bài viết', label: 'Tiêu đề *', field: 'tieu_de', nullable: 'tom_tat', add: 'Thêm bài viết', save: 'Lưu bài viết' },
+    { path: 'tin-tuc', title: 'Bài viết', label: 'Tiêu đề *', field: 'tieu_de', nullable: 'tom_tat', add: 'Thêm bài viết', save: 'Lưu nháp' },
   ]) {
     await page.goto(h.origin + '/admin/noi-dung/' + spec.path)
     await expect(page.getByText(/Đang tải/)).toHaveCount(0)
     for (const suffix of ['A', 'B']) {
       await page.getByRole('button', { name: spec.add, exact: true }).click()
       await page.getByLabel(spec.label, { exact: true }).fill(`${spec.title} ${suffix}`)
-      await page.getByLabel('Đường dẫn *', { exact: true }).fill(`${spec.path}-${suffix.toLowerCase()}`)
+      if (spec.path === 'dich-vu') await page.getByLabel('Đường dẫn *', { exact: true }).fill(`${spec.path}-${suffix.toLowerCase()}`)
       if (spec.path !== 'danh-muc-tin') await page.getByLabel('Nội dung *', { exact: true }).fill(`Nội dung ${suffix}`)
-      if (spec.path === 'tin-tuc') {
-        await page.getByLabel('Danh mục *', { exact: true }).selectOption(String(categoryId))
-        await page.getByLabel('Thời điểm xuất bản', { exact: true }).fill('2026-10-16T17:00:37')
-      }
+
       await page.getByRole('button', { name: spec.save, exact: true }).click()
       await expect(page.locator('form')).toHaveCount(0)
       await expect(page.getByRole('heading', { name: `${spec.title} ${suffix}`, exact: true })).toBeVisible()
@@ -104,16 +99,15 @@ test('Category, service and news forms create and switch two real records withou
     const rows = (await h.api('GET', '/noi-dung/' + spec.path)).data.data.items
     const a = rows.find(row => row[spec.field] === `${spec.title} A`)
     const b = rows.find(row => row[spec.field] === `${spec.title} B`)
-    assert.equal(a[spec.nullable], null)
-    assert.equal(b[spec.nullable], null)
-    if (spec.path === 'danh-muc-tin') categoryId = a.id
-    if (spec.path === 'tin-tuc') assert.equal(b.xuat_ban_luc, '2026-10-16T10:00:37.000000Z')
+    assert.equal(a[spec.nullable], spec.path === 'tin-tuc' ? 'Nội dung A' : null)
+    assert.equal(b[spec.nullable], spec.path === 'tin-tuc' ? 'Nội dung B' : null)
+    if (spec.path === 'tin-tuc') assert.equal(b.xuat_ban_luc, null)
     const card = name => page.locator('article').filter({ has: page.getByRole('heading', { name, exact: true }) })
     await card(`${spec.title} A`).getByRole('button', { name: 'Sửa', exact: true }).click()
     await page.getByLabel(spec.label, { exact: true }).fill('Bản nháp A không được ghi vào B')
+    if (spec.path === 'tin-tuc') await page.getByRole('button', { name: 'Hủy', exact: true }).click()
     await card(`${spec.title} B`).getByRole('button', { name: 'Sửa', exact: true }).click()
     await expect(page.getByLabel(spec.label, { exact: true })).toHaveValue(`${spec.title} B`)
-    if (spec.path === 'tin-tuc') await expect(page.getByLabel('Thời điểm xuất bản', { exact: true })).toHaveValue('2026-10-16T17:00:37')
     await page.getByLabel(spec.label, { exact: true }).fill(`${spec.title} B đã sửa`)
     await page.getByRole('button', { name: spec.save, exact: true }).click()
     await expect(page.locator('form')).toHaveCount(0)
@@ -121,24 +115,16 @@ test('Category, service and news forms create and switch two real records withou
     const afterB = (await h.api('GET', `/noi-dung/${spec.path}/${b.id}`)).data.data
     assert.equal(afterA[spec.field], `${spec.title} A`)
     assert.equal(afterB[spec.field], `${spec.title} B đã sửa`)
-    assert.equal(afterB[spec.nullable], null)
+    assert.equal(afterB[spec.nullable], spec.path === 'tin-tuc' ? 'Nội dung B' : null)
     if (spec.path === 'tin-tuc') assert.equal(afterB.xuat_ban_luc, b.xuat_ban_luc)
     // The new-record editor must also reset when an existing row is selected.
     await page.getByRole('button', { name: spec.add, exact: true }).click()
     await page.getByLabel(spec.label, { exact: true }).fill('Chưa lưu')
+    if (spec.path === 'tin-tuc') await page.getByRole('button', { name: 'Hủy', exact: true }).click()
     await card(`${spec.title} A`).getByRole('button', { name: 'Sửa', exact: true }).click()
     await expect(page.getByLabel(spec.label, { exact: true })).toHaveValue(`${spec.title} A`)
     await page.getByRole('button', { name: 'Hủy', exact: true }).click()
-    if (spec.path === 'danh-muc-tin') {
-      await card('Danh mục B đã sửa').getByRole('button', { name: 'Sửa', exact: true }).click()
-      await page.getByLabel(spec.label, { exact: true }).fill('Danh mục A')
-      await page.getByRole('button', { name: spec.save, exact: true }).click()
-      await expect(page.locator('form').getByRole('alert')).toBeVisible()
-      await expect(page.locator('.invalid-feedback')).toContainText('Tên danh mục tin đã tồn tại.')
-      await page.getByLabel(spec.label, { exact: true }).fill('Danh mục B đã sửa')
-      await page.getByRole('button', { name: spec.save, exact: true }).click()
-      await expect(page.locator('form')).toHaveCount(0)
-    }
+
   }
   assert.deepEqual(h.errors, [])
 })
@@ -166,9 +152,10 @@ test('Service/news pagination reaches page two, edits there, recovers failures a
     await expect(page.locator('article')).toHaveCount(1)
     await expect(page.getByRole('button', { name: 'Trang sau', exact: true })).toBeDisabled()
     await page.getByRole('button', { name: 'Sửa', exact: true }).click()
-    await expect(page.getByRole('button', { name: 'Trang trước', exact: true })).toBeDisabled()
+    if (module === 'dich-vu') await expect(page.getByRole('button', { name: 'Trang trước', exact: true })).toBeDisabled()
+    else await expect(page.getByRole('button', { name: 'Trang trước', exact: true })).toHaveCount(0)
     await page.getByLabel('Nội dung *', { exact: true }).fill('Sửa tại trang hai')
-    await page.getByRole('button', { name: module === 'dich-vu' ? 'Lưu dịch vụ' : 'Lưu bài viết', exact: true }).click()
+    await page.getByRole('button', { name: module === 'dich-vu' ? 'Lưu dịch vụ' : 'Lưu nháp', exact: true }).click()
     await expect(page.locator('form')).toHaveCount(0)
     await expect(page.getByText('Trang 2 / 2', { exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Trang trước', exact: true }).click()
@@ -192,7 +179,7 @@ test('Guest routes, empty public states and Admin mobile routes remain usable', 
     await page.waitForURL(h.origin + '/dang-nhap')
   }
   await page.setViewportSize({ width: 390, height: 844 })
-  for (const [route, message] of [['gioi-thieu', 'Nội dung đang được cập nhật.'], ['lien-he', 'Thông tin liên hệ đang được cập nhật.'], ['dich-vu', 'Dịch vụ đang được cập nhật.'], ['tin-tuc', 'Chưa có bài viết công khai.']]) {
+  for (const [route, message] of [['gioi-thieu', 'Nội dung đang được cập nhật.'], ['lien-he', 'ĐĂNG KÝ TƯ VẤN DU HỌC HÀN QUỐC'], ['dich-vu', 'Dịch vụ đang được cập nhật.'], ['tin-tuc', 'Chưa có bài viết công khai.']]) {
     await page.goto(h.origin + '/' + route)
     await expect(page.getByRole('main')).toContainText(message)
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
@@ -204,7 +191,7 @@ test('Guest routes, empty public states and Admin mobile routes remain usable', 
   await page.waitForURL(h.origin + '/admin')
   for (const [route, heading, add] of [
     ['', 'Nội dung website'], ['/gioi-thieu', 'Giới thiệu'], ['/lien-he', 'Liên hệ'],
-    ['/dich-vu', 'Quản lý dịch vụ', 'Thêm dịch vụ'], ['/danh-muc-tin', 'Danh mục tin tức', 'Thêm danh mục'], ['/tin-tuc', 'Quản lý tin tức', 'Thêm bài viết'],
+    ['/dich-vu', 'Quản lý dịch vụ', 'Thêm dịch vụ'], ['/danh-muc-tin', 'Quản lý tin tức', 'Thêm bài viết'], ['/tin-tuc', 'Quản lý tin tức', 'Thêm bài viết'],
   ]) {
     await page.goto(h.origin + '/admin/noi-dung' + route)
     await expect(page.getByRole('heading', { name: heading, exact: true, level: 1 })).toBeVisible()

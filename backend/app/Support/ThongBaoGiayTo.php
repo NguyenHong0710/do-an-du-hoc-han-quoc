@@ -14,7 +14,7 @@ class ThongBaoGiayTo
     }
 
     // Called inside the same transaction as the document/history change.
-    public static function publish($file, $doc, $event, NguoiDung $actor): void
+    public static function publish($file, $doc, $event, NguoiDung $actor, ?string $summary = null): void
     {
         if (!self::ready()) return; // Old schema stays usable pending deployment approval.
         $title = match ($event->su_kien) {
@@ -34,9 +34,9 @@ class ThongBaoGiayTo
         if ($event->su_kien === 'TAI_LEN' && $recipient->role !== 'STAFF') return;
         if ($event->su_kien !== 'TAI_LEN' && $recipient->role !== 'STUDENT') return;
         ThongBao::firstOrCreate(['nguoi_nhan_id' => $recipient->id, 'lich_su_giay_to_id' => $event->id], [
-            'ho_so_du_hoc_id' => $file->id, 'tieu_de' => $title,
-            'noi_dung' => $event->su_kien === 'LUU_DANH_SACH' ? $event->noi_dung_cong_khai
-                : $doc->loaiGiayTo->ten_loai.($event->noi_dung_cong_khai ? ': '.$event->noi_dung_cong_khai : ''), 'da_doc' => false,
+            'ho_so_du_hoc_id' => $file->id, 'tieu_de' => $summary === null ? $title : 'Cập nhật giấy tờ Bước 03',
+            'noi_dung' => $summary ?? ($event->su_kien === 'LUU_DANH_SACH' ? $event->noi_dung_cong_khai
+                : $doc->loaiGiayTo->ten_loai.($event->noi_dung_cong_khai ? ': '.$event->noi_dung_cong_khai : '')), 'da_doc' => false,
         ]);
     }
 }

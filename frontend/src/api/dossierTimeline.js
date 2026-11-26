@@ -19,3 +19,20 @@ export function loadDossierTimeline(id, signal) {
     return response
   })
 }
+
+// Refresh an open reception step without resetting any in-progress edit form.
+export function watchPendingReception(id, onData) {
+  const controller = new AbortController()
+  let pending = false
+  const timer = setInterval(async () => {
+    if (pending || document.visibilityState !== 'visible') return
+    pending = true
+    try {
+      invalidateTimeline(id)
+      const response = await loadDossierTimeline(id, controller.signal)
+      if (!controller.signal.aborted) onData(response.data.data)
+    } catch { /* Keep the last snapshot; focus/manual refresh retains normal error handling. */ }
+    finally { pending = false }
+  }, 30000)
+  return () => { clearInterval(timer); controller.abort() }
+}

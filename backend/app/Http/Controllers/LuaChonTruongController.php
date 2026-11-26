@@ -53,13 +53,17 @@ class LuaChonTruongController extends Controller
         }
         $data = $request->validate($rules, ['missing' => 'Không được gửi :attribute qua thao tác này.']);
 
+        if (\App\Support\QuyTrinhTruong::ready()) return $this->selectTuition($request, $hoSo, $data);
+
         return DB::transaction(function () use ($request, $snapshot, $data) {
             HocSinh::whereKey($snapshot->hoc_sinh_id)->lockForUpdate()->firstOrFail();
             $file = HoSoDuHoc::whereKey($snapshot->id)->lockForUpdate()->firstOrFail();
             QuyenDangKyTruong::kiemTraGhi($request->user(), $file);
-            if ($request->user()->role !== 'ADMIN') {
+            if ($request->user()->role !== 'ADMIN' && !\App\Support\QuyTrinhTruong::ready()) {
                 QuyenDangKyTruong::loi('Chỉ ADMIN được chọn trường chính thức.', 403);
             }
+            if (\App\Support\QuyTrinhTruong::legacyReview($file)) QuyenDangKyTruong::loi('Cần đối chiếu các mốc cũ với trường trước khi đổi lựa chọn.');
+            if (\App\Support\QuyTrinhTruong::choiceLocked($file)) QuyenDangKyTruong::loi('Đã xác nhận nộp học phí; trường chính thức đã khóa.');
             $latest = $file->lichSuChonTruong()->orderByDesc('id')->lockForUpdate()->first();
             $old = $file->chuong_trinh_truong_id;
             $expected = $data['chuong_trinh_hien_tai_id'] === null ? null : (int) $data['chuong_trinh_hien_tai_id'];
@@ -69,9 +73,9 @@ class LuaChonTruongController extends Controller
             }
             $reason = trim($data['ly_do'] ?? '');
             $row = $data['dang_ky_truong_id'] === null ? null : $file->dangKyTruong()->whereKey($data['dang_ky_truong_id'])->lockForUpdate()->firstOrFail();
-            if ($row && ($row->trang_thai !== 'DAU' || ! $row->ngay_nop || ! $row->ngay_ket_qua
-                || $row->ngay_ket_qua->lt($row->ngay_nop) || $row->ngay_ket_qua->isFuture())) {
-                throw ValidationException::withMessages(['dang_ky_truong_id' => 'Chỉ chọn đăng ký đã đậu, có ngày nộp và kết quả hợp lệ thuộc hồ sơ này.']);
+            if ($row && (\App\Support\QuyTrinhTruong::ready() ? !\App\Support\QuyTrinhTruong::eligible($row) : ($row->trang_thai !== 'DAU' || ! $row->ngay_nop || ! $row->ngay_ket_qua
+                || $row->ngay_ket_qua->lt($row->ngay_nop) || $row->ngay_ket_qua->isFuture()))) {
+                throw ValidationException::withMessages(['dang_ky_truong_id' => 'Chỉ chọn trường đã nộp và đã trúng tuyển hoặc nhận Invoice hợp lệ trong hồ sơ này.']);
             }
             $next = $row?->chuong_trinh_truong_id;
             if (($next === null && $old === null) || ($next === $old && $latest && $latest->chuong_trinh_sau_id === $old)) {
@@ -93,14 +97,44 @@ class LuaChonTruongController extends Controller
         }, 3);
     }
 
+    private function selectTuition(Request $request, string $hoSo, array $data): JsonResponse
+    {
+        return DB::transaction(function () use ($request,$hoSo,$data) {
+            $file=\App\Support\QuyenGiayTo::lockFile($request->user(),$hoSo);
+            if (\App\Support\QuyTrinhTruong::legacyReview($file)) QuyenDangKyTruong::loi('Cần đối chiếu mốc cũ trước khi chọn trường đóng học phí.');
+            if (\App\Support\QuyTrinhTruong::choiceLocked($file)) QuyenDangKyTruong::loi('Đã xác nhận học phí; trường chính thức đã khóa.');
+            $latest=$file->lichSuChonTruong()->latest('id')->lockForUpdate()->first();
+            $expected=$data['chuong_trinh_hien_tai_id']===null?null:(int)$data['chuong_trinh_hien_tai_id'];
+            if ((int)$data['phien_ban_lua_chon']!==($latest?->id??0) || $file->chuong_trinh_truong_id!==$expected) QuyenDangKyTruong::loi('Lựa chọn trường đã thay đổi. Hãy tải lại trước khi chọn hoặc đổi.');
+            $row=$data['dang_ky_truong_id']===null?null:$file->dangKyTruong()->whereKey($data['dang_ky_truong_id'])->lockForUpdate()->firstOrFail();
+            if ($row && !\App\Support\QuyTrinhTruong::eligible($row)) throw ValidationException::withMessages(['dang_ky_truong_id'=>'Chỉ chọn trường đã đậu và nhận Invoice hợp lệ tại Bước 06.']);
+            $old=$latest?$latest->chuong_trinh_sau_id:$file->chuong_trinh_truong_id;
+            $next=$row?->chuong_trinh_truong_id;
+            if ($next===$old && (!$row || $latest?->dang_ky_truong_id===$row->id)) QuyenDangKyTruong::loi('Lựa chọn không thay đổi.');
+            $reason=trim($data['ly_do']??'');
+            if ($old!==null && $reason==='') throw ValidationException::withMessages(['ly_do'=>'Nhập lý do đổi trường để lưu lại lịch sử.']);
+            // Do not change the dossier's official program until tuition is confirmed.
+            $history=$file->lichSuChonTruong()->create(['dang_ky_truong_id'=>$row?->id,'chuong_trinh_truoc_id'=>$old,'chuong_trinh_sau_id'=>$next,
+                'su_kien'=>$next===null?'BO':($old!==null?'DOI':'CHON'),'nguoi_thuc_hien_id'=>$request->user()->id,'ly_do'=>$reason?:null]);
+            return response()->json(['success'=>true,'message'=>'Đã lưu trường chọn đóng học phí.','data'=>$this->state($file,$history)]);
+        },3);
+    }
+
     private function state(HoSoDuHoc $file, ?LichSuChonTruong $latest): array
     {
+        if (\App\Support\QuyTrinhTruong::ready()) {
+            $official=\App\Support\QuyTrinhTruong::official($file);
+            $selected=\App\Support\QuyTrinhTruong::selected($file);
+            return ['quy_trinh_truong'=>true,'khoa_truong'=>\App\Support\QuyTrinhTruong::choiceLocked($file),'phien_ban_lua_chon'=>$latest?->id??0,
+                'chuong_trinh_hien_tai_id'=>$file->chuong_trinh_truong_id,'chuong_trinh_hien_tai'=>$file->chuongTrinhTruong?->only(['id','ten_chuong_trinh','ma_chuong_trinh']),
+                'dang_ky_chinh_thuc_id'=>$official?->id,'dang_chon_id'=>$selected?->id,'can_ra_soat_lien_ket_cu'=>$file->chuong_trinh_truong_id!==null && !$selected && !$official];
+        }
         $registration = $latest?->dangKyTruong;
         $confirmed = $latest && $registration && $registration->ho_so_du_hoc_id === $file->id
-            && $registration->trang_thai === 'DAU' && $registration->chuong_trinh_truong_id === $file->chuong_trinh_truong_id
+            && (\App\Support\QuyTrinhTruong::ready() ? \App\Support\QuyTrinhTruong::eligible($registration) : $registration->trang_thai === 'DAU') && $registration->chuong_trinh_truong_id === $file->chuong_trinh_truong_id
             && $latest->chuong_trinh_sau_id === $file->chuong_trinh_truong_id;
 
-        return ['phien_ban_lua_chon' => $latest?->id ?? 0,
+        return ['khoa_truong' => \App\Support\QuyTrinhTruong::choiceLocked($file), 'phien_ban_lua_chon' => $latest?->id ?? 0,
             'chuong_trinh_hien_tai_id' => $file->chuong_trinh_truong_id,
             'chuong_trinh_hien_tai' => $file->chuongTrinhTruong?->only(['id', 'ten_chuong_trinh', 'ma_chuong_trinh']),
             'dang_ky_chinh_thuc_id' => $confirmed ? $registration->id : null,

@@ -1,0 +1,52 @@
+/* Only contract documents and their preview; payment presentation stays unchanged. */
+.hp-contract-workspace .hp-contract-compact { padding: 16px 18px; border-radius: 12px; }
+.hp-contract-compact .hp-contract-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
+.hp-contract-compact .hp-contract-status.is-green::before { display: none; }
+.hp-contract-compact .hp-contract-status .hp-document-icon { width: 15px; height: 15px; }
+.hp-contract-compact .hp-contract-reference { margin: 0; font-size: 12px; color: #64798a; overflow-wrap: anywhere; }
+.hp-contract-compact .hp-contract-reference strong { color: #35566f; font-weight: 600; }
+.hp-contract-compact .hp-contract-current-meta { display: flex; align-items: center; gap: 16px 48px; margin: 10px 0 14px; }
+.hp-contract-compact .hp-contract-current-meta > div { flex: 0 1 auto; }
+.hp-contract-compact .hp-contract-current-meta dt { color: #64798a; font-size: 12px; font-weight: 400; margin-bottom: 3px; }
+.hp-contract-compact .hp-contract-current-meta dd { margin: 0; font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }
+.hp-contract-compact .hp-contract-current-meta .hp-contract-value { color: #216b97; font-size: 26px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.hp-contract-compact .hp-contract-value small { font-size: 13px; font-weight: 500; }
+.hp-contract-compact .hp-contract-document-list { display: grid; gap: 8px; }
+.hp-contract-compact .hp-contract-document-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid #e2eaf1; border-radius: 10px; background: #fafcfe; }
+.hp-contract-compact .hp-contract-document-icon { display: grid; place-items: center; width: 32px; height: 36px; flex-shrink: 0; border-radius: 7px; background: #edf4fa; color: #39799e; }
+.hp-contract-compact .hp-contract-document-body { flex: 1; min-width: 0; }
+.hp-contract-compact .hp-contract-document-body h4 { margin: 0 0 3px; color: #35566f; font-size: 13px; font-weight: 600; }
+.hp-contract-compact .hp-contract-document-body ul { list-style: none; padding: 0; margin: 0; }
+.hp-contract-compact .hp-contract-document-body li { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.hp-contract-compact .hp-contract-document-body li + li { padding-top: 8px; margin-top: 8px; border-top: 1px solid #e2eaf1; }
+.hp-contract-compact .hp-contract-file-meta { flex: 1; overflow-wrap: anywhere; font-size: 12px; color: #526c80; }
+.hp-contract-compact .hp-contract-file-meta small { display: block; color: #718495; font-size: 11px; margin-top: 2px; }
+.hp-contract-compact .hp-contract-file-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; flex-shrink: 0; }
+.hp-contract-compact .hp-contract-file-actions .btn { min-height: 32px; font-size: 12px; padding: 4px 9px; }
+.hp-contract-compact .hp-contract-file-actions .hp-document-icon { width: 15px; height: 15px; }
+.hp-contract-compact .hp-contract-document-empty { margin: 0; font-size: 12px; color: #718495; }
+.hp-contract-compact .hp-contract-document-row.is-signed { border-color: #cde6d6; background: #f5fbf7; }
+.hp-contract-compact .is-signed h4 { color: #1c7545; }
+.hp-contract-compact .is-signed .hp-contract-document-icon { color: #15803d; background: #e4f3e9; }
+.hp-contract-compact .hp-contract-signing-history { border-top: 1px solid #e5edf3; margin-top: 12px; padding-top: 10px; }
+.hp-contract-compact .hp-contract-signing-history summary { color: #28698f; font-size: 12px; cursor: pointer; }
+.hp-contract-compact .hp-contract-history-entry { margin-top: 12px; }
+.hp-contract-compact .hp-contract-history-entry h4 { font-size: 12px; margin-bottom: 8px; }
+.hp-contract-workspace .hp-contract-preview { width: min(1000px,calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 16px; border: 1px solid #dce5ed; border-radius: 12px; color: #304b60; overflow: auto; }
+.hp-contract-preview::backdrop { background: #18374b88; }
+.hp-contract-preview header { display: flex; justify-content: space-between; align-items: start; gap: 12px; margin-bottom: 12px; }
+.hp-contract-preview header p { margin: 4px 0 0; font-size: 12px; overflow-wrap: anywhere; }
+.hp-contract-preview h3 { margin: 0; }
+.hp-contract-preview iframe { display: block; width: 100%; height: 68dvh; border: 1px solid #e2eaf1; border-radius: 6px; }
+.hp-contract-preview img { display: block; max-width: 100%; max-height: 68dvh; object-fit: contain; margin: auto; }
+.hp-contract-preview footer { display: flex; justify-content: flex-end; margin-top: 12px; }
+@media (max-width: 600px) {
+  .hp-contract-workspace .hp-contract-compact { padding: 14px; }
+  .hp-contract-compact .hp-contract-current-meta { gap: 16px; }
+  .hp-contract-compact .hp-contract-current-meta > div { flex: 1; }
+  .hp-contract-compact .hp-contract-current-meta .hp-contract-value { font-size: 23px; }
+  .hp-contract-compact .hp-contract-document-row { padding: 10px; gap: 8px; }
+  .hp-contract-compact .hp-contract-document-body li { flex-wrap: wrap; }
+  .hp-contract-compact .hp-contract-file-meta { flex-basis: 100%; }
+  .hp-contract-compact .hp-contract-file-actions { width: 100%; }
+}

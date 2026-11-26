@@ -116,6 +116,7 @@ class GiayToBoSung
     public static function registrationHistory($registration, $request): array
     {
         $base = DB::table('lich_su_dang_ky_truong')->where('dang_ky_truong_id', $registration->id)
+            ->whereIn('su_kien', \App\Models\LichSuDangKyTruong::LEGACY_VIEW_EVENTS)
             ->selectRaw("id, created_at, 'registration' as source");
         $sent = DB::table('lich_su_yeu_cau_giay_to as h')->join('yeu_cau_giay_to_truong as d', 'd.id', '=', 'h.yeu_cau_giay_to_truong_id')
             ->where('d.dang_ky_truong_id', $registration->id)->whereNotNull('d.ngay_yeu_cau_bo_sung')
@@ -138,6 +139,7 @@ class GiayToBoSung
             }
             $event = $events[$entry->id];
             return [...$event->only(['id', 'su_kien', 'trang_thai_truoc', 'trang_thai_sau', 'created_at']),
+                'su_kien' => $event->legacyEvent(),
                 'ngay_phong_van' => $event->ngay_phong_van?->toISOString(), 'ngay_nop_thuc_te' => $event->ngay_nop_thuc_te?->toISOString(),
                 'ngay_ket_qua' => $event->ngay_ket_qua?->toISOString(), 'noi_dung_ket_qua' => $event->noi_dung_ket_qua,
                 'nguoi_thuc_hien' => $internal ? NhatKyHoSo::actor($event->nguoiThucHien) : 'HP',

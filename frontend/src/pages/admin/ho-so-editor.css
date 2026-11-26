@@ -1,0 +1,60 @@
+/* All rules are scoped to the existing dossier edit route. */
+.admin-content:has(> .hp-dossier-editor) { padding: 22px 28px 40px; }
+.ho-so-admin.hp-dossier-editor { max-width: 900px; margin: 0 auto; color: #304b60; font-size: 15px; }
+.hp-dossier-editor .hp-edit-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; margin-bottom: 18px; }
+.hp-dossier-editor .hp-edit-heading h1 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -.4px; color: #263e53; }
+.hp-dossier-editor .hp-edit-back { display: inline-flex; align-items: center; gap: 7px; color: #526c80; font-size: 14px; text-decoration: none; }
+.hp-dossier-editor .hp-edit-back:hover { color: #176a9b; }
+.hp-dossier-editor .hp-edit-back .admin-icon { transform: rotate(180deg); width: 17px; height: 17px; }
+.hp-dossier-editor .hp-edit-heading > div { flex-basis: 100%; }
+.hp-dossier-editor .hp-edit-card { background: #fff; border: 1px solid #dce5ed; border-radius: 16px; padding: 24px; box-shadow: 0 3px 14px #244d7006; }
+.hp-dossier-editor .hp-edit-identity { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: #f7f9fb; border: 1px solid #e6ecf1; border-radius: 10px; margin-bottom: 24px; }
+.hp-dossier-editor .hp-edit-identity > .admin-icon { width: 24px; height: 24px; flex-shrink: 0; color: #48718d; }
+.hp-dossier-editor .hp-edit-identity dl { display: flex; flex-wrap: wrap; gap: 12px 36px; }
+.hp-dossier-editor .hp-edit-identity dt { font-size: 12px; margin-bottom: 2px; color: #607486; }
+.hp-dossier-editor .hp-edit-identity dd { font-size: 15px; font-weight: 600; color: #294e68; }
+.hp-dossier-editor .hp-edit-fields { display: grid; gap: 22px; }
+.hp-dossier-editor .form-label { color: #354f64; font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+.hp-dossier-editor .hp-edit-help { margin: 8px 0 0; color: #607486; font-size: 12px; line-height: 1.6; }
+.hp-dossier-editor .hp-edit-combobox { position: relative; }
+.hp-dossier-editor .hp-edit-staff-control { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 12px; background: #fff; border: 1px solid #bfcfda; border-radius: 9px; }
+.hp-dossier-editor .hp-edit-staff-control:focus-within { border-color: #2787be; box-shadow: 0 0 0 3px #2787be1a; }
+.hp-dossier-editor .hp-edit-staff-control.is-invalid { border-color: #dc3545; }
+.hp-dossier-editor .hp-edit-staff-control > .admin-icon { width: 19px; height: 19px; flex-shrink: 0; color: #6b8497; }
+.hp-dossier-editor .hp-edit-staff-control input { width: 100%; min-width: 0; padding: 11px 0; border: 0; outline: none; background: transparent; color: #304b60; font-size: 15px; line-height: 1.5; }
+.hp-dossier-editor .hp-edit-staff-control input::placeholder { color: #748797; }
+.hp-dossier-editor .hp-edit-staff-control:has(input:disabled) { background: #f1f4f7; }
+.hp-dossier-editor .hp-edit-staff-control button { display: grid; place-items: center; flex-shrink: 0; border: 0; background: transparent; color: #607486; width: 28px; height: 34px; padding: 4px; }
+.hp-dossier-editor .hp-edit-staff-control button .admin-icon { width: 17px; height: 17px; }
+.hp-dossier-editor .hp-edit-staff-menu { position: absolute; z-index: 20; inset: calc(100% + 6px) 0 auto; border: 1px solid #d5e2ec; border-radius: 10px; background: #fff; box-shadow: 0 10px 30px #244d7021; overflow: hidden; }
+.hp-dossier-editor .hp-edit-current { margin: 0; padding: 10px 13px; font-size: 12px; color: #607486; background: #f7f9fb; border-bottom: 1px solid #e6ecf1; }
+.hp-dossier-editor .hp-edit-staff-menu ul { list-style: none; padding: 4px; margin: 0; max-height: 230px; overflow-y: auto; overscroll-behavior: contain; }
+.hp-dossier-editor .hp-edit-staff-menu li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px; border-radius: 6px; cursor: pointer; }
+.hp-dossier-editor .hp-edit-staff-menu li:hover, .hp-dossier-editor .hp-edit-staff-menu li.is-active { background: #edf5fb; }
+.hp-dossier-editor .hp-edit-staff-menu li[aria-selected=true] { color: #176a9b; background: #f0f7fc; }
+.hp-dossier-editor .hp-edit-staff-menu li strong { display: block; font-size: 14px; font-weight: 600; }
+.hp-dossier-editor .hp-edit-staff-menu li small { display: block; margin-top: 2px; color: #607486; font-size: 12px; }
+.hp-dossier-editor .hp-edit-staff-menu li .admin-icon { width: 18px; height: 18px; flex-shrink: 0; }
+.hp-dossier-editor .hp-edit-picker-message { margin: 0; padding: 12px 14px; font-size: 13px; color: #607486; }
+.hp-dossier-editor .hp-edit-picker-pages { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 10px 12px; border-top: 1px solid #e6ecf1; font-size: 12px; color: #607486; }
+.hp-dossier-editor .hp-edit-picker-pages > div { display: flex; gap: 6px; }
+.hp-dossier-editor .hp-edit-picker-pages button { border: 1px solid #cfdee9; border-radius: 6px; background: #fff; color: #21658f; padding: 5px 10px; min-height: 34px; }
+.hp-dossier-editor .hp-edit-picker-pages button:disabled { opacity: .45; cursor: default; }
+.hp-dossier-editor textarea.form-control { min-height: 96px; max-height: 320px; resize: vertical; padding: 11px 13px; border-radius: 9px; border-color: #bfcfda; font-size: 15px; line-height: 1.6; background: #fff; }
+.hp-dossier-editor .hp-edit-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; padding-top: 18px; border-top: 1px solid #e6ecf1; }
+.hp-dossier-editor .hp-edit-actions .btn { min-height: 42px; border-radius: 8px; padding: 9px 18px; font-size: 14px; font-weight: 600; line-height: 1.5; }
+.hp-dossier-editor .hp-edit-actions .btn-primary { background: #1c719f; border-color: #1c719f; }
+.hp-dossier-editor .hp-edit-actions .btn-primary:hover { background: #155b82; border-color: #155b82; }
+.hp-dossier-editor .hp-edit-actions .btn-outline-primary { background: #fff; color: #526c80; border-color: #cfdae3; }
+.hp-dossier-editor :is(a,button):focus-visible { outline: 2px solid #2787be; outline-offset: 3px; }
+@media (max-width: 767px) {
+  .admin-content:has(> .hp-dossier-editor) { padding: 18px 16px 32px; }
+  .hp-dossier-editor .hp-edit-card { padding: 20px; border-radius: 14px; }
+}
+@media (max-width: 479px) {
+  .hp-dossier-editor .hp-edit-heading h1 { font-size: 22px; }
+  .hp-dossier-editor .hp-edit-card { padding: 16px; }
+  .hp-dossier-editor .hp-edit-identity { align-items: flex-start; padding: 12px; margin-bottom: 20px; }
+  .hp-dossier-editor .hp-edit-identity dl { flex-direction: column; gap: 8px; }
+  .hp-dossier-editor .hp-edit-actions .btn { padding-inline: 14px; }
+}

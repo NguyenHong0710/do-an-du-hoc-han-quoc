@@ -65,7 +65,7 @@ test('B02 real API: Student priorities, assigned Staff/Admin decisions, reapprov
     assert.equal(await page.getByRole('tab',{name:'Đăng ký trường',exact:true}).count(),0)
     if(role==='ADMIN'){
       await page.getByText('Chuẩn bị hồ sơ',{exact:true}).click()
-      await page.getByRole('link',{name:'Mở giấy tờ để xử lý'}).click()
+      await page.getByRole('link',{name:'Xử lý giấy tờ'}).click()
       await expect(page.getByRole('tab',{name:'Giấy tờ',exact:true})).toHaveAttribute('aria-selected','true')
       await page.getByRole('tab',{name:'Tiến độ',exact:true}).click()
     }

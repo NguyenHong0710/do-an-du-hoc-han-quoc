@@ -1,5 +1,6 @@
 // Real Admin components; all APIs are fulfilled in memory. No Laravel/database access.
 import assert from 'node:assert/strict'
+import { expect } from 'playwright/test'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
@@ -129,11 +130,13 @@ for (const field of ['notes', 'assignment']) {
         await a.getByLabel('Ghi chú tổng quát', { exact: true }).fill('Admin A')
         await b.getByLabel('Ghi chú tổng quát', { exact: true }).fill('Admin B')
       } else {
-        await a.getByLabel('Nhân viên phụ trách *', { exact: true }).selectOption('2')
-        await b.getByLabel('Nhân viên phụ trách *', { exact: true }).selectOption('2')
+        await a.getByRole('combobox', { name: 'Nhân viên phụ trách *', exact: true }).click()
+        await a.getByRole('option', { name: /Nhân viên 2/ }).click()
+        await b.getByRole('combobox', { name: 'Nhân viên phụ trách *', exact: true }).click()
+        await b.getByRole('option', { name: /Nhân viên 2/ }).click()
       }
       await a.getByRole('button', { name: 'Lưu thay đổi', exact: true }).click()
-      await a.getByRole('heading', { name: 'MOCK-2', exact: true }).waitFor()
+      await a.getByRole('heading', { name: h.file.hoc_sinh.ho_ten, exact: true }).waitFor()
       await b.getByRole('button', { name: 'Lưu thay đổi', exact: true }).click()
       await b.getByRole('alert').getByText(/Thông tin hồ sơ đã thay đổi/).waitFor()
       assert.equal(await b.getByRole('button', { name: 'Lưu thay đổi', exact: true }).isEnabled(), false)
@@ -141,10 +144,10 @@ for (const field of ['notes', 'assignment']) {
       assert.equal(field === 'notes' ? h.file.ghi_chu : h.file.nhan_vien_id, field === 'notes' ? 'Admin A' : 2)
       await b.getByRole('button', { name: 'Tải lại hồ sơ', exact: true }).click()
       await b.getByLabel('Ghi chú tổng quát', { exact: true }).waitFor()
-      assert.equal(await b.getByLabel(field === 'notes' ? 'Ghi chú tổng quát' : 'Nhân viên phụ trách *', { exact: true }).inputValue(), field === 'notes' ? 'Admin A' : '2')
+      assert.equal(await b.getByLabel(field === 'notes' ? 'Ghi chú tổng quát' : 'Nhân viên phụ trách *', { exact: true }).inputValue(), field === 'notes' ? 'Admin A' : 'Nhân viên 2 — NV2')
       await b.getByLabel('Ghi chú tổng quát', { exact: true }).fill('Đã kiểm tra lại')
       await b.getByRole('button', { name: 'Lưu thay đổi', exact: true }).click()
-      await b.getByRole('heading', { name: 'MOCK-2', exact: true }).waitFor()
+      await b.getByRole('heading', { name: h.file.hoc_sinh.ho_ten, exact: true }).waitFor()
       assert.equal(h.file.ghi_chu, 'Đã kiểm tra lại')
       assert.deepEqual(h.errors, []); assert.deepEqual(h.unexpected, [])
     } finally { await h.close() }
@@ -252,7 +255,7 @@ test('Dashboard keeps 13 stages and 18 steps, edits inline, paginates history an
       })
     })
     await page.locator('.timeline-list').first().waitFor()
-    assert.deepEqual(await page.getByRole('tab').allTextContents(), ['Tiến độ', 'Giấy tờ', 'Đăng ký trường', 'Nhật ký hồ sơ', 'Thông tin hồ sơ'])
+    assert.deepEqual(await page.getByRole('tab').allTextContents(), ['Tiến độ', 'Giấy tờ', 'Hợp đồng & Thanh toán', 'Đăng ký trường', 'Nhật ký hồ sơ', 'Thông tin hồ sơ'])
     assert.equal(await page.locator('.dossier-tab-content:visible').count(), 1)
     assert.equal(await page.locator('.dossier-timeline > .timeline-list > li').count(), 13)
     assert.equal(await page.locator('.timeline-stage').count(), 13)
@@ -323,7 +326,7 @@ test('Compact document rows preserve upload, preview, download and scan approval
   const h = await fixture()
   try {
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jSxkAAAAASUVORK5CYII=', 'base64')
-    const doc = { id: 1, yeu_cau_nop: true, checklist_san_sang: true, loai_giay_to: { ten_loai: 'Hộ chiếu', mo_ta: 'Bản hộ chiếu' }, trang_thai: 'NOT_SUBMITTED', trang_thai_ban_giay: 'CHUA_NHAN', phien_ban_cap_nhat: 1, phien_ban_hien_tai: null }
+    const doc = { id: 1, can_tai_file: true, tiep_nhan: {scan_da_duyet:false,so_ban_can_nop:3,huong_dan_nop:'Nộp 3 bản sao'}, yeu_cau_nop: true, checklist_san_sang: true, loai_giay_to: { ten_loai: 'Hộ chiếu', mo_ta: 'Bản hộ chiếu' }, trang_thai: 'NOT_SUBMITTED', trang_thai_ban_giay: 'CHUA_NHAN', phien_ban_cap_nhat: 1, phien_ban_hien_tai: null }
     const actions = []
     const page = await h.page('', async page => page.route('**/api/ho-so-du-hoc/2/giay-to**', async route => {
       const req = route.request(), path = new URL(req.url()).pathname, base = '/api/ho-so-du-hoc/2/giay-to'
@@ -333,13 +336,11 @@ test('Compact document rows preserve upload, preview, download and scan approval
       if (path === base) return send({ ho_so: h.file, items: [doc], pagination })
       if (path === base + '/1') return send(doc)
       if (path.endsWith('/file')) return route.fulfill({ contentType: 'image/png', body: png })
-      if (path.endsWith('/thao-tac')) {
-        const data = req.postDataJSON(); actions.push(data.thao_tac); assert.equal(data.phien_ban_cap_nhat, doc.phien_ban_cap_nhat)
-        if (data.thao_tac === 'BAN_GIAY') doc.trang_thai_ban_giay = data.trang_thai_ban_giay
-        if (data.thao_tac === 'MIEN') { doc.trang_thai = 'NOT_REQUIRED'; doc.ly_do_khong_yeu_cau = data.noi_dung }
-        if (data.thao_tac === 'BO_MIEN') doc.trang_thai = 'SUBMITTED'
-        if (data.thao_tac === 'DUYET') { assert.equal(data.phien_ban_giay_to_id, 3); doc.trang_thai = 'COMPLETED'; doc.phien_ban_hien_tai.trang_thai_duyet = 'CHAP_NHAN' }
-        doc.phien_ban_cap_nhat++; return send(doc)
+      if (path.endsWith('/duyet-theo-lo')) {
+        const {items}=req.postDataJSON();assert.equal(items.length,1)
+        const item=items[0];assert.equal(item.id,1);assert.equal(item.phien_ban_cap_nhat,doc.phien_ban_cap_nhat);assert.equal(item.phien_ban_giay_to_id,3);assert.equal(item.thao_tac,'DUYET')
+        actions.push('DUYET');doc.trang_thai='COMPLETED';doc.phien_ban_hien_tai.trang_thai_duyet='CHAP_NHAN';doc.tiep_nhan.scan_da_duyet=true;doc.phien_ban_cap_nhat++
+        return send(doc)
       }
       if (path.endsWith('/phien-ban') && req.method() === 'POST') {
         assert.match(req.postData(), /passport.png/); actions.push('TAI_LEN'); doc.trang_thai = 'SUBMITTED'; doc.phien_ban_cap_nhat++
@@ -354,27 +355,24 @@ test('Compact document rows preserve upload, preview, download and scan approval
     assert.equal(await page.getByRole('button', { name: 'Xem giấy tờ', exact: true }).count(), 0)
     await page.getByRole('button', { name: 'Mở Hộ chiếu', exact: true }).click()
     const detail = page.getByRole('region', { name: 'Chi tiết giấy tờ', exact: true })
-    await detail.getByRole('button', { name: 'Tải file thay học viên', exact: true }).click()
+    await detail.getByRole('button', { name: 'Tải file lên', exact: true }).click()
     await detail.getByLabel('JPG/JPEG, PNG hoặc PDF · tối đa 10 MB').setInputFiles({ name: 'passport.png', mimeType: 'image/png', buffer: png })
     await detail.getByRole('button', { name: 'Tải lên', exact: true }).click()
-    await page.getByRole('dialog').waitFor({ state: 'hidden' })
-    await page.getByRole('button', { name: 'Mở Hộ chiếu', exact: true }).click()
+    await expect(detail.getByRole('status')).toContainText('Đã tải phiên bản mới')
+    await expect(detail.getByRole('heading',{name:'File hiện hành',exact:true})).toBeVisible()
     await detail.getByRole('button', { name: 'Xem file', exact: true }).first().click()
     await detail.getByRole('img', { name: 'passport.png', exact: true }).waitFor()
     await detail.getByRole('button', { name: 'Đóng xem file', exact: true }).click()
     const downloaded = page.waitForEvent('download')
     await detail.getByRole('button', { name: 'Tải file', exact: true }).first().click()
     assert.equal((await downloaded).suggestedFilename(), 'passport.png')
-    for (const action of ['DUYET']) {
-      await detail.getByRole('button', { name: { BAN_GIAY: 'Cập nhật bản giấy', MIEN: 'Miễn yêu cầu', BO_MIEN: 'Bỏ miễn yêu cầu', DUYET: 'Duyệt đạt' }[action], exact: true }).click()
-      if (action === 'BAN_GIAY') await detail.getByLabel('Trạng thái bản giấy', { exact: true }).selectOption('DA_NHAN')
-      else if (['MIEN', 'BO_MIEN'].includes(action)) await detail.getByLabel('Nội dung / lý do cho học sinh xem *', { exact: true }).fill('Lý do đã xác minh')
-      await detail.getByRole('button', { name: 'Lưu xử lý', exact: true }).click()
-      await page.getByRole('dialog').waitFor({ state: 'hidden' })
-      if (action !== 'DUYET') await page.getByRole('button', { name: 'Mở Hộ chiếu', exact: true }).click()
-    }
+    await page.getByRole('dialog').getByRole('button',{name:'Đóng chi tiết',exact:true}).click()
+    await page.locator('[data-document-id="1"]').getByRole('checkbox').check()
+    await page.getByRole('region',{name:'Thao tác giấy tờ đã chọn'}).getByRole('button',{name:'Duyệt file hợp lệ',exact:true}).click()
+    await page.getByRole('dialog').getByRole('button',{name:'Lưu kết quả 1 giấy tờ',exact:true}).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
     assert.deepEqual(actions, ['TAI_LEN', 'DUYET'])
-    await page.locator('.b03-document-table').getByText('Đã duyệt', { exact: true }).waitFor()
+    await page.locator('.b03-document-table').getByText('Hợp lệ', { exact: true }).waitFor()
     assert.equal(await detail.count(), 0)
     assert.deepEqual(h.errors, []); assert.deepEqual(h.unexpected, [])
   } finally { await h.close() }

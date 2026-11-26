@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { useAuth } from '../components/AuthContext.js'
 import AdminIcon from '../components/AdminIcon.jsx'
 import DocumentNotifications from '../components/DocumentNotifications.jsx'
+import LogoutButton from '../components/LogoutButton.jsx'
 import { adminSections } from '../routes/adminSections.js'
 import './admin.css'
 
@@ -15,11 +16,20 @@ export default function AdminLayout() {
   const [busy, setBusy] = useState(false)
   const logoutPending = useRef(false)
   const menuButton = useRef(null)
+  const accountMenu = useRef(null)
+  const overview = pathname.replace(/\/$/, '') === '/admin'
   const currentSection = adminSections.find(({ path }) => pathname.replace(/\/$/, '') === `/admin${path ? `/${path}` : ''}` || (path && pathname.startsWith(`/admin/${path}/`)))
 
   useEffect(() => {
     window.scrollTo(0, 0)
+    if (accountMenu.current) accountMenu.current.open = false
   }, [pathname])
+
+  useEffect(() => {
+    function closeAccount(event) { if (!accountMenu.current?.contains(event.target) && accountMenu.current) accountMenu.current.open = false }
+    document.addEventListener('pointerdown', closeAccount)
+    return () => document.removeEventListener('pointerdown', closeAccount)
+  }, [])
 
   async function handleLogout() {
     if (logoutPending.current) return
@@ -30,20 +40,21 @@ export default function AdminLayout() {
   }
 
   function closeMenu(event) {
+    if (event.key === 'Escape' && accountMenu.current?.open) { accountMenu.current.open = false; accountMenu.current.querySelector('summary')?.focus() }
     if (event.key === 'Escape' && open) {
       setOpenKey(null)
       menuButton.current?.focus()
     }
   }
 
-  return <div className="admin-shell" onKeyDown={closeMenu}>
+  return <div className={'admin-shell' + (overview ? ' admin-shell-overview' : '')} onKeyDown={closeMenu}>
     <a className="skip-link" href="#admin-content">Chuyển đến nội dung quản trị</a>
     <aside id="admin-sidebar" className={`admin-sidebar ${open ? 'is-open' : ''}`} aria-label="Thanh bên quản trị">
       <Link className="admin-brand" to="/admin" onClick={() => setOpenKey(null)} aria-label="HP — Tổng quan quản trị">
         <img src="/hp-logo.png" width="2000" height="2000" alt="Logo chính thức Trung tâm du học HP" />
-        <span>Du học Hàn Quốc<small>TRANG QUẢN TRỊ</small></span>
+        <span>Du học Hàn Quốc<small>Trang quản trị</small></span>
       </Link>
-      <p className="admin-nav-label">QUẢN LÝ</p>
+      <p className="admin-nav-label">Quản lý</p>
       <nav className="admin-nav" aria-label="Điều hướng quản trị">
         {adminSections.map(({ path, title, icon }) => <NavLink key={path} to={`/admin${path ? `/${path}` : ''}`} end={path === ''} className={({ isActive }) => `admin-nav-link${isActive ? ' active' : ''}`} onClick={() => setOpenKey(null)}>
           <AdminIcon name={icon} /><span>{title}</span>
@@ -51,17 +62,21 @@ export default function AdminLayout() {
       </nav>
       <div className="admin-sidebar-bottom">
         <Link to="/" className="admin-nav-link"><AdminIcon name="home" /><span>Về trang chủ</span></Link>
-        <button className="admin-nav-link" type="button" disabled={busy} onClick={handleLogout}><AdminIcon name="logout" /><span>{busy ? 'Đang đăng xuất…' : 'Đăng xuất'}</span></button>
-        <p>HP · Đồng hành cùng tương lai</p>
+        <LogoutButton className="admin-nav-link" busy={busy} onClick={handleLogout} busyLabel="Đang đăng xuất…" />
+        <p>HP · Du học Hàn Quốc</p>
       </div>
     </aside>
     <header className="admin-topbar">
       <div className="admin-topbar-title">
         <button ref={menuButton} className="admin-menu-toggle" type="button" aria-label={open ? 'Đóng menu quản trị' : 'Mở menu quản trị'} aria-controls="admin-sidebar" aria-expanded={open} onClick={() => setOpenKey(open ? null : locationKey)}><AdminIcon name={open ? 'close' : 'menu'} /></button>
-        <div><span className="admin-topbar-caption">QUẢN TRỊ HỆ THỐNG</span><strong>{pathname === '/admin/thong-bao' ? 'Thông báo' : currentSection?.title || 'Không tìm thấy trang'}</strong></div>
+        <div><span className="admin-topbar-caption">Quản trị HP</span>{overview ? <h1>Tổng quan</h1> : <strong>{pathname === '/admin/thong-bao' ? 'Thông báo' : currentSection?.title || 'Không tìm thấy trang'}</strong>}</div>
       </div>
-      <DocumentNotifications />
-      <div className="admin-account"><span className="admin-account-avatar" aria-hidden="true"><AdminIcon name="staff" /></span><div><strong>Quản trị viên</strong><span title={user.email}>{user.email}</span></div></div>
+      <div className="admin-topbar-actions"><DocumentNotifications />
+        <details className="admin-account" ref={accountMenu}>
+          <summary aria-label="Tài khoản quản trị"><span className="admin-account-avatar" aria-hidden="true"><AdminIcon name="staff" /></span><span className="admin-account-copy"><strong>Quản trị viên</strong><span title={user.email}>{user.email}</span></span><AdminIcon name="chevron" /></summary>
+          <div className="admin-account-menu"><strong>Tài khoản quản trị</strong><p>{user.email}</p><LogoutButton busy={busy} onClick={handleLogout} busyLabel="Đang đăng xuất…" /></div>
+        </details>
+      </div>
     </header>
     <main id="admin-content" className="admin-content" tabIndex={-1}><Outlet /></main>
   </div>

@@ -8,6 +8,7 @@ export default function PaperRequestForm({ hoSoId, doc, onSaved, controls }) {
   const [guide, setGuide] = useState(doc.tiep_nhan?.huong_dan_nop ?? '')
   const [busy, setBusy] = useState(false), [error, setError] = useState('')
   const pending = useRef(false)
+  const example = ['HOC_BA', 'HOC_BA_THPT'].includes(doc.loai_giay_to?.ma_loai) ? 'Cần bảng điểm Đại học' : ['BANG_TOT_NGHIEP', 'BANG_TOT_NGHIEP_THPT'].includes(doc.loai_giay_to?.ma_loai) ? 'Cần bằng tốt nghiệp Đại học' : 'Bản gốc hoặc bản sao công chứng'
   async function save(event) {
     event.preventDefault()
     if (pending.current || controls.stale) return
@@ -27,8 +28,8 @@ export default function PaperRequestForm({ hoSoId, doc, onSaved, controls }) {
     <label htmlFor="paper-required">Số lượng bản giấy cần nộp</label>
     <input id="paper-required" className="form-control" type="number" min="1" max="10000" step="1" required value={count} onChange={event => setCount(event.target.value)} />
     <label className="mt-3" htmlFor="paper-guidance">Ghi chú hướng dẫn</label>
-    <textarea id="paper-guidance" className="form-control" rows={3} maxLength={4000} placeholder="Ví dụ: Bản gốc hoặc bản sao công chứng" value={guide} onChange={event => setGuide(event.target.value)} />
-    <p className="small text-muted mt-2">Giữ nguyên số bản đã nhận. Học viên chỉ bổ sung phần còn thiếu.</p>
+    <textarea id="paper-guidance" className="form-control" rows={3} maxLength={4000} placeholder={"Ví dụ: " + example} value={guide} onChange={event => setGuide(event.target.value)} />
+    <p className="small text-muted mt-2">Ghi chú chỉ áp dụng cho giấy tờ này, dùng để yêu cầu bổ sung hoặc thay thế. Nhân viên vẫn phải xác nhận đã nhận đủ bản giấy hợp lệ.</p>
     <button className="btn btn-primary mt-2" type="submit">{busy ? 'Đang gửi…' : 'Lưu và gửi yêu cầu'}</button>
   </fieldset>{error && <p className="alert alert-danger mt-3" role="alert">{error}</p>}</form>
 }

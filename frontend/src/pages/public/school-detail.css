@@ -1,0 +1,114 @@
+/* Detail-page scope only: list, comparison, header and footer retain their styles. */
+.hp-school-detail { --ink: #082c69; --muted: #425b79; --brand-primary: #0068c9; --brand-primary-hover: #004da7; background: #f5faff; color: var(--ink); }
+.hp-school-detail > .container, .hp-school-detail .school-detail-hero-band > .container { max-width: 1240px; }
+.hp-school-detail .school-detail-icon { width: 22px; height: 22px; flex: 0 0 auto; color: #087acb; }
+.hp-school-detail .school-detail-hero-band { padding: 22px 0 32px; border-bottom: 1px solid #dcecf8; background: radial-gradient(ellipse at 5% 0, #d8efff, transparent 65%), linear-gradient(120deg, #f2faff, #eaf5ff); }
+.hp-school-detail .public-school-back { display: inline-flex; margin: 0 0 24px; padding: 4px 0; font-size: 14px; font-weight: 600; text-decoration: none; }
+.hp-school-detail .public-school-back:hover { text-decoration: underline; }
+.hp-school-detail .public-school-hero { grid-template-columns: minmax(0, .9fr) minmax(0, 1.3fr); gap: 32px; align-items: center; }
+.hp-school-detail .school-detail-photo { min-width: 0; padding: 7px; border: 1px solid #d6e8f6; border-radius: 20px; background: #fff; box-shadow: 0 8px 24px #174b7c12; }
+.hp-school-detail .school-detail-photo .public-school-image { width: 100%; height: auto; max-height: 350px; aspect-ratio: 4 / 3; object-fit: contain; border: 0; border-radius: 13px; background: #f0f5fa; }
+.hp-school-detail .school-detail-info { min-width: 0; }
+.hp-school-detail .school-detail-region { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 12px; padding: 5px 11px; border: 1px solid #cce4f8; border-radius: 20px; background: #fff; color: #0065b8; font-size: 13px; font-weight: 650; }
+.hp-school-detail .school-detail-region svg { width: 17px; height: 17px; }
+.hp-school-detail .school-detail-info h1 { margin: 0 0 12px; font-family: inherit; font-size: clamp(25px, 2.5vw, 34px); font-weight: 750; line-height: 1.3; letter-spacing: -.7px; text-transform: none; text-decoration: none; background: none; border: 0; }
+.hp-school-detail .school-detail-info h1::before, .hp-school-detail .school-detail-info h1::after { content: none; }
+.hp-school-detail .school-detail-names { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 20px; color: #3d5878; }
+.hp-school-detail .school-detail-names p { margin: 0; font-size: 14px; line-height: 1.6; }
+.hp-school-detail .school-detail-names p[lang="ko"] { color: #183c67; font-weight: 600; }
+.hp-school-detail .school-detail-address { display: flex; align-items: flex-start; gap: 10px; color: #3d5878; }
+.hp-school-detail .school-detail-address > svg { margin-top: 2px; width: 20px; height: 20px; }
+.hp-school-detail .school-detail-address > div { min-width: 0; }
+.hp-school-detail .school-detail-address h2 { margin: 0 0 4px; font-size: 13px; font-weight: 650; color: #153d6c; }
+.hp-school-detail .school-detail-address p { font-size: 14px; line-height: 1.7; }
+.hp-school-detail .school-detail-website { display: flex; align-items: center; gap: 10px; width: fit-content; margin-top: 14px; font-size: 14px; font-weight: 600; text-underline-offset: 3px; }
+.hp-school-detail .school-detail-website svg { width: 18px; height: 18px; }
+.hp-school-detail .school-detail-website svg:last-child { width: 14px; height: 14px; }
+.hp-school-detail .school-detail-info .school-compare-choice { display: inline-flex; min-height: 44px; margin-top: 20px; padding: 10px 16px; border: 1px solid #bcdaf2; border-radius: 10px; background: #fff; font-size: 14px; box-shadow: 0 2px 6px #0b6fc808; }
+.hp-school-detail .school-detail-info .school-compare-choice.is-selected { background: #e2f1ff; border-color: #1686d6; color: #005ca6; }
+.hp-school-detail .school-detail-content { display: grid; gap: 28px; padding-top: 28px; padding-bottom: 40px; }
+.hp-school-detail .school-detail-content > * { min-width: 0; }
+.hp-school-detail .school-detail-panel { padding: 26px 28px; border: 1px solid #d3e7f8; border-radius: 16px; background: #fff; box-shadow: 0 4px 14px #174b7c05; }
+.hp-school-detail .school-detail-content h2 { display: flex; align-items: center; gap: 12px; margin: 0 0 18px; font-size: clamp(21px, 2.2vw, 26px); font-weight: 750; line-height: 1.35; letter-spacing: -.4px; }
+.hp-school-detail .school-detail-content h2 > svg { width: 29px; height: 29px; }
+.hp-school-detail .school-detail-prose { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: #344e6e; font-size: 15px; line-height: 1.85; }
+.hp-school-detail .school-detail-program-list { display: grid; gap: 14px; }
+.hp-school-detail .school-detail-program { min-width: 0; border: 1px solid #cee3f5; border-radius: 16px; background: #fff; box-shadow: 0 3px 10px #174b7c07; }
+.hp-school-detail .school-program-summary { position: relative; display: flex; align-items: center; gap: 22px; padding: 16px; border-radius: 16px; list-style: none; overflow-wrap: anywhere; }
+.hp-school-detail summary.school-program-summary { cursor: pointer; }
+.hp-school-detail summary.school-program-summary::-webkit-details-marker { display: none; }
+.hp-school-detail summary.school-program-summary::marker { content: ''; }
+.hp-school-detail summary.school-program-summary:hover { background: #f5faff; }
+.hp-school-detail .school-program-identity { display: flex; align-items: center; align-self: stretch; gap: 12px; flex: 0 0 174px; min-width: 0; padding: 18px 16px; border-radius: 11px; background: linear-gradient(130deg, #008ade, #0061bd); color: #fff; }
+.hp-school-detail .school-program-identity > svg { width: 30px; height: 30px; color: #fff; }
+.hp-school-detail .school-program-identity > span { min-width: 0; }
+.hp-school-detail .school-program-identity strong { display: block; font-size: 23px; line-height: 1.25; letter-spacing: -.3px; }
+.hp-school-detail .school-program-identity span span { display: block; margin-top: 3px; font-size: 14px; line-height: 1.5; }
+.hp-school-detail .school-program-cell { display: flex; flex-direction: column; gap: 4px; flex: 1 1 0; min-width: 0; font-size: 14px; line-height: 1.6; color: #344e6e; }
+.hp-school-detail .school-program-cell + .school-program-cell { border-left: 1px solid #e0edf7; padding-left: 22px; }
+.hp-school-detail .school-program-conditions { flex-grow: 1.5; }
+.hp-school-detail .school-program-label { display: flex; align-items: center; gap: 7px; margin-bottom: 5px; color: #173d6d; font-weight: 650; }
+.hp-school-detail .school-program-label svg { width: 19px; height: 19px; }
+.hp-school-detail .school-program-fee strong { color: #082c69; font-size: 15px; }
+.hp-school-detail .school-program-condition-preview { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-wrap; }
+.hp-school-detail .school-program-toggle { display: grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px; border-radius: 50%; background: #e8f4ff; }
+.hp-school-detail .school-detail-program details[open] .school-program-toggle > svg { transform: rotate(180deg); }
+.hp-school-detail .school-detail-program details[open] > summary { border-radius: 16px 16px 0 0; background: #f4faff; }
+.hp-school-detail .school-program-expanded { display: grid; gap: 20px; padding: 22px 26px; border-top: 1px solid #dfedf8; }
+.hp-school-detail .school-program-expanded h4 { margin: 0 0 10px; font-size: 15px; font-weight: 700; color: #123e70; }
+.hp-school-detail .school-program-admin-name { margin: 0; color: #536b86; font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; }
+.hp-school-detail .school-program-industries { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 28px; margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.7; color: #344e6e; }
+.hp-school-detail .school-program-industries li::marker { color: #1083cd; }
+.hp-school-detail .school-program-dates { display: flex; flex-wrap: wrap; gap: 16px 48px; margin: 0; font-size: 14px; }
+.hp-school-detail .school-program-dates dt { margin-bottom: 5px; color: #536b86; font-weight: 400; }
+.hp-school-detail .school-program-dates dd { margin: 0; font-weight: 600; }
+.hp-school-detail .school-detail-dorm { display: grid; grid-template-columns: 200px minmax(0, 1fr); align-items: start; gap: 26px; background: linear-gradient(110deg, #edf7ff, #fff); }
+.hp-school-detail .school-detail-dorm h2 { margin: 2px 0 0; }
+.hp-school-detail .school-detail-dorm > p { padding-left: 26px; border-left: 1px solid #c6def1; }
+.hp-school-detail .school-detail-consultation { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 30px 32px; border-radius: 16px; background: linear-gradient(115deg, #0065bf, #007fd2); color: #fff; box-shadow: 0 6px 18px #0068c918; }
+.hp-school-detail .school-detail-consultation h2 { margin: 0; font-size: clamp(22px, 2.3vw, 28px); color: #fff; }
+.hp-school-detail .school-detail-consultation a { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; gap: 12px; min-height: 48px; padding: 12px 22px; border-radius: 12px; background: #fff; color: #0053a4; font-size: 15px; font-weight: 700; text-decoration: none; }
+.hp-school-detail .school-detail-consultation a:hover { background: #e8f4ff; }
+.hp-school-detail :is(a, summary, input):focus-visible { outline: 3px solid #0077cd; outline-offset: 4px; }
+.hp-school-detail .school-detail-consultation a:focus-visible { outline-color: #fff; }
+@media (max-width: 991.98px) {
+  .hp-school-detail .public-school-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 24px; }
+  .hp-school-detail .school-program-summary { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px 24px; padding: 18px; }
+  .hp-school-detail .school-program-identity { padding: 14px 18px; margin-right: 28px; }
+  .hp-school-detail .school-program-cell + .school-program-cell { padding-left: 0; border-left: 0; }
+  .hp-school-detail .school-program-toggle { position: absolute; top: 18px; right: 12px; }
+  .hp-school-detail .school-program-summary > .school-program-cell:nth-child(2) { padding-right: 24px; }
+  .hp-school-detail .school-detail-dorm { grid-template-columns: 165px minmax(0, 1fr); gap: 20px; }
+  .hp-school-detail .school-detail-consultation { padding: 26px; }
+}
+@media (max-width: 767.98px) {
+  .hp-school-detail .public-school-hero { grid-template-columns: minmax(0, 1fr); }
+  .hp-school-detail .school-detail-photo { max-width: 520px; width: 100%; margin: auto; }
+  .hp-school-detail .school-detail-photo .public-school-image { max-height: 300px; }
+  .hp-school-detail .school-detail-info h1 { font-size: 28px; }
+  .hp-school-detail .school-detail-consultation { flex-direction: column; align-items: flex-start; gap: 18px; }
+  .hp-school-detail .school-detail-dorm { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .hp-school-detail .school-detail-dorm > p { border: 0; padding: 0; }
+}
+@media (max-width: 575.98px) {
+  .hp-school-detail > .container, .hp-school-detail .school-detail-hero-band > .container { padding-left: 18px; padding-right: 18px; }
+  .hp-school-detail .school-detail-hero-band { padding: 18px 0 26px; }
+  .hp-school-detail .public-school-back { margin-bottom: 18px; }
+  .hp-school-detail .school-detail-info h1 { font-size: 25px; letter-spacing: -.4px; }
+  .hp-school-detail .school-detail-content { gap: 24px; padding-top: 24px; padding-bottom: 30px; }
+  .hp-school-detail .school-detail-panel { padding: 20px; }
+  .hp-school-detail .school-detail-content h2 { font-size: 22px; gap: 10px; }
+  .hp-school-detail .school-detail-prose { font-size: 14px; line-height: 1.8; }
+  .hp-school-detail .school-program-summary { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 14px; }
+  .hp-school-detail .school-program-identity { margin-right: 40px; padding: 12px 14px; gap: 12px; }
+  .hp-school-detail .school-program-identity > span { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 10px; }
+  .hp-school-detail .school-program-identity strong { font-size: 21px; }
+  .hp-school-detail .school-program-cell { padding: 0 2px; }
+  .hp-school-detail .school-program-cell + .school-program-cell { padding: 12px 2px 0; border-top: 1px solid #e4eef7; }
+  .hp-school-detail .school-program-toggle { top: 24px; right: 14px; }
+  .hp-school-detail .school-program-label { margin-bottom: 2px; }
+  .hp-school-detail .school-program-expanded { padding: 18px; }
+  .hp-school-detail .school-program-industries { grid-template-columns: minmax(0, 1fr); }
+  .hp-school-detail .school-detail-consultation { padding: 24px 20px; }
+  .hp-school-detail .school-detail-consultation a { width: 100%; padding-inline: 12px; font-size: 14px; }
+}

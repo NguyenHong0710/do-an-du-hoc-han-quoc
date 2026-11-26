@@ -1,3 +1,4 @@
+import { useSearchParams } from 'react-router-dom'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useAuth } from '../components/AuthContext.js'
 import api, { chatError } from '../components/ai-chat/chatApi.js'
@@ -40,8 +41,15 @@ function ThreadView({ id, user, onChange, onMoved, onLost }) {
   </section>
 }
 export default function ChatConversations() {
+  const [searchParams] = useSearchParams()
+  const requestedStatus = searchParams.get('status')
+  const initialStatus = ["WAITING","HUMAN","CLOSED"].includes(requestedStatus) ? requestedStatus : 'WAITING'
+  return <Conversations key={initialStatus} initialStatus={initialStatus} />
+}
+
+function Conversations({ initialStatus }) {
   const { user } = useAuth()
-  const [status, setStatus] = useState('WAITING'), [search, setSearch] = useState(''), [page, setPage] = useState(1)
+  const [status, setStatus] = useState(initialStatus), [search, setSearch] = useState(''), [page, setPage] = useState(1)
   const [listing, setListing] = useState({ scope: '', items: [], lastPage: 1 }), [selected, setSelected] = useState(null), [error, setError] = useState('')
   const refresh = useRef(() => {}), selectedRef = useRef(null), scopeRef = useRef('')
   const scope = JSON.stringify([status, search, page]), current = listing.scope === scope

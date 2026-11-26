@@ -5,6 +5,9 @@ namespace App\Http\Controllers;
 use App\Http\Requests\LuuTinTucRequest;
 use App\Http\Resources\TinTucResource;
 use App\Models\TinTuc;
+use App\Models\DanhMucTin;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -30,9 +33,46 @@ class TinTucController extends Controller
 
     private function save(LuuTinTucRequest $request, TinTuc $post, int $status = 200): JsonResponse
     {
-        $post->fill($request->validated());
-        if (! $post->exists) $post->nguoi_tao_id = $request->user()->id;
-        $post->save();
+        $data = $request->safe()->except(['tep_dai_dien', 'tep_anh', 'xoa_anh', 'anh_dai_dien']);
+        $newPaths = [];
+        try {
+            if ($request->hasFile('tep_dai_dien')) {
+                $path = $request->file('tep_dai_dien')->store('tin-tuc', 'public');
+                if (!$path) throw new \RuntimeException('Không lưu được ảnh đại diện.');
+                $newPaths[] = $path; $data['anh_dai_dien'] = $path;
+            } elseif ($request->boolean('xoa_anh')) $data['anh_dai_dien'] = null;
+            $inline = [];
+            foreach ($request->file('tep_anh', []) as $key => $file) {
+                $path = $file->store('tin-tuc/noi-dung', 'public');
+                if (!$path) throw new \RuntimeException('Không lưu được ảnh nội dung.');
+                $newPaths[] = $path; $inline[$key] = $path;
+            }
+            if (isset($data['noi_dung'])) $data['noi_dung'] = \App\Support\NoiDungTinTuc::replace($data['noi_dung'], $inline, (string)$post->noi_dung);
+            DB::transaction(function () use ($request, $post, $data) {
+                if (!$post->exists) {
+                    $data['danh_muc_tin_id'] ??= DanhMucTin::orderBy('id')->value('id')
+                        ?? DanhMucTin::create(['ten_danh_muc'=>'Tin tức HP', 'duong_dan'=>'tin-tuc-hp', 'trang_thai'=>'HOAT_DONG'])->id;
+                    if (empty($data['duong_dan'])) {
+                        $base = rtrim(Str::limit(Str::slug($data['tieu_de']) ?: 'tin-tuc', 170, ''), '-');
+                        $slug = $base; $suffix = 2;
+                        while (TinTuc::where('duong_dan', $slug)->exists()) $slug = $base.'-'.$suffix++;
+                        $data['duong_dan'] = $slug;
+                    }
+                    $data['trang_thai'] ??= 'NHAP';
+                    $post->nguoi_tao_id = $request->user()->id;
+                }
+                if (isset($data['noi_dung'])) $data['tom_tat'] = \App\Support\NoiDungTinTuc::excerpt($data['noi_dung']);
+                // Publish immediately. Store UTC; readers format the instant in Vietnam time.
+                if (($data['trang_thai'] ?? null) === 'CONG_KHAI') $data['xuat_ban_luc'] = now('Asia/Ho_Chi_Minh')->utc();
+                elseif (($data['trang_thai'] ?? null) === 'NHAP') $data['xuat_ban_luc'] = null;
+                $post->fill($data);
+                $post->saveOrFail();
+            });
+        } catch (\Throwable $error) {
+            foreach ($newPaths as $path) \Illuminate\Support\Facades\Storage::disk('public')->delete($path);
+            throw $error;
+        }
+        // Removed associations retain older media, which may be shared by imported articles.
         return $this->response($post->refresh()->load('danhMucTin'), $status === 201 ? 'Tạo bài viết thành công.' : 'Cập nhật bài viết thành công.', $status);
     }
 

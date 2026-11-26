@@ -29,6 +29,11 @@ class Buoc02
     public static function reception(HoSoDuHoc $file): bool
     {
         $step = $file->tienDoHoSo()->whereHas('giaiDoanHoSo', fn ($q) => $q->where('ma_giai_doan', 'TIEP_NHAN_HO_SO'))->sharedLock()->first();
+        if ($step && ($completedAt = ThanhToanHp::receptionCompletedAt($file))) {
+            $tree = TinhTienDoHoSo::calculate(\App\Models\GiaiDoanHoSo::orderBy('id')->get(),
+                $file->tienDoHoSo()->get(), collect(), false, false, receptionCompletedAt: $completedAt);
+            return $tree['items'][0]['du_lieu_hop_le'] && $tree['items'][0]['trang_thai_hieu_luc'] === 'COMPLETED';
+        }
         return $step && $step->trang_thai === 'COMPLETED' && $step->ngay_bat_dau && $step->ngay_hoan_thanh
             && $step->ngay_bat_dau->lte($step->ngay_hoan_thanh) && !$step->ngay_hoan_thanh->isFuture();
     }
@@ -169,6 +174,7 @@ class Buoc02
                 $r = $rows->firstWhere('id',(int)$data['dang_ky_id']);
                 abort_unless($r,404);
                 if ($action === 'DUNG_THEO_DUOI') {
+                    if (QuyTrinhTruong::ready() && QuyTrinhTruong::official($file)?->id === $r->id) QuyenDangKyTruong::loi('Không ngừng theo đuổi trường chính thức. Đổi lựa chọn trước khi tiếp tục.');
                     if ($reason === '' || !$r->ngay_nop || !in_array($r->trang_thai,['DA_NOP','CHO_PHONG_VAN'],true) || $r->ket_thuc_theo_duoi_luc) QuyenDangKyTruong::loi('Chỉ ngừng theo đuổi đăng ký đang chờ kết quả, có ngày nộp và lý do.');
                     $r->forceFill(['ket_thuc_theo_duoi_luc'=>now()])->save();
                 } else {

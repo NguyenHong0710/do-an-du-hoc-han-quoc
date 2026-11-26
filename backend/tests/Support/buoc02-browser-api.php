@@ -40,7 +40,7 @@ $harness=new class('testBridge') extends \Tests\Support\Buoc02TestCase {
      'xet_duyet_luc'=>now()->subDay(),'nguoi_tao_id'=>$this->admin->id,'nguoi_cap_nhat_id'=>$this->admin->id,'created_at'=>now()->subDays(2)]);
     $registration->lichSu()->create(['su_kien'=>'TAO','trang_thai_truoc'=>null,'trang_thai_sau'=>'CHUAN_BI','nguoi_thuc_hien_id'=>$this->admin->id]);
    }
-   $this->choose()->assertOk();$this->readyPaper();$this->receive()->assertOk();$this->stage('HOAN_THIEN_HO_SO')->assertOk();
+   $this->choose()->assertOk();$this->readyPaper();$this->receive()->assertOk();$this->completeStep03();
    if (in_array(getenv('BUOC02_TEST_SCENARIO'), ['dated-status','corrections'], true)) $this->travelTo(now()->addDays(4));
    if (getenv('BUOC02_TEST_SCENARIO') === 'corrections') \Tests\Support\Buoc04CorrectionSqliteSchema::apply();
    if (getenv('BUOC02_TEST_SCENARIO') === 'compact') {
@@ -67,6 +67,12 @@ $harness=new class('testBridge') extends \Tests\Support\Buoc02TestCase {
      'trang_thai_hien_tai'=>'CHUAN_BI','trang_thai'=>'DA_NOP','ngay_nop'=>now()->toIso8601String(),
      'xac_nhan_ngoai_lich'=>true,'ly_do'=>'Trường đã nhận hồ sơ trong fixture kiểm thử.'],$this->staff)->assertOk();
    }
+  }
+  if (getenv('BUOC02_TEST_JOURNEY') === '1') {
+   if(DB::connection()->getDatabaseName()!==':memory:' || getenv('BUOC02_TEST_SCENARIO')!=='corrections')throw new RuntimeException('Only correction RAM fixture may migrate');
+   $row=\App\Models\DangKyTruong::findOrFail(1);
+   $this->api('PATCH',$this->path().'/1/ghi-nhan',['chi_trang_thai'=>true,'phien_ban_cap_nhat'=>(int)$row->lichSu()->max('id'),'trang_thai_hien_tai'=>'CHUAN_BI','trang_thai'=>'DA_NOP','ngay_nop'=>now()->subHours(72)->toIso8601String()],$this->staff)->assertOk();
+   (require database_path('migrations/2026_11_19_000001_add_school_journey.php'))->up();
   }
   return [$this->admin,$this->staff,$this->student];
  }

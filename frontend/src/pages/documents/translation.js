@@ -10,5 +10,5 @@ export const canTranslate = doc => doc.co_the_dich_cong_chung ?? (doc.scan_da_du
 // Read the effective workflow state; never equate this step with overall completion.
 export function translationStatus(doc) {
   if (!doc || !(doc.can_dich_thuat === true || doc.can_cong_chung === true) || !canTranslate(doc)) return null
-  return { NOT_STARTED: 'Chờ dịch thuật công chứng', PROCESSING: 'Đang dịch thuật công chứng', COMPLETED: 'Đã dịch thuật công chứng' }[translationState(doc)] || null
+  return { NOT_STARTED: 'Chờ xử lý', PROCESSING: 'Đang xử lý', COMPLETED: 'Hoàn thành' }[translationState(doc)] || null
 }

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import api from '../../api/client.js'
-import { chuyenTrangThai, hoSoApi, hoSoPath, ngayHoSo, trangThaiHoSo } from './hoSo.js'
+import AdminIcon from '../../components/AdminIcon.jsx'
+import { chuyenTrangThai, hoSoApi, hoSoPath, trangThaiHoSo } from './hoSo.js'
 import './ho-so.css'
 import DangKyTruongPanel from '../registrations/DangKyTruongPanel.jsx'
 import GiayToHoSoPanel from '../documents/GiayToHoSoPanel.jsx'
@@ -9,6 +10,8 @@ import { DossierOverview, DossierTimeline } from './HoSoProgress.jsx'
 import DossierJournal from '../timeline/DossierJournal.jsx'
 import { useDossierProgress } from './useDossierProgress.js'
 import './ho-so-detail.css'
+import './dossier-info.css'
+import DossierInfo from './DossierInfo.jsx'
 import HopDongPanel from '../contracts/HopDongPanel.jsx'
 
 export default function HoSoChiTiet() {
@@ -49,24 +52,32 @@ function Detail({ id }) {
     return () => controller.abort()
   }, [id, revision])
   function reload() { setFile(null); setError(''); setRevision((current) => current + 1); progress.reload() }
-  return <section className="ho-so-admin dossier-dashboard">
+  return <section className="ho-so-admin dossier-dashboard hp-dossier-detail">
     <header className="dossier-header">
-      <div><Link className="dossier-back" to={hoSoPath}>← Danh sách hồ sơ</Link><div className="dossier-title"><h1>{file?.ma_ho_so || 'Chi tiết hồ sơ'}</h1>{file && <span className="dossier-state">{trangThaiHoSo[file.trang_thai]}</span>}</div>
-        {file && <div className="dossier-person"><Link to={`/admin/hoc-sinh/${file.hoc_sinh_id}`}>{file.hoc_sinh.ho_ten}</Link><span>Phụ trách: <strong>{file.nhan_vien?.ho_ten || 'Chưa phân công'}</strong></span></div>}
+      <Link className="dossier-back" to={hoSoPath}><span aria-hidden="true">←</span> Danh sách hồ sơ</Link>
+      <div className="dossier-identity">
+        <span className="dossier-avatar" aria-hidden="true">{file?.hoc_sinh?.ho_ten?.trim().split(/\s+/).slice(-2).map(word => word[0]).join('').toLocaleUpperCase('vi-VN') || 'HP'}</span>
+        <div className="dossier-identity-text">
+          <h1>{file ? <Link to={'/admin/hoc-sinh/' + file.hoc_sinh_id}>{file.hoc_sinh.ho_ten}</Link> : 'Chi tiết hồ sơ'}</h1>
+          {file && <>
+            <p className="dossier-code">Mã hồ sơ: <strong>{file.ma_ho_so}</strong></p>
+            <div className="dossier-person"><span><AdminIcon name="staff" /> Phụ trách: <strong>{file.nhan_vien?.ho_ten || 'Chưa phân công'}</strong></span><span className={'dossier-state dossier-state-' + file.trang_thai}>{trangThaiHoSo[file.trang_thai]}</span></div>
+          </>}
+        </div>
       </div>
-      {file && file.trang_thai !== 'DA_HUY' && <Link className="btn btn-primary" to={`${hoSoPath}/${id}/sua`}>Chỉnh sửa hồ sơ</Link>}
+      {file && file.trang_thai !== 'DA_HUY' && <Link className="btn btn-primary dossier-edit" to={hoSoPath + '/' + id + '/sua'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l5-1L20 8a2.8 2.8 0 0 0-4-4L5 15l-1 5Z" /></svg>Chỉnh sửa hồ sơ</Link>}
     </header>
     {notice && <div className="alert alert-success" role="status">{notice}</div>}
     {error ? <div className="alert alert-danger" role="alert">{error} <button className="btn btn-link" onClick={reload}>Thử lại</button></div>
       : !file ? <p role="status">Đang tải hồ sơ…</p> : <>
         <DossierOverview progress={progress} />
         <div className="dossier-workspace">
-          <div className="dossier-tabs" role="tablist" aria-label="Các mục hồ sơ" ref={tabsRef} onKeyDown={tabKeys}>{tabs.map(([key, label]) => <button type="button" role="tab" key={key} id={`dossier-tab-${key}`} data-tab={key} aria-selected={tab === key} aria-controls={`dossier-panel-${key}`} tabIndex={tab === key ? 0 : -1} onClick={() => activate(key)}>{label}</button>)}</div>
+          <div className="dossier-tabs" role="tablist" aria-label="Các mục hồ sơ" ref={tabsRef} onKeyDown={tabKeys}>{tabs.map(([key, label]) => <button type="button" role="tab" key={key} id={`dossier-tab-${key}`} data-tab={key} aria-selected={tab === key} aria-controls={`dossier-panel-${key}`} tabIndex={tab === key ? 0 : -1} onClick={() => activate(key)}><AdminIcon name={{ progress: 'overview', documents: 'folder', contract: 'content', registrations: 'school', history: 'refresh', info: 'students' }[key]} />{label}</button>)}</div>
           <div className="dossier-tab-content" role="tabpanel" id="dossier-panel-progress" aria-labelledby="dossier-tab-progress" hidden={tab !== 'progress'} tabIndex={0}>
             <DossierTimeline key={`${file.id}-${file.trang_thai}-${file.nhan_vien_id}`} hoSoId={file.id} progress={progress} onHistory={() => activate('history', true)} onOfficialChanged={() => setRevision(current => current + 1)} />
           </div>
           <div className="dossier-tab-content" role="tabpanel" id="dossier-panel-documents" aria-labelledby="dossier-tab-documents" hidden={tab !== 'documents'} tabIndex={0}>
-            <GiayToHoSoPanel embedded key={`giay-to-${file.id}-${file.trang_thai}-${file.nhan_vien_id}`} hoSoId={file.id} />
+            <GiayToHoSoPanel adminPresentation embedded key={`giay-to-${file.id}-${file.trang_thai}-${file.nhan_vien_id}`} hoSoId={file.id} />
           </div>
           {!schoolReady && <div className="dossier-tab-content" role="tabpanel" id="dossier-panel-registrations" aria-labelledby="dossier-tab-registrations" hidden={tab !== 'registrations'} tabIndex={0}>
             <DangKyTruongPanel embedded key={`${file.id}-${file.trang_thai}-${file.nhan_vien_id}`} hoSoId={file.id} onOfficialChanged={() => setRevision(current => current + 1)} />
@@ -77,18 +88,12 @@ function Detail({ id }) {
           <div className="dossier-tab-content" role="tabpanel" id="dossier-panel-contract" aria-labelledby="dossier-tab-contract" hidden={tab !== 'contract'} tabIndex={0}>
             {tab === 'contract' && <HopDongPanel key={`${file.id}-${file.trang_thai}`} hoSoId={file.id} />}
           </div>
-          <div className="dossier-tab-content" role="tabpanel" id="dossier-panel-info" aria-labelledby="dossier-tab-info" hidden={tab !== 'info'} tabIndex={0}>
-            <section className="ho-so-panel"><h2>Thông tin bổ sung</h2><dl className="ho-so-grid">
-              <div><dt>Email học viên</dt><dd>{file.hoc_sinh.email}</dd></div>
-              <div><dt>Mã nhân viên phụ trách</dt><dd>{file.nhan_vien?.ma_nhan_vien || 'Chưa phân công'}</dd></div>
-              <div><dt>Ngày bắt đầu hồ sơ</dt><dd>{ngayHoSo(file.ngay_bat_dau)}</dd></div>
-              <div><dt>Chương trình</dt><dd>{file.chuong_trinh_truong?.ten_chuong_trinh || 'Chưa chọn chương trình'}</dd></div>
-              <div className="ho-so-wide"><dt>Ghi chú tổng quát</dt><dd>{file.ghi_chu || 'Chưa có ghi chú'}</dd></div>
-            </dl></section>
+          <div className="dossier-tab-content hp-info-tab" role="tabpanel" id="dossier-panel-info" aria-labelledby="dossier-tab-info" hidden={tab !== 'info'} tabIndex={0}>
+            <DossierInfo file={file}/>
             {(file.so_buoc_tien_do !== 18 || !file.so_giay_to) && <div className="alert alert-warning">Hồ sơ chưa đủ dữ liệu khởi tạo. Cần rà soát danh sách giấy tờ và tiến độ.</div>}
             {!file.nhan_vien?.du_dieu_kien && <div className="alert alert-warning">Nhân viên phụ trách hiện tại không đủ điều kiện hoặc chưa được phân công. Hãy chọn nhân viên đang làm việc, tài khoản hoạt động trước khi mở lại.</div>}
             <StatusForm key={`${revision}-${file.trang_thai}`} file={file} onSaved={updated => { setFile(updated); setNotice(`Đã chuyển hồ sơ sang “${trangThaiHoSo[updated.trang_thai]}”.`); progress.reload() }} reload={reload} />
-            <p className="dossier-footnote">Trạng thái hành chính không phải tiến độ xử lý. Đã đóng không có nghĩa đã hoàn thành các giai đoạn và giấy tờ.</p>
+
           </div>
         </div>
       </>}
@@ -124,13 +129,14 @@ function StatusForm({ file, onSaved, reload }) {
       setError(Object.values(details?.errors || {}).flat().join(' ') || details?.message || 'Không xác nhận được kết quả cập nhật. Hãy tải lại hồ sơ.')
     } finally { submitting.current = false; setBusy(false) }
   }
-  return <section className="ho-so-panel"><h2>Quản lý trạng thái</h2>
+  return <section className="hp-info-card hp-info-status" aria-labelledby="hp-info-status-title">
+    <header className="hp-info-heading"><div><h2 id="hp-info-status-title"><AdminIcon name="overview"/>Quản lý trạng thái</h2><div className="hp-info-current"><span>Trạng thái hiện tại</span><span className={`hp-info-status-badge hp-info-state-${file.trang_thai}`}>{trangThaiHoSo[file.trang_thai]}</span></div></div><button type="button" className="btn btn-outline-primary" disabled={busy} onClick={reload}><AdminIcon name="refresh"/>Tải lại hồ sơ</button></header>
     {error && <div className="alert alert-danger" role="alert">{error}</div>}
-    {!options.length ? <p>Hồ sơ đã hủy chỉ được tra cứu, không thể mở lại.</p> : <form onSubmit={save}>
-      <label className="form-label" htmlFor="ho-so-next">Chuyển sang</label><select id="ho-so-next" className="form-select" value={next} required disabled={busy || conflict} onChange={(event) => setNext(event.target.value)}><option value="">Chọn trạng thái</option>{options.map((key) => <option key={key} value={key}>{trangThaiHoSo[key]}</option>)}</select>
-      {next && <div className="mt-3"><label className="form-label" htmlFor="ho-so-reason">{reasonRequired ? 'Lý do thay đổi trạng thái *' : 'Lý do mở lại (không bắt buộc)'}</label><textarea id="ho-so-reason" className="form-control" rows={3} maxLength={4000} required={reasonRequired} disabled={busy || conflict} value={reason} onChange={(event) => setReason(event.target.value)} /></div>}
-      <div className="ho-so-actions mt-3"><button className="btn btn-primary" disabled={busy || conflict || !next}>{busy ? 'Đang cập nhật…' : 'Cập nhật trạng thái'}</button><button type="button" className="btn btn-outline-primary" disabled={busy} onClick={reload}>Tải lại hồ sơ</button></div>
+    {!options.length ? <p className="hp-info-readonly">Hồ sơ đã hủy chỉ được tra cứu, không thể mở lại.</p> : <form onSubmit={save} className="hp-info-status-form">
+      <div className="hp-info-status-select"><label className="form-label" htmlFor="ho-so-next">Chuyển sang</label><select id="ho-so-next" className="form-select" value={next} required disabled={busy || conflict} onChange={(event) => setNext(event.target.value)}><option value="">Chọn trạng thái</option>{options.map((key) => <option key={key} value={key}>{trangThaiHoSo[key]}</option>)}</select></div>
+      {next && <div className="hp-info-status-reason"><label className="form-label" htmlFor="ho-so-reason">{reasonRequired ? 'Lý do thay đổi trạng thái *' : 'Lý do mở lại (không bắt buộc)'}</label><textarea id="ho-so-reason" className="form-control" rows={2} maxLength={4000} required={reasonRequired} disabled={busy || conflict} value={reason} onChange={(event) => setReason(event.target.value)} /></div>}
+      <div className="hp-info-status-actions"><button className="btn btn-primary" disabled={busy || conflict || !next}>{busy ? 'Đang cập nhật…' : 'Cập nhật trạng thái'}</button></div>
     </form>}
+    <p className="hp-info-footnote"><AdminIcon name="info"/><span>Trạng thái hành chính không phải tiến độ xử lý. Đã đóng không có nghĩa đã hoàn thành các giai đoạn và giấy tờ.</span></p>
   </section>
 }
-

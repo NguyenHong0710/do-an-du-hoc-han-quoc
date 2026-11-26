@@ -3,15 +3,20 @@ import { lazy, Suspense, useEffect } from 'react'
 import Header from '../components/Header.jsx'
 import Footer from '../components/Footer.jsx'
 import DossierNavigation from '../components/DossierNavigation.jsx'
+import { useAuth } from '../components/AuthContext.js'
+import './public-shell.css'
 
 const HpAiChat = lazy(() => import('../components/ai-chat/HpAiChat.jsx'))
 const chatPublicRoutes = ['/', '/gioi-thieu', '/truong-hoc', '/so-sanh-truong', '/dich-vu', '/tin-tuc', '/lien-he']
 
 export default function PublicLayout() {
   const { pathname } = useLocation()
+  const { user } = useAuth()
+  const workspaceBase = user?.role === 'STAFF' ? '/staff' : user?.role === 'STUDENT' ? '/hoc-sinh' : null
+  const isWorkspace = workspaceBase && (pathname === workspaceBase || pathname.startsWith(workspaceBase + '/'))
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
 
-  return <div className="site-shell">
+  return <div className={`site-shell hp-public-shell${pathname === '/' ? ' hp-home-shell' : ''}${isWorkspace ? ' hp-workspace-shell' : ''}`}>
     <a href="#main-content" className="skip-link">Chuyển đến nội dung chính</a>
     <Header />
     <DossierNavigation />

@@ -1,0 +1,108 @@
+/* List-only scope: program editor and other catalogs are unaffected. */
+.hp-program-list-page { width: 100%; min-width: 0; color: #263e53; font-size: 16px; line-height: 1.5; }
+.hp-program-list-page > * { min-width: 0; max-width: 100%; }
+.hp-program-list-page .hp-program-heading { padding: 24px 26px; margin-bottom: 20px; border: 1px solid #2787be; border-radius: 16px; background: linear-gradient(115deg, #176b9a, #2479a8); color: #fff; box-shadow: 0 5px 18px #244d7014; gap: 20px; }
+.hp-program-list-page .hp-program-heading > div { min-width: 0; }
+.hp-program-list-page .hp-program-heading > div:first-child { flex: 1 1 440px; }
+.hp-program-list-page .hp-program-eyebrow { font-size: 14px; font-weight: 600; letter-spacing: .4px; margin: 0 0 8px; }
+.hp-program-list-page .hp-program-heading h1 { color: #fff; font-size: 30px; margin: 0 0 8px; }
+.hp-program-list-page .program-school-name { color: #fff; font-size: 19px; line-height: 1.5; margin: 0; }
+.hp-program-list-page .btn { font-size: 15px; font-weight: 600; min-height: 44px; padding: 9px 14px; border-radius: 8px; line-height: 1.5; }
+.hp-program-list-page .industry-icon { width: 18px; height: 18px; flex-shrink: 0; }
+.hp-program-list-page .hp-program-heading-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.hp-program-list-page :is(.hp-program-add,.hp-program-back,.hp-program-edit,.hp-program-context-back) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.hp-program-list-page .hp-program-add { background: #fff; color: #155f8c; border: 1px solid #fff; box-shadow: 0 4px 12px #0b426332; }
+.hp-program-list-page .hp-program-back { background: #ffffff10; color: #fff; border-color: #ffffffb3; }
+.hp-program-list-page .hp-program-back:hover { background: #ffffff26; }
+.hp-program-list-page .hp-program-add:hover { background: #e6f3fc; }
+.hp-program-list-page .hp-program-context-back { margin-bottom: 20px; color: #21658f; border: 1px solid #aecadd; background: #fff; }
+.hp-program-list-page :is(a,button,input,select,.program-table-wrap):focus-visible { outline: 3px solid #2787be; outline-offset: 3px; }
+.hp-program-list-page .hp-program-heading a:focus-visible { outline-color: #fff; }
+.hp-program-list-page .hp-program-statistics { margin-bottom: 22px; }
+.hp-program-list-page .hp-program-stat-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; }
+.hp-program-list-page .hp-program-stat { --stat-ink: #21658f; --stat-bg: #edf6ff; --stat-border: #c9e1f3; display: flex; align-items: center; gap: 14px; min-width: 0; border: 1px solid var(--stat-border); border-top: 3px solid var(--stat-ink); background: var(--stat-bg); border-radius: 12px; padding: 18px 20px; box-shadow: 0 3px 12px #244d7008; }
+.hp-program-list-page .hp-program-stat-published { --stat-ink: #256e59; --stat-bg: #edf8f4; --stat-border: #cbe6dc; }
+.hp-program-list-page .hp-program-stat-unpublished { --stat-ink: #a1542f; --stat-bg: #fff5ed; --stat-border: #edd7c6; }
+.hp-program-list-page .hp-program-stat > div { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.hp-program-list-page .hp-program-stat h2 { font-size: 15px; font-weight: 600; margin: 0; line-height: 1.5; }
+.hp-program-list-page .hp-program-stat strong { color: var(--stat-ink); font-size: 30px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.hp-program-list-page .hp-program-stat-icon { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffffa6; border: 1px solid var(--stat-border); color: var(--stat-ink); flex-shrink: 0; }
+.hp-program-list-page .hp-program-stat-message { font-size: 14px; margin-top: 10px; }
+.hp-program-list-page .program-filters { grid-template-columns: 1.4fr 1.2fr .85fr 1fr; padding: 20px; gap: 18px 16px; border: 1px solid #d5e5ef; border-radius: 16px; margin-bottom: 24px; background: #fff; }
+.hp-program-list-page .program-filters h2 { font-size: 20px; font-weight: 650; }
+.hp-program-list-page .form-label { font-size: 15px; font-weight: 600; margin-bottom: 8px; color: #3d556a; }
+.hp-program-list-page .form-control,.hp-program-list-page .form-select { font-size: 16px; height: 46px; min-height: 46px; padding: 10px 12px; border: 1px solid #becfdb; border-radius: 8px; min-width: 0; }
+.hp-program-list-page .form-select { padding-right: 36px; }
+.hp-program-list-page .form-control::placeholder { color: #627587; }
+.hp-program-list-page .hp-program-search { position: relative; }
+.hp-program-list-page .hp-program-search .industry-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #52748c; pointer-events: none; }
+.hp-program-list-page .hp-program-search input { padding-left: 42px; }
+.hp-program-list-page .school-filter-actions .btn { min-height: 46px; }
+.hp-program-list-page .btn-primary { background: #1c719f; border-color: #1c719f; }
+.hp-program-list-page .btn-primary:hover { background: #155b82; }
+.hp-program-list-page .btn-outline-primary { color: #21658f; border-color: #aecadd; background: #fff; }
+.hp-program-list-page .btn-outline-primary:hover { background: #edf6ff; }
+.hp-program-list-page .hp-program-results-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
+.hp-program-list-page .hp-program-results-heading h2 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 20px; font-weight: 700; }
+.hp-program-list-page .hp-program-results-heading h2 span { background: #e4f0f9; color: #21658f; font-size: 14px; padding: 4px 10px; border-radius: 20px; }
+.hp-program-list-page .hp-program-results-heading p { font-size: 14px; color: #526779; margin: 0; }
+.hp-program-list-page .program-table-wrap { width: 100%; min-width: 0; overflow-x: auto; border: 1px solid #d5e2ec; border-radius: 16px; background: #fff; }
+.hp-program-list-page .program-table { width: 100%; min-width: 900px; table-layout: fixed; margin: 0; font-size: 15px; line-height: 1.45; --bs-table-bg: #fff; --bs-table-accent-bg: transparent; }
+.hp-program-list-page .hp-program-col-system { width: 10%; }
+.hp-program-list-page .hp-program-col-intake { width: 13%; }
+.hp-program-list-page .hp-program-col-industries { width: 29%; }
+.hp-program-list-page .hp-program-col-tuition { width: 23%; }
+.hp-program-list-page .hp-program-col-status { width: 16%; }
+.hp-program-list-page .hp-program-col-actions { width: 9%; }
+.hp-program-list-page .program-table th { background: #f2f7fb; color: #456177; font-size: 14px; font-weight: 600; white-space: normal; padding: 13px 10px; border-bottom: 1px solid #cbdfea; }
+.hp-program-list-page .program-table td { padding: 12px 10px; color: #3d556a; background: #fff; box-shadow: none; border-color: #e9eef2; vertical-align: middle; overflow-wrap: anywhere; }
+.hp-program-list-page .program-table tbody tr:hover td { background: #f6faff; }
+.hp-program-list-page .program-table tbody tr:last-child td { border-bottom: 0; }
+.hp-program-list-page .hp-program-system { display: inline-block; padding: 3px 7px; background: #f0f6fb; color: #36617f; border: 1px solid #e2edf5; border-radius: 6px; font-size: 14px; font-weight: 500; white-space: nowrap; }
+.hp-program-list-page .hp-program-intake { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hp-program-list-page .hp-program-tuition { color: #26465e; font-size: 15px; line-height: 1.5; font-weight: 500; }
+.hp-program-list-page .hp-program-amount { display: block; font-weight: 600; font-variant-numeric: tabular-nums; }
+.hp-program-list-page .hp-program-fee-unit { display: block; color: #607486; font-size: 14px; font-weight: 400; margin-top: 3px; }
+.hp-program-list-page .hp-program-secondary { color: #526779; }
+.hp-program-list-page .hp-program-industries ul { list-style: none; padding: 0; margin: 0; }
+.hp-program-list-page .hp-program-industries li + li { margin-top: 4px; }
+.hp-program-list-page .hp-program-expand { background: transparent; color: #21658f; border: 0; padding: 4px 0; min-height: 32px; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-align: left; }
+.hp-program-list-page .hp-program-status { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 7px; font-size: 14px; line-height: 1.45; font-weight: 500; color: #77541d; background: #fff3df; }
+.hp-program-list-page .hp-program-status > span { width: 6px; height: 6px; background: currentColor; border-radius: 50%; flex-shrink: 0; }
+.hp-program-list-page .hp-program-status-CONG_KHAI { color: #21644e; background: #e7f5ed; }
+.hp-program-list-page .hp-program-status-AN { color: #526779; background: #edf1f5; }
+.hp-program-list-page .hp-program-edit { min-height: 38px; padding: 6px 8px; gap: 5px; font-size: 14px; font-weight: 500; color: #21658f; background: #fff; border: 1px solid #a8cadf; }
+.hp-program-list-page .hp-program-edit:hover { background: #eaf3fc; }
+.hp-program-list-page .school-pagination { font-size: 15px; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+.hp-program-list-page .alert { font-size: 15px; overflow-wrap: anywhere; }
+.hp-program-list-page .hp-program-mobile-list,.hp-program-list-page .hp-program-scroll-note { display: none; }
+@media (min-width: 768px) and (max-width: 1340px) {
+  .hp-program-list-page .hp-program-scroll-note { display: block; font-size: 14px; color: #526779; margin: 0 0 10px; }
+}
+@media (max-width: 1199.98px) {
+  .hp-program-list-page .program-filters { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .hp-program-list-page .hp-program-stat { padding: 14px; gap: 10px; }
+  .hp-program-list-page .hp-program-stat-icon { width: 32px; height: 32px; }
+  .hp-program-list-page .hp-program-stat > div { flex-wrap: wrap; gap: 4px; }
+}
+@media (max-width: 767.98px) {
+  .hp-program-list-page .program-table-wrap { display: none; }
+  .hp-program-list-page .hp-program-mobile-list { display: grid; grid-template-columns: minmax(0,1fr); gap: 14px; }
+  .hp-program-list-page .hp-program-mobile-card { min-width: 0; padding: 18px; border: 1px solid #dce6ed; border-radius: 14px; box-shadow: 0 2px 8px #244d7006; background: #fff; overflow-wrap: anywhere; }
+  .hp-program-list-page .hp-program-mobile-card .hp-program-edit { min-height: 44px; }
+  .hp-program-list-page .hp-program-mobile-card dl { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin: 0 0 16px; }
+  .hp-program-list-page .hp-program-mobile-card dt { font-size: 14px; color: #526779; font-weight: 500; margin-bottom: 6px; }
+  .hp-program-list-page .hp-program-mobile-card dd { font-size: 15px; margin: 0; }
+  .hp-program-list-page .hp-program-detail-wide { grid-column: 1 / -1; }
+  .hp-program-list-page .hp-program-mobile-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-top: 1px solid #e6edf3; padding-top: 14px; }
+}
+@media (max-width: 575.98px) {
+  .hp-program-list-page .hp-program-heading { padding: 22px; }
+  .hp-program-list-page .hp-program-heading-actions { width: 100%; display: grid; grid-template-columns: minmax(0,1fr); }
+  .hp-program-list-page .hp-program-add { grid-row: 1; }
+  .hp-program-list-page .hp-program-stat-grid { grid-template-columns: minmax(0,1fr); gap: 10px; }
+  .hp-program-list-page .hp-program-stat { padding: 14px 18px; }
+  .hp-program-list-page .hp-program-stat > div { flex-wrap: nowrap; }
+  .hp-program-list-page .program-filters { grid-template-columns: minmax(0,1fr); padding: 18px; }
+  .hp-program-list-page .school-filter-actions .btn { flex: 1; padding: 9px; }
+}

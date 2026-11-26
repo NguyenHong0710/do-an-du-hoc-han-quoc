@@ -78,8 +78,16 @@ export async function contentHarness() {
                 for (const [key, value] of form.entries()) {
                   if (typeof value === 'string') input.parameters[key] = value
                   else {
+                    if (key === 'tep_dai_dien') {
+                      input.newsCover = { name: value.name, mime: value.type, data: Buffer.from(await value.arrayBuffer()).toString('base64') }
+                      continue
+                    }
+                    if (key === 'hinh_anh') {
+                      input.serviceImage = { name: value.name, mime: value.type, data: Buffer.from(await value.arrayBuffer()).toString('base64') }
+                      continue
+                    }
                     const match = /^tep_anh\[([a-zA-Z0-9_-]+)\]$/.exec(key)
-                    assert.ok(match, 'Only About image uploads are supported by the test bridge')
+                    assert.ok(match, 'Only supported content image fields may be uploaded')
                     input.files[match[1]] = { name: value.name, mime: value.type, data: Buffer.from(await value.arrayBuffer()).toString('base64') }
                   }
                 }

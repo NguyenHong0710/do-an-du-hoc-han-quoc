@@ -1,0 +1,72 @@
+/* Scoped to the public school listing; shared detail/comparison styles stay intact. */
+.hp-school-list { --ink: #082c69; --muted: #425b79; --brand-primary: #0068c9; --brand-primary-hover: #004da7; background: linear-gradient(180deg, #edf7ff, #f7fbff 580px, #f5fbff); }
+.hp-school-list > .container, .hp-school-list .public-school-heading > .container { max-width: 1240px; }
+.hp-school-list .public-school-heading { position: relative; overflow: hidden; padding: 38px 0 66px; border: 0; background: radial-gradient(ellipse at 85% 15%, #bee5ff 0, transparent 52%), linear-gradient(110deg, #f3faff, #e0f1ff); }
+.hp-school-list .public-school-heading > .container { position: relative; }
+.hp-school-list .school-list-heading-copy { position: relative; z-index: 1; max-width: 910px; }
+.hp-school-list .school-list-title { display: flex; align-items: center; gap: 18px; }
+.hp-school-list .school-list-icon { width: 22px; height: 22px; flex-shrink: 0; }
+.hp-school-list .school-list-title > svg { width: 48px; height: 48px; color: #0085e6; }
+.hp-school-list .public-school-heading h1 { margin: 0; color: #082c69; font-size: clamp(30px, 3.2vw, 42px); font-weight: 800; line-height: 1.25; font-style: italic; letter-spacing: -1px; text-decoration: none; border: 0; background: none; }
+.hp-school-list .public-school-heading h1::before, .hp-school-list .public-school-heading h1::after { content: none; }
+.hp-school-list .public-school-heading p { max-width: 680px; margin: 14px 0 0 66px; font-size: 17px; color: #304f75; line-height: 1.75; }
+.hp-school-list .school-list-banner-motif { position: absolute; right: 32px; top: -40px; display: grid; place-items: center; width: 240px; height: 240px; border: 1px solid #83bfec40; border-radius: 50%; box-shadow: 0 0 0 35px #b0dafa24, 0 0 0 70px #b0dafa18; transform: rotate(-12deg); }
+.hp-school-list .school-list-banner-motif svg { width: 128px; height: 128px; color: #0074d20c; }
+.hp-school-list .public-school-content { position: relative; padding-top: 0; padding-bottom: 48px; }
+.hp-school-list .public-school-filters { position: relative; margin: -28px 0 28px; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr) auto auto; gap: 14px; padding: 18px; border: 1px solid #dfedfc; border-radius: 20px; box-shadow: 0 6px 18px #0b6fc810; background: #fff; }
+.hp-school-list .public-school-filters label { position: relative; display: block; }
+.hp-school-list .public-school-filters label > svg { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: #0069c5; pointer-events: none; }
+.hp-school-list .public-school-filters :is(.form-control, .form-select) { min-height: 50px; height: 50px; padding-left: 46px; border: 1px solid #cfe6fc; border-radius: 12px; font-size: 14px; color: #173d6d; box-shadow: 0 2px 7px #0068c908; }
+.hp-school-list .public-school-filters .form-control::placeholder { color: #5b7593; opacity: 1; }
+.hp-school-list .public-school-filters :is(.form-control, .form-select):focus { border-color: #338ed8; box-shadow: 0 0 0 3px #0072cf18; }
+.hp-school-list .public-school-filters .btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 50px; padding: 10px 20px; border-radius: 12px; font-size: 14px; font-weight: 650; white-space: nowrap; }
+.hp-school-list .public-school-filters .btn-primary { background: linear-gradient(145deg, #00a0ee, #006bd2); border: 1px solid #0089df; box-shadow: 0 3px 8px #0073cf25; }
+.hp-school-list .public-school-filters .btn-outline-primary { background: #fff; border-color: #cfe6fc; color: #0068c9; }
+.hp-school-list .public-school-filters .btn:hover { filter: brightness(.96); }
+.hp-school-list .public-school-grid { gap: 20px; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: auto; align-items: stretch; }
+.hp-school-list .public-school-card { min-width: 0; border: 1px solid #e0ebf5; border-radius: 16px; background: #fff; box-shadow: 0 2px 4px #123e6410, 0 8px 20px #123e6405; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+.hp-school-list .public-school-card:hover { transform: translateY(-3px); border-color: #c0d9ef; box-shadow: 0 6px 10px #123e6410, 0 14px 26px #123e640a; }
+.hp-school-list .public-school-card:has(.school-compare-choice.is-selected) { border-color: #1686d6; }
+.hp-school-list .school-list-photo { position: relative; flex-shrink: 0; margin: 8px 8px 0; overflow: hidden; border-radius: 10px; background: #f0f5fa; }
+.hp-school-list .school-list-photo .public-school-image { height: auto; max-height: 184px; aspect-ratio: 16 / 9; object-fit: contain; background: #f0f5fa; }
+.hp-school-list .school-list-photo .public-school-region { position: absolute; top: 8px; left: 8px; max-width: calc(100% - 16px); display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 5px 9px; background: #fffffff5; border: 1px solid #daeaff; border-radius: 24px; color: #073b78; box-shadow: 0 2px 8px #003b7912; font-size: 11px; font-weight: 650; line-height: 1.4; overflow-wrap: anywhere; }
+.hp-school-list .school-list-photo .school-list-icon { width: 16px; height: 16px; color: #0078d4; }
+.hp-school-list .public-school-card-body { align-items: stretch; min-width: 0; padding: 14px 16px 0; }
+.hp-school-list .public-school-card h2 { margin: 0 0 6px; font-size: 18px; font-weight: 650; line-height: 24px; letter-spacing: -.25px; }
+.hp-school-list .public-school-card h2 a { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: #082c69; }
+.hp-school-list .public-school-card h2 a:hover { color: #0068c9; }
+.hp-school-list .school-list-names { margin: 0 0 10px; }
+.hp-school-list .school-list-names p { margin: 0; font-size: 12.5px; color: #5c7189; line-height: 19px; }
+.hp-school-list .school-list-names p[lang='ko'] { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; }
+.hp-school-list .school-list-names .public-school-english { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.hp-school-list .school-list-card-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: auto -16px 0; padding: 7px 14px; border-top: 1px solid #edf2f8; background: #fbfdff; }
+.hp-school-list .school-list-card-actions .school-compare-choice { min-width: 0; min-height: 40px; margin: 0; padding: 4px 2px; gap: 7px; border: 0; background: transparent; font-size: 13px; line-height: 1.4; color: #082c69; }
+.hp-school-list .school-list-card-actions .school-compare-choice input[type="checkbox"] { width: 16px; height: 16px; flex-basis: 16px; }
+.hp-school-list .school-list-card-actions .school-compare-choice.is-selected { color: #0065b8; }
+.hp-school-list .school-list-detail { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 6px 11px; flex-shrink: 0; border-radius: 8px; background: #edf5ff; color: #0062b8; font-size: 12px; font-weight: 650; text-decoration: none; white-space: nowrap; transition: background .18s ease, color .18s ease; }
+.hp-school-list .school-list-detail > span { font-size: 19px; line-height: 1; }
+.hp-school-list .school-list-detail:hover { color: #fff; background: #0068c9; text-decoration: none; }
+.hp-school-list .public-school-card a:focus-visible, .hp-school-list .school-compare-choice input:focus-visible { outline: 2px solid #0071cd; outline-offset: 3px; border-radius: 3px; }
+@media (max-width: 991.98px) {
+  .hp-school-list .public-school-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .hp-school-list .public-school-filters { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+  .hp-school-list .school-list-banner-motif { right: -100px; }
+  .hp-school-list .public-school-heading p { max-width: 620px; }
+}
+@media (max-width: 575.98px) {
+  .hp-school-list > .container, .hp-school-list .public-school-heading > .container { padding-left: 18px; padding-right: 18px; }
+  .hp-school-list .public-school-heading { padding: 30px 0 54px; }
+  .hp-school-list .school-list-title { align-items: flex-start; gap: 10px; }
+  .hp-school-list .school-list-title > svg { width: 32px; height: 32px; margin-top: 4px; }
+  .hp-school-list .public-school-heading h1 { font-size: 30px; letter-spacing: -.6px; }
+  .hp-school-list .public-school-heading p { margin: 14px 0 0; font-size: 15px; }
+  .hp-school-list .school-list-banner-motif { opacity: .5; }
+  .hp-school-list .public-school-filters { padding: 14px; gap: 12px; border-radius: 16px; margin-bottom: 22px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hp-school-list .public-school-filters label { grid-column: 1 / -1; }
+  .hp-school-list .public-school-filters .btn { padding: 10px 12px; }
+  .hp-school-list .public-school-grid { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .hp-school-list .public-school-card-body { padding-inline: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .hp-school-list .public-school-card { transition: none; } .hp-school-list .public-school-card:hover { transform: none; } }
+
+.public-school-top{position:absolute;bottom:12px;right:12px;padding:5px 10px;border-radius:7px;background:#123c74;color:#fff;font-weight:700;font-size:.8rem;box-shadow:0 2px 8px #0002}

@@ -16,6 +16,7 @@ class Truong extends Model
     /** @var list<string> */
     protected $fillable = [
         'ma_truong',
+        'phan_loai_top',
         'ten_truong',
         'ten_tieng_han',
         'ten_tieng_anh',
@@ -33,6 +34,7 @@ class Truong extends Model
     {
         return [
             'khu_vuc_id' => 'integer',
+            'phan_loai_top' => 'integer',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];

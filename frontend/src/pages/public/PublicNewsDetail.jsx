@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import api from '../../api/client.js'
-import './content.css'
-
+import NewsArticle from './NewsArticle.jsx'
+import NewsCard from './NewsCard.jsx'
+import './news.css'
 export default function PublicNewsDetail() {
-  const { slug } = useParams(); const [state, setState] = useState({ status: 'loading', item: null })
-  useEffect(() => { const c = new AbortController(); api.get(`/public/tin-tuc/${slug}`, { signal: c.signal }).then(({ data }) => setState({ status: 'ready', item: data.data })).catch((e) => { if (!c.signal.aborted) setState({ status: e.response?.status === 404 ? 'empty' : 'error', item: null }) }); return () => c.abort() }, [slug])
-  if (state.status === 'loading') return <section className="container public-content-page"><p role="status">Đang tải bài viết…</p></section>
-  if (state.status !== 'ready') return <section className="container public-content-page"><h1>Không tìm thấy bài viết</h1><p className="text-muted">Bài viết chưa được công khai hoặc không tồn tại.</p><Link className="btn btn-outline-primary" to="/tin-tuc">Về danh sách tin tức</Link></section>
-  const paragraphs = state.item.noi_dung.split(/\r?\n(?:[ \t]*\r?\n)+/).filter((part) => part.trim())
-  return <article className="container public-content-page"><Link className="public-content-back" to="/tin-tuc">← Danh sách tin tức</Link><p className="eyebrow">{state.item.danh_muc_tin?.ten_danh_muc || 'TIN TỨC'}</p><h1>{state.item.tieu_de}</h1>{state.item.tom_tat && <p className="public-content-lead">{state.item.tom_tat}</p>}<div className="public-content-body">{paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}</div></article>
+ const {slug}=useParams();const [state,setState]=useState({status:'loading'});const [revision,setRevision]=useState(0)
+ const requestKey=JSON.stringify([slug,revision]);const status=state.key===requestKey ? state.status : 'loading'
+ useEffect(()=>{const c=new AbortController();api.get('/public/tin-tuc/'+slug,{signal:c.signal}).then(({data})=>{if(!c.signal.aborted)setState({key:requestKey,status:'ready',post:data.data,related:data.related || []})}).catch(e=>{if(!c.signal.aborted)setState({key:requestKey,status:e.response?.status===404 ? 'missing':'error'})});return ()=>c.abort()},[slug,revision,requestKey])
+ return <section className="hp-news-page"><div className="hp-news-wrap"><Link className="hp-news-back" to="/tin-tuc">← Danh sách tin tức</Link>
+ {status==='loading' ? <p role="status">Đang tải bài viết…</p> : status==='missing' ? <div className="hp-news-empty"><h1>Không tìm thấy bài viết</h1><p>Bài viết chưa được công khai hoặc không tồn tại.</p></div> : status==='error' ? <div role="alert">Không tải được bài viết. <button onClick={()=>setRevision(v=>v+1)}>Thử lại</button></div> : <><NewsArticle post={state.post}/>{state.related.length>0 && <section className="hp-news-related"><h2>Bài viết liên quan</h2><div className="hp-news-grid">{state.related.map(post=><NewsCard key={post.id} post={post}/>)}</div></section>}</>}
+ </div></section>
 }

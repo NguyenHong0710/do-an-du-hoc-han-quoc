@@ -4,6 +4,7 @@ import api from '../../api/client.js'
 import { feeCycles, importantProgramChanged, intakeMonths, loadIndustries, monthAfterSystemChange, programBasePath, programPayload, programStatuses, programValues } from './programs.js'
 import './schools.css'
 import './programs.css'
+import './program-editor.css'
 
 export default function ProgramEditor() {
   const { truongId, id } = useParams()
@@ -38,9 +39,12 @@ function ProgramLoader({ schoolId, id }) {
     })
     return () => controller.abort()
   }, [schoolId, id, revision])
-  return <section className="school-admin program-admin">
-    <Link to={path} className="program-back">← Danh sách chương trình</Link>
-    <div className="admin-page-heading"><p className="eyebrow">TRƯỜNG & CHƯƠNG TRÌNH</p><h1>{id ? 'Sửa chương trình tuyển sinh' : 'Thêm chương trình tuyển sinh'}</h1>{data && <p className="program-school-name">{data.school.ten_truong}</p>}<p className="text-muted">Các trường có dấu * là bắt buộc. Thông tin chưa xác định có thể để trống.</p></div>
+  return <section className="school-admin program-admin hp-program-editor-page">
+    <header className="hp-program-editor-heading">
+      <Link to={path} className="program-back">← Danh sách chương trình</Link>
+      <h1>{id ? 'Sửa chương trình tuyển sinh' : 'Thêm chương trình tuyển sinh'}</h1>
+      {data && <p className="program-school-name">{data.school.ten_truong}</p>}
+    </header>
     {error ? <div className="alert alert-danger" role="alert">{error} <button type="button" className="btn btn-link btn-sm" onClick={() => { setError(''); setRevision((value) => value + 1) }}>Thử lại</button></div>
       : !data ? <p role="status">Đang tải thông tin và danh mục…</p>
         : !id && data.school.trang_thai === 'AN' ? <div className="alert alert-warning">Trường đang ẩn nên không thể tạo chương trình mới. <Link to={path}>Về danh sách</Link></div>
@@ -57,6 +61,7 @@ function ProgramForm({ school, program, systems, industries, path }) {
   const [busy, setBusy] = useState(false)
   const submitting = useRef(false)
   const errorSummary = useRef(null)
+  const selectAll = useRef(null)
   const locked = Boolean(program?.co_ho_so || program?.co_dang_ky)
   const system = systems.find((item) => String(item.id) === String(values.he_du_hoc_id))
   const languageProgram = system?.ma_he === 'D4-1'
@@ -71,6 +76,14 @@ function ProgramForm({ school, program, systems, industries, path }) {
   const search = industrySearch.trim().toLocaleLowerCase('vi')
   const visibleIndustries = industries.filter((item) => `${item.ma_nganh} ${item.ten_nganh}`.toLocaleLowerCase('vi').includes(search))
 
+  // Inactive legacy selections may be removed, but cannot be selected again.
+  const selectableVisibleIndustries = visibleIndustries.filter((item) => item.trang_thai === 'HOAT_DONG' || values.nganh_hoc_ids.includes(item.id))
+  const selectedVisibleCount = selectableVisibleIndustries.filter((item) => values.nganh_hoc_ids.includes(item.id)).length
+  const allVisibleSelected = selectableVisibleIndustries.length > 0 && selectedVisibleCount === selectableVisibleIndustries.length
+  const partiallySelected = selectedVisibleCount > 0 && !allVisibleSelected
+  useEffect(() => {
+    if (selectAll.current) selectAll.current.indeterminate = partiallySelected
+  }, [partiallySelected, languageProgram, system?.id])
   useEffect(() => { if (error) errorSummary.current?.focus() }, [error, errors])
 
   function change(event) {
@@ -89,7 +102,16 @@ function ProgramForm({ school, program, systems, industries, path }) {
   }
 
   function toggleIndustry(id, checked) {
-    setValues((current) => ({ ...current, nganh_hoc_ids: checked ? [...current.nganh_hoc_ids, id] : current.nganh_hoc_ids.filter((selected) => selected !== id) }))
+    setValues((current) => ({ ...current, nganh_hoc_ids: checked ? [...new Set([...current.nganh_hoc_ids, id])] : current.nganh_hoc_ids.filter((selected) => selected !== id) }))
+  }
+
+  function toggleVisibleIndustries(checked) {
+    if (locked || busy || languageProgram || !system) return
+    const visibleIds = new Set(selectableVisibleIndustries.map((item) => item.id))
+    setValues((current) => ({ ...current, nganh_hoc_ids: checked
+      ? [...new Set([...current.nganh_hoc_ids, ...visibleIds])]
+      : current.nganh_hoc_ids.filter((id) => !visibleIds.has(id)),
+    }))
   }
 
   async function submit(event) {
@@ -110,10 +132,11 @@ function ProgramForm({ school, program, systems, industries, path }) {
     } finally { submitting.current = false; setBusy(false) }
   }
 
+  const hasFeePreview = (name) => ['hoc_phi_tu', 'hoc_phi_den'].includes(name) && values[name] !== '' && Number.isFinite(Number(values[name]))
   const inputProps = (name) => ({ id: `program-${name}`, name, value: values[name], onChange: change,
-    'aria-invalid': Boolean(errors[name]), 'aria-describedby': errors[name] ? `program-${name}-error` : undefined })
+    'aria-invalid': Boolean(errors[name]), 'aria-describedby': [errors[name] && `program-${name}-error`, hasFeePreview(name) && `program-${name}-preview`].filter(Boolean).join(' ') || undefined })
   const fieldError = (name) => errors[name] && <div id={`program-${name}-error`} className="invalid-feedback d-block" role="alert">{errors[name][0]}</div>
-  const input = (name, label, props = {}, wide = false) => <div className={wide ? 'col-12' : 'col-md-6'} key={name}><label className="form-label" htmlFor={`program-${name}`}>{label}{props.required ? ' *' : ''}</label><input className="form-control" {...inputProps(name)} {...props} />{fieldError(name)}</div>
+  const input = (name, label, props = {}, wide = false) => <div className={wide ? 'col-12' : 'col-md-6'} key={name}><label className="form-label" htmlFor={`program-${name}`}>{label}{props.required ? ' *' : ''}</label><input className="form-control" {...inputProps(name)} {...props} />{hasFeePreview(name) && <p id={`program-${name}-preview`} className="hp-program-fee-preview">{Number(values[name]).toLocaleString('vi-VN', { maximumFractionDigits: 2 })}{values.don_vi_tien && ` ${values.don_vi_tien.toUpperCase()}`}</p>}{fieldError(name)}</div>
   const textarea = (name, label) => <div className="col-12"><label className="form-label" htmlFor={`program-${name}`}>{label}</label><textarea className="form-control" {...inputProps(name)} rows={3} maxLength={16000} />{fieldError(name)}</div>
   const select = (name, label, options, props = {}) => <div className="col-md-6"><label className="form-label" htmlFor={`program-${name}`}>{label}{props.required ? ' *' : ''}</label><select className="form-select" {...inputProps(name)} {...props}>{options}</select>{fieldError(name)}</div>
 
@@ -121,9 +144,10 @@ function ProgramForm({ school, program, systems, industries, path }) {
     {error && <div ref={errorSummary} tabIndex={-1} className="alert alert-danger" role="alert">{error}{Object.keys(errors).length > 0 && <ul className="mb-0 mt-2">{Object.entries(errors).map(([name, messages]) => <li key={name}>{messages[0]}</li>)}</ul>}</div>}
     {locked && <div className="alert alert-info">Chương trình đã có hồ sơ hoặc đăng ký trường tham chiếu (kể cả đã rút), nên không thể thay đổi hệ, kỳ tuyển sinh và ngành.</div>}
     {program && school.trang_thai === 'AN' && <div className="alert alert-warning">Trường đang ẩn. Bạn vẫn có thể cập nhật chương trình hiện có.</div>}
+    <p className="hp-program-required-note">Các trường có dấu * là bắt buộc.</p>
     <fieldset disabled={busy}>
       <section className="school-editor program-section" aria-labelledby="program-info-heading"><h2 id="program-info-heading">A. Thông tin chương trình</h2><div className="row g-3">
-        <div className="col-12"><label htmlFor="program-school" className="form-label">Trường</label><input id="program-school" className="form-control" value={school.ten_truong} readOnly />{fieldError('truong_id')}</div>
+        <div className="col-md-6"><label htmlFor="program-school" className="form-label">Trường</label><input id="program-school" className="form-control" value={school.ten_truong} readOnly />{fieldError('truong_id')}</div>
         {select('he_du_hoc_id', 'Hệ du học', <><option value="">Chọn hệ</option>{selectableSystems.map((item) => <option key={item.id} value={item.id}>{item.ma_he} — {item.ten_he}{item.trang_thai !== 'HOAT_DONG' ? ' (ngừng hoạt động — giá trị hiện tại)' : ''}</option>)}</>, { required: true, disabled: locked })}
         {input('nam_tuyen_sinh', 'Năm tuyển sinh', { type: 'number', min: 1900, max: 9999, required: true, disabled: locked })}
         {select('thang_nhap_hoc', 'Tháng nhập học', <><option value="">{system ? 'Chọn tháng' : 'Chọn hệ du học trước'}</option>{retainedLegacyMonth && <option value={program.thang_nhap_hoc}>Tháng {program.thang_nhap_hoc} (giá trị hiện tại)</option>}{months.map((month) => <option key={month} value={month}>Tháng {month}</option>)}</>, { required: true, disabled: locked || !system || months.length === 0 })}
@@ -141,15 +165,20 @@ function ProgramForm({ school, program, systems, industries, path }) {
 
       <section className="school-editor program-section" aria-labelledby="program-industries-heading"><h2 id="program-industries-heading">C. Ngành tuyển sinh</h2>
         {languageProgram ? <p className="text-muted mb-0">Chương trình hệ tiếng không áp dụng ngành tuyển sinh.</p> : !system ? <p className="text-muted mb-0">Chọn hệ du học trước khi chọn ngành tuyển sinh.</p> : <>
-          <p className="form-text">Để trống nếu chưa có hoặc chưa xác định thông tin ngành tuyển sinh.</p>
-          <label className="form-label" htmlFor="program-industry-search">Tìm ngành</label><input id="program-industry-search" className="form-control mb-3" type="search" placeholder="Nhập mã hoặc tên ngành..." value={industrySearch} onChange={(event) => setIndustrySearch(event.target.value)} />
-          <div className="program-industries">{visibleIndustries.map((industry) => {
+          <div className="hp-program-industry-controls">
+            <div className="hp-program-industry-search"><label className="form-label" htmlFor="program-industry-search">Tìm ngành</label><input id="program-industry-search" className="form-control" type="search" placeholder="Nhập mã hoặc tên ngành…" value={industrySearch} onChange={(event) => setIndustrySearch(event.target.value)} /></div>
+            <div className="hp-program-industry-selection">
+              <label className="hp-program-select-all"><input ref={selectAll} className="program-industry-checkbox" type="checkbox" checked={allVisibleSelected} disabled={locked || !selectableVisibleIndustries.length} onChange={(event) => toggleVisibleIndustries(event.target.checked)} /><span>Chọn tất cả ngành đang hiển thị</span></label>
+              <span className="hp-program-selected-count" role="status">Đã chọn {values.nganh_hoc_ids.length} ngành</span>
+            </div>
+          </div>
+          <div className="program-industries" role="group" aria-label="Danh sách ngành tuyển sinh">{visibleIndustries.map((industry) => {
             const selected = values.nganh_hoc_ids.includes(industry.id)
             const inactive = industry.trang_thai !== 'HOAT_DONG'
-            return <label className="program-industry-option" key={industry.id}><input className="program-industry-checkbox" type="checkbox" checked={selected} disabled={locked || (inactive && !selected)} onChange={(event) => toggleIndustry(industry.id, event.target.checked)} /><span>{industry.ten_nganh} <small className="text-muted">({industry.ma_nganh})</small>{inactive && <small className="d-block text-muted">Ngừng hoạt động</small>}</span></label>
+            return <label className="program-industry-option" key={industry.id}><input className="program-industry-checkbox" type="checkbox" checked={selected} disabled={locked || (inactive && !selected)} onChange={(event) => toggleIndustry(industry.id, event.target.checked)} /><span>{industry.ten_nganh} <small>({industry.ma_nganh})</small>{inactive && <small className="d-block">Ngừng hoạt động</small>}</span></label>
           })}</div>
-          {!visibleIndustries.length && <p className="text-muted" role="status">{industries.length ? 'Không có ngành khớp tìm kiếm.' : 'Chưa có ngành hoạt động để chọn. Bạn vẫn có thể lưu khi chưa xác định ngành.'}</p>}
-          <p className="form-text mb-0">Đã chọn {values.nganh_hoc_ids.length} ngành.</p>
+          {!visibleIndustries.length && <p className="hp-program-industry-empty" role="status">{industries.length ? 'Không có ngành khớp tìm kiếm.' : 'Chưa có ngành hoạt động để chọn.'}</p>}
+          {values.nganh_hoc_ids.length > 0 && <details className="hp-program-selected-industries"><summary>Xem các ngành đã chọn</summary><ul>{industries.filter((industry) => values.nganh_hoc_ids.includes(industry.id)).map((industry) => <li key={industry.id}>{industry.ten_nganh}</li>)}</ul></details>}
         </>}{fieldError('nganh_hoc_ids')}
       </section>
 
@@ -158,7 +187,7 @@ function ProgramForm({ school, program, systems, industries, path }) {
         {input('hoc_phi_den', 'Học phí đến', { type: 'number', min: values.hoc_phi_tu === '' ? 0 : values.hoc_phi_tu, max: '9999999999999.99', step: '0.01' })}
         {input('don_vi_tien', 'Đơn vị tiền', { placeholder: 'VD: KRW', maxLength: 3, pattern: '[A-Za-z]{3}', required: hasFee, disabled: !hasFee })}
         {select('chu_ky_hoc_phi', 'Chu kỳ học phí', <><option value="">Chưa xác định</option>{Object.entries(feeCycles).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</>, { required: hasFee, disabled: !hasFee })}
-        <p className="col-12 form-text mb-0">Có thể nhập một đầu hoặc cả hai đầu. Số 0 là mức học phí đã biết. Khi để trống cả hai, đơn vị tiền và chu kỳ sẽ không được lưu.</p>
+        <p className="col-12 form-text mb-0">Có thể nhập một hoặc cả hai mức phí. Để trống cả hai khi chưa xác định.</p>
         {textarea('thong_tin_hoc_bong', 'Thông tin học bổng')}
       </div></section>
 
@@ -170,7 +199,7 @@ function ProgramForm({ school, program, systems, industries, path }) {
       <section className="school-editor program-section" aria-labelledby="program-status-heading"><h2 id="program-status-heading">F. Trạng thái</h2><div className="row g-3">
         {select('trang_thai', 'Trạng thái', Object.entries(programStatuses).map(([value, label]) => <option key={value} value={value}>{label}</option>), { required: true })}
       </div></section>
-      <div className="d-flex flex-wrap gap-2 mt-4"><button type="submit" className="btn btn-primary">{busy ? 'Đang lưu…' : 'Lưu chương trình'}</button><button type="button" className="btn btn-outline-primary" onClick={() => navigate(path)}>Hủy / Về danh sách</button></div>
+      <div className="hp-program-editor-actions"><button type="submit" className="btn btn-primary">{busy ? 'Đang lưu…' : 'Lưu chương trình'}</button><button type="button" className="btn btn-outline-primary" onClick={() => navigate(path)}>Hủy / Về danh sách</button></div>
     </fieldset>
   </form>
 }

@@ -78,8 +78,6 @@
 .timeline-current-item + .timeline-current-item { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--tl-line); }
 .timeline-panel .timeline-current h3 { font-size: 18px; margin: 12px 0 10px; }
 .timeline-current p:not(.timeline-eyebrow) { color: var(--tl-muted); font-size: 12px; }
-.timeline-current-note { border-top: 1px solid var(--tl-line); margin-top: 22px; padding-top: 18px; font-size: 12px; }
-.timeline-current-note p { margin: 5px 0 8px; }
 .timeline-text-button { color: var(--tl-blue); border: 0; padding: 6px 0; background: none; text-align: left; font: inherit; cursor: pointer; }
 .timeline-panel .btn-primary { --bs-btn-bg: #236a9b; --bs-btn-border-color: #236a9b; --bs-btn-hover-bg: #1c557d; --bs-btn-hover-border-color: #1c557d; }
 .timeline-panel .btn-link { color: var(--tl-blue); }
@@ -107,15 +105,6 @@
 .timeline-panel .timeline-history-list dt { font-size: 12px; color: var(--tl-muted); font-weight: 400; margin: 0; }
 .timeline-panel .timeline-history-list dd { margin: 0; }
 .timeline-history-list details { margin-top: 12px; font-size: 12px; }
-.timeline-sources { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; margin-top: 24px; }
-.timeline-source { min-width: 0; font-size: 13px; }
-.timeline-source + .timeline-source { border-left: 1px solid var(--tl-line); padding-left: 32px; }
-.timeline-source h3 { font-size: 16px; }
-.timeline-source summary { padding: 8px 0; }
-.timeline-source-list { padding-left: 18px; }
-.timeline-source-list li { margin: 10px 0; }
-.timeline-registration { border-top: 1px solid var(--tl-line); padding: 6px 0; }
-.timeline-source a { color: var(--tl-blue); display: inline-block; margin-top: 12px; }
 .timeline-file-list li { padding: 18px 0; border-top: 1px solid var(--tl-line); }
 .timeline-panel summary { cursor: pointer; }
 .timeline-panel :is(summary, a, button, select, input, textarea, [role="tabpanel"]):focus-visible { outline: 3px solid #4376ad; outline-offset: 3px; }
@@ -123,7 +112,6 @@
   .timeline-workspace { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .timeline-current { grid-row: 1; }
   .timeline-current .timeline-eyebrow { margin-bottom: 10px; }
-  .timeline-current-note { margin-top: 16px; padding-top: 12px; }
 }
 @media (max-width: 700px) {
   .timeline-panel { padding: 20px 16px; border-radius: 12px; }
@@ -147,8 +135,6 @@
   .timeline-stage > details > summary::after { grid-column: 3; grid-row: 1 / 3; }
   .timeline-detail { padding-left: 45px; }
   .timeline-children .timeline-detail { padding-left: 12px; }
-  .timeline-sources { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-  .timeline-source + .timeline-source { border-left: 0; border-top: 1px solid var(--tl-line); padding: 24px 0 0; }
   .timeline-form-dates { grid-template-columns: minmax(0, 1fr); }
   .timeline-history-list { padding-left: 5px; }
   .timeline-history-list > li { padding-left: 18px; }

@@ -73,6 +73,40 @@ class GiayToHoSoController extends Controller
         }
     }
 
+    public function reviewBatch(Request $request, string $hoSo): JsonResponse
+    {
+        $data = $request->validate(['items' => ['required', 'array', 'min:1', 'max:100'],
+            'items.*' => ['array:id,phien_ban_cap_nhat,phien_ban_giay_to_id,thao_tac,noi_dung,so_ban_can_nop,huong_dan_nop'],
+            'items.*.id' => ['required', 'integer', 'distinct'], 'items.*.phien_ban_cap_nhat' => ['required', 'integer', 'min:0'],
+            'items.*.phien_ban_giay_to_id' => ['required', 'integer', 'min:1'], 'items.*.thao_tac' => ['required', 'in:DUYET,TU_CHOI'],
+            'items.*.noi_dung' => ['nullable', 'string', 'max:4000'], 'items.*.so_ban_can_nop' => ['nullable', 'integer', 'min:1', 'max:10000'],
+            'items.*.huong_dan_nop' => ['nullable', 'string', 'max:4000']]);
+        \App\Support\XuLyLoGiayTo::review($request->user(), $hoSo, $data['items']);
+        return response()->json(['success' => true, 'message' => 'Đã lưu kết quả kiểm tra. File hợp lệ tự chuyển sang yêu cầu bản giấy; học viên nhận một thông báo tổng hợp.']);
+    }
+
+    public function receiveBatch(Request $request, string $hoSo): JsonResponse
+    {
+        $data = $request->validate(['items' => ['required', 'array', 'min:1', 'max:100'],
+            'items.*' => ['array:id,phien_ban_cap_nhat,so_ban_can_nop,ban_giay,ban_giay_hop_le,noi_dung'],
+            'items.*.id' => ['required', 'integer', 'distinct'], 'items.*.phien_ban_cap_nhat' => ['required', 'integer', 'min:0'],
+            'items.*.so_ban_can_nop' => ['nullable', 'integer', 'min:1', 'max:10000'],
+            'items.*.ban_giay_hop_le' => ['required', 'boolean'], 'items.*.noi_dung' => ['nullable', 'string', 'max:4000'],
+            'items.*.ban_giay' => ['required', 'array', 'min:1', 'max:20'],
+            'items.*.ban_giay.*' => ['array:loai_ban,so_can_nop,so_da_nhan'],
+            'items.*.ban_giay.*.loai_ban' => ['required', 'string', 'max:100'],
+            'items.*.ban_giay.*.so_can_nop' => ['nullable', 'integer', 'min:0', 'max:10000'],
+            'items.*.ban_giay.*.so_da_nhan' => ['required', 'integer', 'min:0', 'max:10000']]);
+        \App\Support\XuLyLoGiayTo::receive($request->user(), $hoSo, $data['items']);
+        return response()->json(['success' => true, 'message' => 'Đã tiếp nhận bản giấy theo số lượng và loại bản thực tế.']);
+    }
+
+    public function uploadBatch(\App\Http\Requests\TaiLoScanRequest $request, string $hoSo): JsonResponse
+    {
+        \App\Support\XuLyLoGiayTo::upload($request->user(), $hoSo, $request->validated()['items']);
+        return response()->json(['success' => true, 'message' => 'Đã gửi các giấy tờ đã chọn. Các loại còn thiếu có thể nộp ở lượt khác.'], 201);
+    }
+
     public function processBatch(Request $request, string $hoSo): JsonResponse
     {
         $data=$request->validate(['items'=>['required','array','min:1','max:1000'],'items.*'=>['array:id,phien_ban_cap_nhat'],
@@ -127,7 +161,13 @@ class GiayToHoSoController extends Controller
             $file = QuyenDangKyTruong::hoSo($request->user())->whereKey($hoSo)->sharedLock()->firstOrFail();
             $doc = $this->documentQuery($file, $request)->with(['loaiGiayTo', 'phienBanHienTai'])->withMax('lichSu', 'id')->findOrFail($giayTo);
 
-            return response()->json(['success' => true, 'data' => (new GiayToHoSoResource($doc))->resolve($request)]);
+            $data = (new GiayToHoSoResource($doc))->resolve($request);
+            if (in_array($request->user()->role, ['ADMIN', 'STAFF'], true)) {
+                $reason = XuLyGiayTo::managerUploadBlockReason($file, $doc);
+                $data['can_tai_file'] = $reason === null;
+                $data['ly_do_khoa_tai_file'] = $reason;
+            }
+            return response()->json(['success' => true, 'data' => $data]);
         });
     }
 
@@ -190,7 +230,7 @@ class GiayToHoSoController extends Controller
 
         return [
             'yeu_cau' => \Illuminate\Support\Arr::only($snapshot['yeu_cau'] ?? [], [
-                'cau_hinh_ban_giay_luc', 'can_dich_thuat', 'can_cong_chung', 'thuoc_bo_tem', 'dich_thuat', 'cong_chung', 'yeu_cau_nop', 'so_ban_can_nop', 'so_ban_da_nhan', 'huong_dan_nop', 'ban_giay_hop_le', 'yeu_cau_nop_luc',
+                'cau_hinh_ban_giay_luc', 'can_dich_thuat', 'can_cong_chung', 'thuoc_bo_tem', 'dich_thuat', 'cong_chung', 'yeu_cau_nop', 'so_ban_can_nop', 'so_ban_da_nhan', 'huong_dan_nop', 'ban_giay_hop_le', 'yeu_cau_nop_luc', 'ban_giay',
             ]),
             'ban_giay' => array_map(fn ($copy) => \Illuminate\Support\Arr::only($copy,
                 ['loai_ban', 'so_can_nop', 'so_da_nhan', 'ap_dung']), $snapshot['ban_giay'] ?? []),

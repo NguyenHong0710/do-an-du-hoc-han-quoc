@@ -4,7 +4,7 @@ import api from '../../api/client.js'
 import { ContentSubnav } from './ContentPageEditor.jsx'
 import AboutContent from '../public/AboutContent.jsx'
 import AboutBlockEditor, { ImageEditor } from './AboutBlockEditor.jsx'
-import { newBlock } from './aboutEditorData.js'
+import { newBlock, newPartnerBlock, partnerBlockId, newVisaBlock, visaBlockId } from './aboutEditorData.js'
 import './about-editor.css'
 
 const emptyPage = { ma_trang: 'GIOI_THIEU', tieu_de: 'Giới thiệu', tom_tat: '', noi_dung: '', trang_thai: 'AN', cau_truc: null }
@@ -79,6 +79,21 @@ export default function AboutPageEditor() {
   function change(name, value) { setValues(current => ({ ...current, [name]: value })); setNotice('') }
   function structure(next) { change('cau_truc', next) }
   function updateBlock(index, value) { structure({ ...values.cau_truc, cac_khoi: values.cau_truc.cac_khoi.map((block, i) => i === index ? value : block) }) }
+  function addPartnerBlock() {
+    if (values.cau_truc.cac_khoi.some(block => block.id === partnerBlockId)) return
+    const blocks = [...values.cau_truc.cac_khoi]
+    const directionIndex = blocks.findIndex(block => block.id === 'dinh-huong')
+    blocks.splice(directionIndex < 0 ? blocks.length : directionIndex, 0, newPartnerBlock())
+    structure({ ...values.cau_truc, cac_khoi: blocks })
+  }
+  function addVisaBlock() {
+    if (values.cau_truc.cac_khoi.some(block => block.id === visaBlockId)) return
+    const blocks = [...values.cau_truc.cac_khoi]
+    const partnerIndex = blocks.findIndex(block => block.id === partnerBlockId)
+    const directionIndex = blocks.findIndex(block => block.id === 'dinh-huong')
+    blocks.splice(partnerIndex >= 0 ? partnerIndex + 1 : directionIndex >= 0 ? directionIndex : blocks.length, 0, newVisaBlock())
+    structure({ ...values.cau_truc, cac_khoi: blocks })
+  }
   function moveBlock(index, delta) {
     const blocks = [...values.cau_truc.cac_khoi]; [blocks[index], blocks[index + delta]] = [blocks[index + delta], blocks[index]]
     structure({ ...values.cau_truc, cac_khoi: blocks })
@@ -130,13 +145,21 @@ export default function AboutPageEditor() {
           </div>
           <div className="about-editor-panel"><h2>Nội dung giới thiệu</h2><label htmlFor="about-body" className="form-label">{values.cau_truc ? 'Nội dung giới thiệu' : 'Nội dung *'}</label><textarea id="about-body" className="form-control" rows={8} maxLength={100000} required={!values.cau_truc} value={values.noi_dung} onChange={e => change('noi_dung', e.target.value)} /><p className="form-text">Văn bản này được giữ nguyên khi thêm khối. Chỉ xóa nếu bạn muốn thay bằng nội dung trong các khối.</p></div>
           {values.cau_truc && <div className="about-editor-panel"><h2>Các khối nội dung</h2><p className="text-muted">Chọn cách trình bày phù hợp. Có thể dùng chữ, ảnh kèm chú thích hoặc ảnh và tiêu đề.</p>
+            {!values.cau_truc.cac_khoi.some(block => block.id === partnerBlockId) && <div className="alert alert-info">
+              <strong>Đối tác tuyển sinh</strong><p className="mb-2">Quản lý tiêu đề, mô tả và 4 ảnh hợp tác theo bố cục 1 ảnh lớn phía trên, 3 ảnh nhỏ phía dưới. Khối mới chỉ được lưu khi bấm Lưu nội dung.</p>
+              <button type="button" className="btn btn-outline-primary" onClick={addPartnerBlock}>Thêm khối Đối tác tuyển sinh</button>
+            </div>}
+            {!values.cau_truc.cac_khoi.some(block => block.id === visaBlockId) && <div className="alert alert-info">
+              <strong>Vinh danh học viên đậu visa</strong><p className="mb-2">Thư viện nhiều ảnh, hiển thị ngay sau Đối tác tuyển sinh. Chưa có ảnh vẫn giữ thông báo chờ cập nhật.</p>
+              <button type="button" className="btn btn-outline-primary" onClick={addVisaBlock}>Thêm khối Vinh danh học viên đậu visa</button>
+            </div>}
             {values.cau_truc.cac_khoi.map((block, index) => <AboutBlockEditor key={block.id} block={block} index={index} count={values.cau_truc.cac_khoi.length} files={files} onFile={chooseFile} onDiscard={discard} onChange={value => updateBlock(index, value)} onMove={delta => moveBlock(index, delta)} onRemove={() => { if (!window.confirm('Xóa khối này khỏi bản đang soạn? Thay đổi chỉ có hiệu lực khi lưu.')) return; discard([block.id, ...block.cac_the.map(card => card.id)]); structure({ ...values.cau_truc, cac_khoi: values.cau_truc.cac_khoi.filter(item => item.id !== block.id) }) }} />)}
             <div className="about-editor-actions"><label htmlFor="about-block-kind" className="visually-hidden">Kiểu khối</label><select id="about-block-kind" className="form-select" value={kind} onChange={e => setKind(e.target.value)}><option value="anh_noi_dung">Ảnh và nội dung</option><option value="luoi_the">Lưới thẻ</option><option value="van_ban">Văn bản nổi bật</option></select><button type="button" className="btn btn-outline-primary" onClick={() => structure({ ...values.cau_truc, cac_khoi: [...values.cau_truc.cac_khoi, newBlock(kind)] })}>Thêm khối</button></div>
           </div>}
           <div className="about-editor-save"><p className="small text-muted">{values.trang_thai === 'CONG_KHAI' ? 'Lưu thành công sẽ cập nhật ngay nội dung công khai.' : 'Trang đang ẩn. Nội dung đã lưu chỉ hiển thị công khai khi bạn chọn Công khai.'}{dirty && ' Có thay đổi chưa lưu.'}</p><div className="about-editor-actions"><button type="submit" className="btn btn-primary">{busy ? 'Đang lưu…' : 'Lưu nội dung'}</button><button type="button" className="btn btn-outline-primary" onClick={() => setPreview(value => !value)}>{preview ? 'Đóng xem trước' : 'Xem trước'}</button><button type="button" className="btn btn-outline-secondary" onClick={cancel}>Hủy thay đổi</button></div></div>
         </fieldset>
       </form>
-      {preview && <section className="about-preview" aria-label="Xem trước Giới thiệu"><div className="about-preview-label">Xem trước · Chưa lưu lên website</div><AboutContent data={previewData} /></section>}
+      {preview && <section className="about-preview" aria-label="Xem trước Giới thiệu"><div className="about-preview-label">Xem trước · Chưa lưu lên website</div><AboutContent data={previewData} presentation="hp" /></section>}
     </>}
   </section>
 }

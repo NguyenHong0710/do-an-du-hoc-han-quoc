@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../../api/client.js'
 import './schools.css'
+import './regions.css'
+import { CatalogActionIcon, RegionStatistics, RegionCards } from './RegionListPresentation.jsx'
 
 const statuses = { HOAT_DONG: 'Hoạt động', NGUNG_HOAT_DONG: 'Ngừng hoạt động' }
 
@@ -46,20 +48,20 @@ export default function RegionManagement() {
     setEditor({ region })
   }
 
-  return <section className="school-admin">
-    <div className="admin-page-heading school-heading">
-      <div><p className="eyebrow">TRƯỜNG & CHƯƠNG TRÌNH</p><h1>Quản lý khu vực</h1><p className="text-muted mb-0">Danh mục dùng cho trường và khu vực mong muốn của học sinh.</p></div>
-      <Link to="/admin/truong-chuong-trinh" className="btn btn-outline-primary btn-sm">Về danh sách trường</Link>
+  return <section className="school-admin region-admin">
+    <div className="admin-page-heading school-heading region-heading">
+      <div><p className="region-eyebrow">HP · DANH MỤC TUYỂN SINH</p><h1>Quản lý khu vực</h1><p className="region-heading-note">Quản lý danh mục khu vực phục vụ thông tin trường học và lựa chọn của học viên.</p></div>
+      <div className="region-heading-actions">
+        <Link to="/admin/truong-chuong-trinh" className="btn region-back"><CatalogActionIcon name="back" />Về danh sách trường</Link>
+        <button ref={addButton} type="button" className="btn region-add" disabled={Boolean(editor)} onClick={() => openEditor(null)}><CatalogActionIcon name="plus" />Thêm khu vực</button>
+      </div>
     </div>
+    <RegionStatistics items={items} loading={loading} error={error} />
     {notice && <div className="alert alert-success" role="status">{notice}</div>}
-    <button ref={addButton} type="button" className="btn btn-primary mb-3" disabled={Boolean(editor)} onClick={() => openEditor(null)}>Thêm khu vực</button>
     {editor && <RegionForm key={editor.region?.id || 'new'} region={editor.region} onSaved={saved} onCancel={closeEditor} />}
     {error ? <div className="alert alert-danger" role="alert">{error} <button type="button" className="btn btn-link btn-sm" onClick={reload}>Thử lại</button></div>
       : loading ? <p className="py-4 text-muted" role="status">Đang tải danh sách khu vực…</p>
-        : items.length ? <div className="region-list">{items.map((region) => <article className="region-card" key={region.id}>
-          <div className="region-card-info"><p className="school-code">{region.ma_khu_vuc}</p><h2>{region.ten_khu_vuc}</h2></div>
-          <div className="region-card-actions"><span className={`school-status ${region.trang_thai === 'HOAT_DONG' ? 'school-status-cong_khai' : 'school-status-an'}`}>{statuses[region.trang_thai]}</span><button type="button" className="btn btn-outline-primary btn-sm" disabled={Boolean(editor)} onClick={() => openEditor(region)}>Sửa<span className="visually-hidden"> {region.ten_khu_vuc}</span></button></div>
-        </article>)}</div>
+        : items.length ? <RegionCards items={items} disabled={Boolean(editor)} onEdit={openEditor} />
           : <div className="admin-placeholder"><h2>Chưa có khu vực</h2><p className="text-muted mb-0">Chọn “Thêm khu vực” để bổ sung danh mục.</p></div>}
   </section>
 }
@@ -102,8 +104,8 @@ function RegionForm({ region, onSaved, onCancel }) {
   const fieldError = (name) => errors[name] && <div id={`region-${name}-error`} className="invalid-feedback d-block" role="alert">{errors[name][0]}</div>
   const inputProps = (name) => ({ id: `region-${name}`, name, value: values[name], onChange: change, 'aria-invalid': Boolean(errors[name]), 'aria-describedby': errors[name] ? `region-${name}-error` : undefined })
 
-  return <form className="school-editor region-editor mb-4" onSubmit={submit} aria-busy={busy}>
-    <h2>{region ? 'Sửa khu vực' : 'Thêm khu vực'}</h2>
+  return <form className="school-editor region-editor mb-4" onSubmit={submit} aria-busy={busy} aria-labelledby="region-editor-title">
+    <h2 id="region-editor-title">{region ? 'Chỉnh sửa khu vực' : 'Thêm khu vực'}</h2>
     {error && <div className="alert alert-danger" role="alert">{error}</div>}
     <fieldset disabled={busy}>
       <div className="row g-3">

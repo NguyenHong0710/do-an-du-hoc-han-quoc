@@ -8,6 +8,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class LichSuDangKyTruong extends Model
 {
     public const UPDATED_AT = null;
+    // Preserve the legacy history API without writing a second audit record.
+    public const LEGACY_VIEW_EVENTS = ['TAO','RUT','CAP_NHAT_KET_QUA','NOP_LAN_DAU','NOP_BO_SUNG','PHAN_HOI_TRUONG','GHI_NHAN_NOP_THU_CONG','NOP_HO_SO','TUYEN_SINH'];
+
+    public function legacyEvent(): string
+    {
+        return match ($this->su_kien) {'NOP_HO_SO'=>'GHI_NHAN_NOP_THU_CONG','TUYEN_SINH'=>'CAP_NHAT_KET_QUA',default=>$this->su_kien};
+    }
 
     protected $table = 'lich_su_dang_ky_truong';
 

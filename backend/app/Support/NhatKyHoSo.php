@@ -15,6 +15,13 @@ class NhatKyHoSo
     }
     public static function registration(object $event,bool $student): array
     {
+        $journeyTitles = ['NOP_HO_SO'=>'Ghi nhận nộp hồ sơ','PHONG_VAN'=>'Cập nhật phỏng vấn','TUYEN_SINH'=>'Ghi nhận kết quả tuyển sinh',
+            'INVOICE'=>'Ghi nhận Invoice','CHUNG_TU_HOC_PHI'=>'Tải chứng từ học phí','XAC_NHAN_HOC_PHI'=>'Xác nhận đã nộp học phí',
+            'THU_MOI'=>'Ghi nhận Code / Thư mời','NOP_VISA'=>'Ghi nhận nộp visa','KET_QUA_VISA'=>'Ghi nhận kết quả visa',
+            'NHAN_VISA'=>'Ghi nhận đã nhận visa','LICH_BAY'=>'Cập nhật lịch bay','XUAT_CANH'=>'Xác nhận đã xuất cảnh'];
+        $detail=json_decode($event->detail,true)??[];
+        if ($event->action==='XAC_NHAN_HOC_PHI' && ($detail['tuition_state']??null)==='CAN_BO_SUNG') return ['title'=>'Yêu cầu bổ sung chứng từ học phí','notes'=>[]];
+        if (isset($journeyTitles[$event->action])) return ['title'=>$journeyTitles[$event->action],'notes'=>[]];
         $detail=json_decode($event->detail,true)??[];
         $states=['DA_NOP'=>'Đã nộp','CHO_PHONG_VAN'=>'Chờ phỏng vấn','DAU'=>'Đã đậu','TRUOT'=>'Trượt'];
         $submission=$event->action==='GHI_NHAN_NOP_THU_CONG';

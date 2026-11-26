@@ -86,7 +86,7 @@ class DangKyTruongController extends Controller
                 'dang_xu_ly' => count($occupied),
                 'buoc_03_hoan_thanh' => app(\App\Support\DieuKienNopSauBuoc03::class)->completed($file)];
         }
-        return $this->ok(['ho_so' => $this->fileData($file), 'buoc_04' => $summary,
+        return $this->ok(['ho_so' => $this->fileData($file), 'buoc_04' => $summary, 'quy_trinh_truong_san_sang' => \App\Support\QuyTrinhTruong::ready(),
             'items' => DangKyTruongResource::collection($page->getCollection())->resolve($request),
             'pagination' => $this->pagination($page)], 'Danh sách đăng ký trường.');
     }
@@ -208,11 +208,12 @@ class DangKyTruongController extends Controller
         $registration = $file->dangKyTruong()->findOrFail($dangKy);
         $filters = $this->filters($request);
         if (\App\Support\GiayToBoSung::ready()) return $this->ok(\App\Support\GiayToBoSung::registrationHistory($registration, $request), 'Lịch sử đăng ký trường.');
-        $page = $registration->lichSu()->with(['nguoiThucHien.nhanVien','nguoiThucHien.hocSinh'])->orderByDesc('id')->paginate($filters['per_page'] ?? 15);
+        $page = $registration->lichSu()->whereIn('su_kien', \App\Models\LichSuDangKyTruong::LEGACY_VIEW_EVENTS)->with(['nguoiThucHien.nhanVien','nguoiThucHien.hocSinh'])->orderByDesc('id')->paginate($filters['per_page'] ?? 15);
         $internal = $request->user()->role !== 'STUDENT';
 
         return $this->ok(['items' => $page->getCollection()->map(fn ($event) => [
             ...$event->only(['id', 'su_kien', 'trang_thai_truoc', 'trang_thai_sau', 'created_at']),
+            'su_kien' => $event->legacyEvent(),
             'ngay_phong_van' => $event->ngay_phong_van?->toISOString(),
             'ngay_nop_thuc_te' => $event->ngay_nop_thuc_te?->toISOString(),
             'ngay_ket_qua' => $event->ngay_ket_qua?->toISOString(),

@@ -1,0 +1,59 @@
+/* Scoped to the shared add/edit form; other admin pages retain their styles. */
+.hp-program-editor-page { min-width: 0; color: #29465b; font-size: 16px; line-height: 1.5; }
+.hp-program-editor-page .hp-program-editor-heading { padding: 20px 24px; margin-bottom: 16px; border-radius: 16px; border: 1px solid #2783b5; background: linear-gradient(115deg, #176b9a, #2479a8); color: #fff; box-shadow: 0 4px 16px #244d7012; }
+.hp-program-editor-page .program-back { display: inline-flex; align-items: center; min-height: 44px; margin: -6px 0 8px; color: #fff; font-size: 15px; font-weight: 500; text-decoration: none; }
+.hp-program-editor-page .program-back:hover { text-decoration: underline; text-underline-offset: 4px; }
+.hp-program-editor-page .hp-program-editor-heading h1 { margin: 0 0 6px; color: #fff; font-size: 30px; line-height: 1.25; font-weight: 700; }
+.hp-program-editor-page .program-school-name { color: #edf7ff; font-size: 16px; font-weight: 400; margin: 0; }
+.hp-program-editor-page .hp-program-required-note { margin: 0 0 12px; color: #536b7e; font-size: 14px; }
+.hp-program-editor-page .program-section { padding: 20px 22px; margin-bottom: 16px; border: 1px solid #d5e4ef; border-radius: 14px; background: #fff; box-shadow: 0 3px 12px #244d7007; }
+.hp-program-editor-page .program-section h2 { margin: 0 0 16px; padding-bottom: 12px; border-bottom: 1px solid #e8eff5; font-size: 19px; line-height: 1.4; font-weight: 650; color: #245d80; }
+.hp-program-editor-page .row { --bs-gutter-y: 14px; --bs-gutter-x: 20px; }
+.hp-program-editor-page .row > * { min-width: 0; }
+.hp-program-editor-page .form-label { margin-bottom: 6px; color: #344f64; font-size: 15px; font-weight: 600; }
+.hp-program-editor-page .form-control, .hp-program-editor-page .form-select { height: 46px; min-height: 46px; padding: 9px 12px; border: 1px solid #becfdb; border-radius: 8px; color: #263e53; background-color: #fff; font-size: 16px; line-height: 1.5; }
+.hp-program-editor-page .form-select { padding-right: 36px; }
+.hp-program-editor-page textarea.form-control { height: 92px; min-height: 92px; resize: vertical; }
+.hp-program-editor-page .form-control::placeholder { color: #657a8b; }
+.hp-program-editor-page .form-control:focus, .hp-program-editor-page .form-select:focus { border-color: #2787be; box-shadow: 0 0 0 3px #2787be1a; }
+.hp-program-editor-page .form-control:disabled, .hp-program-editor-page .form-select:disabled, .hp-program-editor-page input[readonly] { background-color: #f3f6f8; color: #526779; }
+.hp-program-editor-page .form-text, .hp-program-editor-page .invalid-feedback { font-size: 14px; line-height: 1.5; }
+.hp-program-editor-page .form-text { color: #536b7e; }
+.hp-program-editor-page .invalid-feedback { color: #ac303b; margin-top: 6px; }
+.hp-program-editor-page [aria-invalid="true"] { border-color: #c54d58; }
+.hp-program-editor-page .alert { font-size: 15px; border-radius: 10px; overflow-wrap: anywhere; }
+.hp-program-editor-page .alert ul { padding-left: 20px; }
+.hp-program-editor-page .hp-program-fee-preview { margin: 5px 0 0; color: #49677d; font-size: 14px; font-variant-numeric: tabular-nums; }
+.hp-program-editor-page .hp-program-industry-controls { margin-bottom: 12px; }
+.hp-program-editor-page .hp-program-industry-selection { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin-top: 8px; }
+.hp-program-editor-page .hp-program-select-all { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; font-weight: 600; cursor: pointer; }
+.hp-program-editor-page .hp-program-select-all:has(:disabled) { cursor: default; color: #526779; }
+.hp-program-editor-page .program-industry-checkbox { width: 18px; height: 18px; flex-shrink: 0; margin: 2px 0 0; accent-color: #1c719f; }
+.hp-program-editor-page .hp-program-select-all .program-industry-checkbox { margin: 0; }
+.hp-program-editor-page .hp-program-selected-count { color: #21658f; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.hp-program-editor-page .program-industries { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-height: 280px; padding: 3px; margin: -3px; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.hp-program-editor-page .program-industries > .program-industry-option { align-items: start; padding: 11px 12px; border: 1px solid #d7e1e9; border-radius: 9px; color: #344f64; background: #fff; font-size: 15px; }
+.hp-program-editor-page .program-industry-option small { color: #587083; font-size: 14px; }
+.hp-program-editor-page .program-industries > .program-industry-option:has(:checked) { background: #f1f8fd; border-color: #79b3d5; }
+.hp-program-editor-page .program-industries > .program-industry-option:hover:not(:has(:disabled)) { border-color: #4591bd; }
+.hp-program-editor-page .hp-program-industry-empty { margin: 8px 0 0; color: #526779; font-size: 15px; }
+.hp-program-editor-page .hp-program-selected-industries { margin-top: 10px; font-size: 14px; color: #49677d; }
+.hp-program-editor-page .hp-program-selected-industries summary { padding: 10px 0; min-height: 44px; color: #21658f; font-weight: 600; cursor: pointer; }
+.hp-program-editor-page .hp-program-selected-industries ul { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 0; }
+.hp-program-editor-page .hp-program-selected-industries li { padding: 4px 9px; border: 1px solid #dbe8f1; border-radius: 6px; background: #f5f9fc; overflow-wrap: anywhere; }
+.hp-program-editor-page .hp-program-editor-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 2px 0 8px; }
+.hp-program-editor-page .btn { min-height: 46px; border-radius: 8px; padding: 10px 18px; font-size: 15px; font-weight: 600; }
+.hp-program-editor-page .btn-primary { color: #fff; border-color: #1c719f; background: #1c719f; }
+.hp-program-editor-page .btn-primary:hover { background: #155b82; border-color: #155b82; }
+.hp-program-editor-page .btn-outline-primary { color: #21658f; border-color: #aecadd; background: #fff; }
+.hp-program-editor-page .btn-outline-primary:hover { background: #edf6ff; }
+.hp-program-editor-page :is(a,button,summary,input,select,textarea):focus-visible { outline: 2px solid #2787be; outline-offset: 3px; }
+.hp-program-editor-page .program-back:focus-visible { outline-color: #fff; }
+@media (max-width: 767.98px) {
+  .hp-program-editor-page .hp-program-editor-heading { padding: 18px; }
+  .hp-program-editor-page .hp-program-editor-heading h1 { font-size: 28px; }
+  .hp-program-editor-page .program-section { padding: 18px 16px; }
+  .hp-program-editor-page .row { --bs-gutter-x: 16px; }
+  .hp-program-editor-page .program-industries { grid-template-columns: minmax(0, 1fr); }
+  .hp-program-editor-page .hp-program-editor-actions { display: grid; grid-template-columns: minmax(0, 1fr); }
+}

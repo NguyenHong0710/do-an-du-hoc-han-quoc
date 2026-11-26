@@ -1,6 +1,7 @@
+import ConsultationRequests from '../pages/ConsultationRequests.jsx'
 import ChatConversations from '../pages/ChatConversations.jsx'
 import SchoolEntry from '../pages/registrations/SchoolEntry.jsx'
-import { Link, Route, Routes } from 'react-router-dom'
+import { Link, Navigate, Route, Routes } from 'react-router-dom'
 import PublicLayout from '../layouts/PublicLayout.jsx'
 import AdminLayout from '../layouts/AdminLayout.jsx'
 import AdminOverview from '../pages/admin/AdminOverview.jsx'
@@ -11,7 +12,6 @@ import ContentPageEditor from '../pages/admin/ContentPageEditor.jsx'
 import AboutPageEditor from '../pages/admin/AboutPageEditor.jsx'
 import PublicAbout from '../pages/public/PublicAbout.jsx'
 import ServiceManagement from '../pages/admin/ServiceManagement.jsx'
-import NewsCategoryManagement from '../pages/admin/NewsCategoryManagement.jsx'
 import NewsManagement from '../pages/admin/NewsManagement.jsx'
 import SchoolList from '../pages/admin/SchoolList.jsx'
 import SchoolEditor from '../pages/admin/SchoolEditor.jsx'
@@ -54,7 +54,8 @@ export default function AppRoutes() {
         <Route path="admin" element={<AdminLayout />}>
           <Route index element={<AdminOverview />} />
           <Route path="thong-bao" element={<Notifications />} />
-          {adminSections.filter(({ path }) => path && !['noi-dung', 'truong-chuong-trinh', 'nhan-vien', 'hoc-sinh', 'ho-so', 'cong-no', 'hoi-thoai'].includes(path)).map(({ path, title, icon }) => <Route key={path} path={path} element={<AdminPlaceholder title={title} icon={icon} />} />)}
+          {adminSections.filter(({ path }) => path && !['noi-dung', 'truong-chuong-trinh', 'nhan-vien', 'hoc-sinh', 'ho-so', 'cong-no', 'hoi-thoai', 'yeu-cau-tu-van'].includes(path)).map(({ path, title, icon }) => <Route key={path} path={path} element={<AdminPlaceholder title={title} icon={icon} />} />)}
+          <Route path="yeu-cau-tu-van" element={<ConsultationRequests />} />
           <Route path="hoi-thoai" element={<ChatConversations />} />
           <Route path="cong-no" element={<CongNoThanhToan />} />
           <Route path="ho-so" element={<HoSoDanhSach />} />
@@ -81,7 +82,7 @@ export default function AppRoutes() {
           <Route path="noi-dung/gioi-thieu" element={<AboutPageEditor />} />
           <Route path="noi-dung/lien-he" element={<ContentPageEditor code="LIEN_HE" />} />
           <Route path="noi-dung/dich-vu" element={<ServiceManagement />} />
-          <Route path="noi-dung/danh-muc-tin" element={<NewsCategoryManagement />} />
+          <Route path="noi-dung/danh-muc-tin" element={<Navigate to="/admin/noi-dung/tin-tuc" replace />} />
           <Route path="noi-dung/tin-tuc" element={<NewsManagement />} />
           <Route path="*" element={<AdminPlaceholder title="Không tìm thấy trang" notFound />} />
         </Route>
@@ -102,6 +103,7 @@ export default function AppRoutes() {
 
         <Route element={<ProtectedRoute role="STAFF" />}>
           <Route path="staff" element={<Dashboard />} />
+          <Route path="staff/yeu-cau-tu-van" element={<ConsultationRequests />} />
           <Route path="staff/hoi-thoai" element={<ChatConversations />} />
           <Route path="staff/thong-bao" element={<Notifications />} />
           <Route path="staff/tien-do" element={<HoSoTienDo />} />

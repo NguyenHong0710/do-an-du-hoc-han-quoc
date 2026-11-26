@@ -7,6 +7,9 @@ use App\Http\Resources\DichVuResource;
 use App\Models\DichVu;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class DichVuController extends Controller
 {
@@ -38,7 +41,33 @@ class DichVuController extends Controller
 
     private function save(LuuDichVuRequest $request, DichVu $service, int $status = 200): JsonResponse
     {
-        $service->fill($request->validated())->save();
+        $data = $request->safe()->except(['hinh_anh', 'xoa_anh', 'tep_anh']);
+        $newPaths = [];
+        try {
+            if ($request->hasFile('hinh_anh')) {
+                $newPath = $request->file('hinh_anh')->store('dich-vu', 'public');
+                if (! $newPath) {
+                    throw ValidationException::withMessages(['hinh_anh' => 'Không lưu được ảnh. Vui lòng thử lại.']);
+                }
+                $newPaths[] = $newPath;
+                $data['hinh_anh'] = $newPath;
+            } elseif ($request->boolean('xoa_anh')) {
+                $data['hinh_anh'] = null;
+            }
+            $inlinePaths = [];
+            foreach ($request->file('tep_anh', []) as $key => $file) {
+                $path = $file->store('dich-vu/noi-dung', 'public');
+                if (!$path) throw ValidationException::withMessages(['tep_anh' => 'Không lưu được ảnh nội dung. Vui lòng thử lại.']);
+                $newPaths[] = $path;
+                $inlinePaths[$key] = $path;
+            }
+            if (isset($data['noi_dung'])) $data['noi_dung'] = \App\Support\AnhNoiDungDichVu::replacePending($data['noi_dung'], $inlinePaths);
+            $service->fill($data)->saveOrFail();
+        } catch (Throwable $exception) {
+            foreach ($newPaths as $path) Storage::disk('public')->delete($path);
+            throw $exception;
+        }
+        // Preserve older files: removing the association must not delete shared media.
         return $this->response($service->refresh(), $status === 201 ? 'Tạo dịch vụ thành công.' : 'Cập nhật dịch vụ thành công.', $status);
     }
 

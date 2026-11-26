@@ -75,7 +75,9 @@ class Buoc03Test extends \Tests\Support\TiepNhanTestCase
     {
         $this->prepareAcademic();$this->stage('XIN_TEM_TIM')->assertUnprocessable();$this->stage('XIN_TEM_VANG')->assertOk();$this->stage('XIN_TEM_TIM')->assertOk();$this->stage('HOAN_THIEN_HO_SO')->assertOk();
         $this->assertTrue($this->review()['hoan_thanh']);$this->stage('NOP_HO_SO_TRUONG','PROCESSING')->assertStatus(503); // B02 migration is intentionally absent.
-        $this->receive(1)->assertOk();$this->receive(3)->assertOk();$this->assertFalse($this->review()['hoan_thanh']);$this->stage('NOP_HO_SO_TRUONG')->assertUnprocessable();
+        $history=DB::table('lich_su_giay_to')->count();
+        $this->receive(1)->assertUnprocessable();$this->receive(3)->assertUnprocessable();
+        $this->assertTrue($this->review()['hoan_thanh']);$this->assertSame($history,DB::table('lich_su_giay_to')->count());
         $this->assertDatabaseCount('lich_su_tien_do_ho_so',3);
         $this->file->giayToHoSo()->update(['thuoc_bo_tem'=>false]);
         $this->assertNotSame('NOT_APPLICABLE',$this->review()['buoc']['XIN_TEM_VANG']['trang_thai']);
@@ -112,6 +114,6 @@ class Buoc03Test extends \Tests\Support\TiepNhanTestCase
     public function test_not_applicable_processing_is_skipped_and_empty_list_cannot_complete():void
     {
         $this->choose()->assertOk();$this->requestDoc()->assertOk();$this->approvedFile();$this->requestPaper()->assertOk();$this->receive()->assertOk();$this->assertSame('NOT_APPLICABLE',$this->review()['buoc']['DICH_THUAT_HO_SO']['trang_thai']);
-        $this->stage('HOAN_THIEN_HO_SO')->assertOk();$this->choose(false)->assertOk();$this->assertFalse($this->review()['hoan_thanh']);
+        $this->stage('XIN_TEM_VANG')->assertUnprocessable();$this->stage('HOAN_THIEN_HO_SO')->assertUnprocessable();$this->choose(false)->assertOk();$this->assertFalse($this->review()['hoan_thanh']);
     }
 }

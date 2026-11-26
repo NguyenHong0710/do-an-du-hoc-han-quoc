@@ -1,30 +1,51 @@
-.hp-footer { padding: 48px 0 0; background: var(--surface); border-top: 1px solid var(--border); color: var(--ink); }
-.hp-footer-main { display: grid; grid-template-columns: 1.5fr .8fr .9fr 1fr; gap: 36px; padding-bottom: 40px; }
-.hp-footer h2 { font-size: 12px; font-weight: 700; letter-spacing: 1px; line-height: 1.6; text-transform: uppercase; margin: 10px 0 20px; }
-.hp-footer p, .hp-footer address, .hp-footer li { font-size: 13px; line-height: 1.85; }
-.hp-footer p { color: var(--muted); margin-bottom: 10px; }
-.hp-footer-brand img { display: block; width: 76px; height: auto; margin-bottom: 18px; }
-.hp-footer-brand .hp-footer-company { color: var(--ink); font-size: 14px; font-weight: 700; margin-bottom: 4px; }
-.hp-footer-brand [lang] { color: var(--ink); margin-bottom: 12px; }
-.hp-footer-domain { font-size: 13px; color: var(--brand-primary-hover); }
+/* Shared public Footer, also used by the existing student/staff PublicLayout. */
+.hp-footer { padding: 22px 0 0; color: #102c5c; border-top: 1px solid #e2eef9; background: linear-gradient(#fff, #f0f8ff); }
+.hp-footer .hp-footer-main { display: grid; grid-template-columns: 1.15fr .6fr .7fr 1.8fr; gap: 24px; align-items: start; padding-bottom: 18px; }
+.hp-footer .hp-footer-main > *, .hp-footer .hp-footer-identity > div { min-width: 0; }
+.hp-footer h2 { margin: 0 0 10px; color: #082d68; font-size: 14px; font-weight: 750; line-height: 1.5; }
+.hp-footer p, .hp-footer address, .hp-footer li { font-size: 13px; line-height: 1.55; color: #304c70; }
+.hp-footer p { margin: 0 0 8px; }
+.hp-footer .hp-footer-identity { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.hp-footer .hp-footer-identity > a { flex: 0 0 58px; }
+.hp-footer .hp-footer-brand img { display: block; width: 58px; height: 58px; object-fit: contain; }
+.hp-footer .hp-footer-brand .hp-footer-company { margin: 0 0 4px; color: #082d68; font-size: 13px; font-weight: 750; line-height: 1.5; }
+.hp-footer .hp-footer-brand [lang] { margin: 0; font-size: 12px; color: #304c70; }
+.hp-footer .hp-footer-domain { font-size: 13px; color: #0058ad; overflow-wrap: anywhere; }
 .hp-footer ul { list-style: none; padding: 0; margin: 0; }
-.hp-footer li + li { margin-top: 9px; }
-.hp-footer a { color: var(--ink); text-decoration: none; }
-.hp-footer a:hover { color: var(--brand-primary-hover); text-decoration: underline; text-underline-offset: 4px; }
-.hp-footer-phone-value { display: block; width: fit-content; font-size: 15px; line-height: 2; font-weight: 600; }
-.hp-footer-phone .hp-footer-phone-note { margin-top: 14px; }
-.hp-footer-offices { display: grid; grid-template-columns: 1fr 1fr 1.1fr; gap: 42px; padding: 30px 0; border-top: 1px solid var(--border); }
-.hp-footer-offices h2 { margin: 0 0 10px; }
-.hp-footer address { font-style: normal; color: var(--muted); margin: 0; }
-.hp-footer-bottom { display: flex; justify-content: space-between; gap: 16px; padding: 20px 0; border-top: 1px solid var(--border); color: var(--muted); font-size: 11px; line-height: 1.8; }
+.hp-footer li + li { margin-top: 4px; }
+.hp-footer a { color: #183c69; text-decoration: none; }
+.hp-footer nav a { display: inline-block; padding: 2px 0; }
+.hp-footer a:hover { color: #0058ad; text-decoration: underline; text-underline-offset: 4px; }
+.hp-footer a:focus-visible { outline: 3px solid #008ce9; outline-offset: 3px; border-radius: 3px; }
+.hp-footer .hp-footer-icon { width: 16px; height: 16px; flex-shrink: 0; margin-top: 2px; color: #0068c9; }
+.hp-footer .hp-footer-phone, .hp-footer .hp-footer-office { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 8px; }
+.hp-footer .hp-footer-phone p { margin: 0; font-size: 12px; }
+.hp-footer .hp-footer-numbers { display: flex; flex-wrap: wrap; gap: 0 14px; margin: 3px 0; }
+.hp-footer .hp-footer-phone-value { color: #063379; font-size: 14px; line-height: 1.6; font-weight: 700; white-space: nowrap; }
+.hp-footer .hp-footer-phone .hp-footer-phone-note { margin: 4px 0 0; }
+.hp-footer .hp-footer-offices { display: grid; gap: 10px; padding-top: 12px; }
+.hp-footer .hp-footer-office h3 { display: inline; margin: 0 6px 0 0; color: #07418e; font-size: 13px; font-weight: 700; line-height: 1.55; }
+.hp-footer address { display: inline; font-style: normal; margin: 0; overflow-wrap: anywhere; }
+.hp-footer .hp-footer-bottom { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 20px; padding: 10px 0; border-top: 1px solid #d6e9f9; color: #506781; font-size: 12px; line-height: 1.5; }
 @media (max-width: 991.98px) {
-  .hp-footer-main { grid-template-columns: 1.3fr 1fr; gap: 32px; }
-  .hp-footer-offices { gap: 24px; }
+  .hp-footer .hp-footer-main { grid-template-columns: 1fr 1fr; gap: 24px; }
+  .hp-footer .hp-footer-brand { grid-column: 1; grid-row: 1; }
+  .hp-footer .hp-footer-main > nav:first-of-type { grid-column: 1; grid-row: 2; }
+  .hp-footer .hp-footer-main > nav:last-of-type { grid-column: 1; grid-row: 3; }
+  .hp-footer .hp-footer-contact { grid-column: 2; grid-row: 1 / 4; }
+  .hp-footer .hp-footer-main > nav:first-of-type ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 16px; }
+  .hp-footer .hp-footer-main > nav:first-of-type li { margin: 0; }
 }
 @media (max-width: 575.98px) {
-  .hp-footer { padding-top: 38px; }
-  .hp-footer-main { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 20px; }
-  .hp-footer-brand, .hp-footer-phone { grid-column: 1 / -1; }
-  .hp-footer-offices { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-  .hp-footer-bottom { flex-direction: column; gap: 5px; }
+  .hp-footer { padding-top: 20px; }
+  .hp-footer .hp-footer-main { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 18px; }
+  .hp-footer .hp-footer-brand { grid-column: 1 / -1; grid-row: auto; }
+  .hp-footer .hp-footer-main > nav:first-of-type { grid-column: 1; grid-row: auto; }
+  .hp-footer .hp-footer-main > nav:last-of-type { grid-column: 2; grid-row: auto; }
+  .hp-footer .hp-footer-contact { grid-column: 1 / -1; grid-row: auto; }
+  .hp-footer .hp-footer-main > nav:first-of-type ul { display: block; }
+  .hp-footer .hp-footer-main > nav:first-of-type li + li { margin-top: 4px; }
+  .hp-footer .hp-footer-office h3 { display: block; margin: 0 0 2px; }
+  .hp-footer address { display: block; }
+  .hp-footer .hp-footer-bottom { flex-direction: column; }
 }

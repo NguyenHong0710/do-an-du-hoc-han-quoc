@@ -1,0 +1,49 @@
+.hp-intake { padding-block:28px 40px; color:#244462; max-width:1200px; overflow-wrap:anywhere; }
+.hp-intake-heading { display:flex; align-items:center; justify-content:space-between; gap:20px; margin-bottom:20px; }
+.hp-intake-eyebrow { color:#0068c9; font-size:11px; letter-spacing:.12em; font-weight:700; margin:0 0 8px; }
+.hp-intake h1 { font-size:28px; color:#073379; margin:0 0 8px; }
+.hp-intake-heading p:last-child { font-size:14px; color:#657990; margin:0; max-width:680px; }
+.hp-intake button,.hp-intake select { min-height:42px; border:1px solid #cadced; border-radius:8px; background:#fff; padding:8px 12px; color:#244462; font:inherit; font-size:14px; }
+.hp-intake button { cursor:pointer; flex-shrink:0; }
+.hp-intake button:disabled,.hp-intake select:disabled { opacity:.6; cursor:default; }
+.hp-intake :is(button,select,a):focus-visible { outline:2px solid #0081d2; outline-offset:3px; }
+.hp-intake-toolbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px 20px; margin-bottom:16px; padding:14px 18px; border:1px solid #dee9f4; border-radius:12px; background:#fff; font-size:14px; }
+.hp-intake-toolbar label { display:flex; align-items:center; gap:12px; margin:0; min-width:0; }
+.hp-intake-toolbar label > span { font-weight:600; white-space:nowrap; }
+.hp-intake-toolbar select { min-width:170px; }
+.hp-intake-toolbar > span { color:#667c91; font-size:13px; white-space:nowrap; }
+.hp-intake-list { display:grid; gap:14px; }
+.hp-intake-card { border:1px solid #deE9f4; border-radius:16px; padding:20px; background:#fff; box-shadow:0 4px 14px #07337905; min-width:0; }
+.hp-intake-card > header { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; padding-bottom:16px; border-bottom:1px solid #edf2f7; }
+.hp-intake-card h2 { color:#073379; font-size:19px; margin:0 0 10px; }
+.hp-intake-source { display:inline-block; padding:4px 8px; background:#edf6ff; color:#0068b5; border-radius:6px; font-size:12px; margin-right:12px; }
+.hp-intake-card time { font-size:12px; color:#697f94; display:inline-block; }
+.hp-intake-status { flex-shrink:0; display:flex; flex-direction:column; gap:6px; font-size:12px; margin:0; min-width:170px; }
+.hp-intake-status--PENDING select { color:#86601d; background:#fffaf0; }
+.hp-intake-status--IN_PROGRESS select { color:#005ba8; background:#f0f7ff; }
+.hp-intake-status--COMPLETED select { color:#236b50; background:#f0faf5; }
+.hp-intake dl { display:grid; grid-template-columns:1fr .7fr 1.5fr; gap:20px; margin:16px 0; }
+.hp-intake dt,.hp-intake-content h3 { color:#667c91; font-size:12px; font-weight:500; margin:0 0 6px; }
+.hp-intake dd { margin:0; font-size:14px; font-weight:600; }
+.hp-intake dd a { color:#0068c9; text-decoration:none; }
+.hp-intake-content { background:#f8fbfe; border-radius:10px; padding:14px; }
+.hp-intake-content p { white-space:pre-wrap; font-size:14px; line-height:1.7; margin:0; }
+.hp-intake-error,.hp-intake-notice { border-radius:8px; padding:12px; font-size:14px; }
+.hp-intake-error { background:#fff1f1; color:#9e3232; }
+.hp-intake-notice { background:#edf9f2; color:#256b49; }
+.hp-intake-empty { padding:48px 20px; text-align:center; background:#fff; border:1px dashed #c5d9eb; border-radius:16px; }
+.hp-intake-pagination { display:flex; justify-content:center; align-items:center; gap:16px; margin-top:24px; font-size:14px; }
+@media(max-width:640px) {
+ .hp-intake-heading { align-items:flex-start; flex-direction:column; gap:14px; }
+ .hp-intake-card { padding:18px; }
+ .hp-intake-card > header { flex-direction:column; gap:14px; }
+ .hp-intake-status { width:100%; }
+ .hp-intake dl { grid-template-columns:1fr 1fr; gap:14px; }
+ .hp-intake dl > div:last-child { grid-column:1/-1; }
+ .hp-intake-toolbar { align-items:flex-start; flex-direction:column; padding:14px; gap:10px; }
+ .hp-intake-toolbar label { width:100%; flex-wrap:wrap; gap:8px 12px; }
+ .hp-intake-toolbar select { flex:1; min-width:140px; }
+ .hp-intake select { font-size:16px; max-width:100%; }
+ .hp-intake-pagination { gap:10px; }
+ .hp-intake-pagination button { padding-inline:8px; }
+}

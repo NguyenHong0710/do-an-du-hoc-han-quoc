@@ -12,7 +12,7 @@ class TinhTienDoHoSo
         'Chuẩn bị giấy tờ', 'Dịch thuật hồ sơ', 'Xin tem tím', 'Xin tem vàng', 'Hoàn thiện hồ sơ'];
 
     // Read model only: never persist derived statuses, dates or percentages.
-    public static function calculate(Collection $catalog, Collection $rows, Collection $documents, bool $confirmed, bool $internal, ?array $review = null, ?array $workflow = null, ?string $schoolState = null): array
+    public static function calculate(Collection $catalog, Collection $rows, Collection $documents, bool $confirmed, bool $internal, ?array $review = null, ?array $workflow = null, ?string $schoolState = null, ?\Carbon\CarbonImmutable $receptionCompletedAt = null, ?array $journey = null): array
     {
         $stages = $catalog->keyBy('ma_giai_doan');
         $progress = $rows->keyBy('giai_doan_ho_so_id');
@@ -40,13 +40,13 @@ class TinhTienDoHoSo
             $valid = $stage && $row && $stage->thu_tu === $order && $stage->cach_xac_dinh === $method
                 && $stage->giai_doan_cha_id === ($child ? $parentId : null) && (! $child || $parentId !== null);
             $state = $method === 'THU_CONG' ? $row?->trang_thai : null;
-            if ($valid && $method === 'THU_CONG') {
+            if ($valid && $method === 'THU_CONG' && !($workflow !== null && $code === 'HOAN_THIEN_HO_SO')) {
                 $valid = in_array($state, ['NOT_STARTED', 'PROCESSING', 'COMPLETED', 'NEEDS_SUPPLEMENT', 'NOT_APPLICABLE'], true)
                     && ($state !== 'PROCESSING' || $row->ngay_bat_dau !== null)
                     && ($state !== 'NEEDS_SUPPLEMENT' || trim($row->noi_dung_cong_khai ?? $row->ghi_chu ?? '') !== '')
                     && ($state !== 'NOT_APPLICABLE' || trim($row->ly_do_khong_ap_dung ?? '') !== '')
                     && ($state === 'COMPLETED' ? ($row->ngay_bat_dau && $row->ngay_hoan_thanh && $row->ngay_bat_dau->lte($row->ngay_hoan_thanh)) : $row->ngay_hoan_thanh === null);
-            } elseif ($valid) {
+            } elseif ($valid && $method !== 'THU_CONG') {
                 $valid = $row->trang_thai === null && $row->ngay_bat_dau === null && $row->ngay_hoan_thanh === null;
             }
             $nodeWarnings = [];
@@ -77,6 +77,19 @@ class TinhTienDoHoSo
             ];
             array_push($warnings, ...$nodeWarnings);
         }
+        // Shared read model: repeated payment events cannot duplicate progress history.
+        if ($receptionCompletedAt && $nodes['TIEP_NHAN_HO_SO']['du_lieu_hop_le']) {
+            $node = &$nodes['TIEP_NHAN_HO_SO'];
+            $node['trang_thai_hieu_luc'] = 'COMPLETED';
+            $node['phan_tram'] = 100.0;
+            $node['cach_xac_dinh'] = 'TU_THANH_TOAN';
+            $node['ngay_hoan_thanh'] = $receptionCompletedAt->toISOString();
+            if (! $node['ngay_bat_dau'] || $node['ngay_bat_dau'] > $node['ngay_hoan_thanh']) {
+                $node['ngay_bat_dau'] = $node['ngay_hoan_thanh'];
+            }
+            $node['cap_nhat_luc'] = $node['ngay_hoan_thanh'];
+            unset($node);
+        }
         if ($workflow !== null) {
             foreach (QuyTrinhBuoc03::ORDER as $index => $code) {
                 $step = $workflow['buoc'][$code] ?? null;
@@ -91,6 +104,12 @@ class TinhTienDoHoSo
                 if (in_array($code, ['CHUAN_BI_GIAY_TO', 'DICH_THUAT_HO_SO'], true)) {
                     $node['cach_xac_dinh'] = 'TU_GIAY_TO';
                     $node['ngay_bat_dau'] = $node['ngay_hoan_thanh'] = null;
+                }
+                if ($code === 'HOAN_THIEN_HO_SO') {
+                    $node['cach_xac_dinh'] = 'TU_GIAY_TO';
+                    $node['ngay_bat_dau'] = null;
+                    $node['ngay_hoan_thanh'] = $step['ngay_hoan_thanh'] ?? null;
+                    $node['cap_nhat_luc'] = $node['ngay_hoan_thanh'];
                 }
                 $messages = $step['thieu'] ?? $workflow['thieu'];
                 if ($step['can_ra_soat_lai'] ?? false) array_unshift($messages, 'Giấy tờ hoặc công đoạn trước đã thay đổi; phải rà soát và xác nhận lại. Mốc cũ được giữ trong lịch sử.');
@@ -117,6 +136,18 @@ class TinhTienDoHoSo
             $nodes[Buoc02::CODE]['ten_giai_doan'] = 'Lựa chọn trường đăng ký';
             $nodes[Buoc02::CODE]['quy_trinh_buoc02'] = true;
             if ($schoolState !== 'COMPLETED') $nodes[Buoc02::CODE]['ngay_hoan_thanh'] = null;
+        }
+        if ($journey !== null) {
+            foreach ($journey as $code=>$fact) {
+                if (!isset($nodes[$code]) || !$nodes[$code]['du_lieu_hop_le']) continue;
+                $nodes[$code]['trang_thai_hieu_luc'] = $fact['trang_thai'];
+                $nodes[$code]['phan_tram'] = $fact['trang_thai']==='COMPLETED' ? 100.0 : 0.0;
+                $nodes[$code]['nhan_quy_trinh'] = $fact['nhan'];
+                $nodes[$code]['ngay_hoan_thanh'] = $fact['ngay'];
+                $nodes[$code]['cach_xac_dinh'] = 'TU_SU_KIEN_TRUONG';
+                $nodes[$code]['quy_trinh_truong'] = true;
+                $nodes[$code]['can_cap_nhat'] = false;
+            }
         }
         $main = collect(KhoiTaoHoSoDuHoc::CHINH)->map(fn ($code) => $nodes[$code]);
         $structureValid = $catalog->count() === 18 && $rows->count() === 18 && $stages->count() === 18

@@ -1,3 +1,6 @@
+import { AdminDocumentContext, useAdminDocumentUI } from './DocumentPresentationContext.js'
+import DocumentIcon from './DocumentIcon.jsx'
+import './admin-documents.css'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import api from '../../api/client.js'
@@ -9,13 +12,12 @@ import { loiDangKy } from '../registrations/dangKyTruong.js'
 import { giayToApi } from './giayTo.js'
 import { stageNames } from './buoc03View.js'
 
-import TranslationBatch from './TranslationBatch.jsx'
-import Buoc03Panel from './Buoc03Panel.jsx'
+import Buoc03Panel, { CompletionStages } from './Buoc03Panel.jsx'
 import GiayToBoSungPanel from './GiayToBoSungPanel.jsx'
 import DocumentList from './DocumentList.jsx'
 import DocumentDrawer from './DocumentDrawer.jsx'
 import DocumentWorkspace from './DocumentWorkspace.jsx'
-import PaperRequestForm from './PaperRequestForm.jsx'
+import TranslationBatch from './TranslationBatch.jsx'
 import CapNhatTienDoForm from '../timeline/CapNhatTienDoForm.jsx'
 import '../registrations/dang-ky-truong.css'
 import './giay-to.css'
@@ -33,7 +35,20 @@ async function loadDocuments(hoSoId, signal) {
   return { ...result, items }
 }
 
-export default function GiayToHoSoPanel({ hoSoId, embedded = false }) {
+
+async function loadWorkspace(hoSoId, signal) {
+  const [documents, response, timeline] = await Promise.all([loadDocuments(hoSoId, signal), api.get(`${giayToApi(hoSoId)}/quy-trinh-buoc-03`, { signal }), loadDossierTimeline(hoSoId, signal)])
+  const workflow = { ...response.data.data, stages: timeline.data.data.items.find(node => node.ma_giai_doan === 'CHUAN_BI_XU_LY_GIAY_TO')?.buoc_con ?? [] }
+  const workflowById = new Map((workflow.items ?? []).map(doc => [doc.id, doc]))
+  if (workflow.san_sang && (workflow.items.length !== documents.items.length || documents.items.some(doc => !workflowById.has(doc.id) || workflowById.get(doc.id).phien_ban_cap_nhat !== doc.phien_ban_cap_nhat))) throw new Error('Danh sách giấy tờ vừa thay đổi. Hãy tải lại để đồng bộ dữ liệu.')
+  return { ...documents, workflow, items: documents.items.map(doc => ({ ...doc, workflow: workflow.san_sang ? workflowById.get(doc.id) : null })) }
+}
+
+export default function GiayToHoSoPanel({ adminPresentation = false, ...props }) {
+  return <AdminDocumentContext.Provider value={adminPresentation}><DocumentPanel {...props}/></AdminDocumentContext.Provider>
+}
+function DocumentPanel({ hoSoId, embedded = false }) {
+  const admin = useAdminDocumentUI()
   const { user } = useAuth()
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
@@ -47,23 +62,27 @@ export default function GiayToHoSoPanel({ hoSoId, embedded = false }) {
   useEffect(() => watchHoSoSources(hoSoId, () => { setLoading(true); setRevision(value => value + 1) }), [hoSoId])
   useEffect(() => {
     const controller = new AbortController()
-    Promise.all([loadDocuments(hoSoId, controller.signal), api.get(`${giayToApi(hoSoId)}/quy-trinh-buoc-03`, { signal: controller.signal }), loadDossierTimeline(hoSoId, controller.signal)])
-      .then(([documents, response, timeline]) => {
+    loadWorkspace(hoSoId, controller.signal).then(fresh => {
         if (controller.signal.aborted) return
-        const workflow = { ...response.data.data, stages: timeline.data.data.items.find(node => node.ma_giai_doan === 'CHUAN_BI_XU_LY_GIAY_TO')?.buoc_con ?? [] }
-        const workflowById = new Map((workflow.items ?? []).map(doc => [doc.id, doc]))
-        if (workflow.san_sang && (workflow.items.length !== documents.items.length || documents.items.some(doc => !workflowById.has(doc.id) || workflowById.get(doc.id).phien_ban_cap_nhat !== doc.phien_ban_cap_nhat))) throw new Error('Danh sách giấy tờ vừa thay đổi. Hãy tải lại để đồng bộ dữ liệu.')
-        setResult({ ...documents, workflow, items: documents.items.map(doc => ({ ...doc, workflow: workflow.san_sang ? workflowById.get(doc.id) : null })) })
-        setError('')
+        setResult(fresh); setError('')
       }).catch(failure => { if (!controller.signal.aborted) setError(failure.response ? loiDangKy(failure) : failure.message || 'Không tải được giấy tờ.') })
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
   }, [hoSoId, revision])
   function reload(message = '') { invalidateTimeline(hoSoId); setLoading(true); setNotice(message); setRevision(value => value + 1) }
+  async function uploaded(message) {
+    invalidateTimeline(hoSoId)
+    const fresh = await loadWorkspace(hoSoId)
+    setResult(fresh); setError(''); setLoading(false); setNotice(message)
+    setSelected(old => {
+      const doc = fresh.items.find(item => item.id === old?.doc?.id)
+      return doc ? { ...old, doc, sourceSignature: documentSignature(fresh, doc.id) } : old
+    })
+  }
   function saved(message) { setSelected(null); setNotice(message || ''); if (!message) reload() }
   const editable = result?.ho_so.trang_thai === 'DANG_XU_LY' && result?.workflow.san_sang === true && result?.workflow.checklist_san_sang === true
   const canManage = !student && ['ADMIN', 'STAFF'].includes(user.role) && editable && result?.workflow.can_cap_nhat === true
-  const sourceSignature = result ? JSON.stringify([result.ho_so.trang_thai, result.workflow.can_cap_nhat, result.items.map(doc => [doc.id, doc.phien_ban_cap_nhat, doc.yeu_cau_nop]), result.workflow.stages.map(node => [node.id, node.phien_ban, node.can_cap_nhat])]) : ''
+  const sourceSignature = result ? JSON.stringify([result.ho_so.trang_thai, result.workflow.can_cap_nhat, result.workflow.bo_tem, result.items.map(doc => [doc.id, doc.phien_ban_cap_nhat, doc.yeu_cau_nop]), result.workflow.stages.map(node => [node.id, node.phien_ban, node.can_cap_nhat])]) : ''
   // Keep the open form mounted when permissions change; sourceChanged disables writes.
   function openDocument(doc, tab = 'file', action = '') { setSelected({ type: tab === 'paper-request' ? 'paper-request' : 'document', doc, tab, action, sourceSignature: documentSignature(result, doc.id), editable, canManage }) }
   useEffect(() => {
@@ -80,33 +99,35 @@ export default function GiayToHoSoPanel({ hoSoId, embedded = false }) {
     const node = result.workflow.stages.find(item => item.ma_giai_doan === code)
     if (canManage && node?.can_cap_nhat) setSelected({ type: 'stage', node, sourceSignature })
   }
-  return <section className="dk-panel b03-workspace" id="giay-to-ho-so" aria-busy={loading}>
-    <div className="dk-actions dk-heading"><h2 className="mb-0">{student && !embedded ? 'Danh sách giấy tờ' : 'Giấy tờ hồ sơ'}</h2><button type="button" className="btn btn-outline-primary btn-sm" disabled={loading} onClick={() => reload()}>Tải lại giấy tờ</button></div>
+  return <section className={"dk-panel b03-workspace" + (admin ? " hp-admin-documents" : "")} id="giay-to-ho-so" aria-busy={loading}>
+    <div className="dk-actions dk-heading"><h2 className="mb-0">{student && !embedded ? 'Danh sách giấy tờ' : 'Giấy tờ hồ sơ'}</h2><button type="button" className="btn btn-outline-primary btn-sm" disabled={loading} onClick={() => reload()}>{admin && <DocumentIcon name="refresh"/>}Tải lại giấy tờ</button></div>
     {notice && <div className="alert alert-success" role="status">{notice}</div>}
     {error && <div className="alert alert-danger" role="alert">{error} <button type="button" className="btn btn-link" disabled={loading} onClick={() => reload()}>Thử lại</button></div>}
     {!result ? (!error && <p role="status">Đang tải giấy tờ…</p>) : <>
       {!embedded && <p>{result.ho_so.ma_ho_so} · {result.ho_so.ho_ten} · {trangThaiHoSo[result.ho_so.trang_thai]}</p>}
       {!editable && <div className="alert alert-info">Hồ sơ hiện chỉ được xem và tải file đã có.</div>}
 
-      <fieldset className="b03-content" disabled={!!error}>
-        <GiayToBoSungPanel hoSoId={hoSoId}/>
+      <fieldset className="b03-content" disabled={loading || !!error}>
         {result.workflow.san_sang ? <Buoc03Panel hoSoId={hoSoId} items={result.items} workflow={result.workflow} student={student} onStage={openStage} onSaved={saved} /> : <>
           <p className="alert alert-info">Chưa xác định yêu cầu Bước 03 mới. Giấy tờ và file hiện có vẫn được giữ nguyên.</p>
         </>}
         {!student && !result.workflow.checklist_san_sang && <p className="small text-muted">Chức năng lưu danh sách đang được cập nhật. Dữ liệu đã có được giữ nguyên.</p>}
-        <DocumentList hoSoId={hoSoId} checklistReady={result.workflow.checklist_san_sang} signature={sourceSignature} onSaved={saved} items={result.items} student={student} editable={editable} canManage={canManage} onOpen={openDocument} />
-        {result.workflow.san_sang && <TranslationBatch hoSoId={hoSoId} items={result.items} canManage={canManage} onSaved={saved} />}
+        <DocumentList sourceBlocked={loading || !!error} hoSoId={hoSoId} checklistReady={result.workflow.checklist_san_sang} signature={sourceSignature} onSaved={saved} items={result.items} student={student} editable={editable} canManage={canManage} onOpen={openDocument} />
+        {result.workflow.san_sang && <TranslationBatch hoSoId={hoSoId} items={result.items} canManage={canManage} onSaved={saved}/> }
+        {result.workflow.san_sang && <CompletionStages workflow={result.workflow} student={student} onStage={openStage} />}
+        <GiayToBoSungPanel hoSoId={hoSoId}/>
       </fieldset>
     </>}
     {selected && <DocumentDrawer compact={selected.type === 'paper-request'} hoSoId={hoSoId} sourceChanged={!!error || selected.sourceSignature !== (selected.doc ? documentSignature(result, selected.doc.id) : sourceSignature)} title={selected.doc ? (selected.type === 'paper-request' ? 'Yêu cầu bản giấy · ' : '') + selected.doc.loai_giay_to.ten_loai : stageNames[selected.node.ma_giai_doan]} onClose={() => setSelected(null)} onReload={() => { setSelected(null); reload() }}>
-      {selected.type === 'paper-request' ? <PaperRequestForm hoSoId={hoSoId} doc={selected.doc} onSaved={saved} /> : selected.type === 'document' ? <DocumentWorkspace hoSoId={hoSoId} selected={selected} role={user.role} editable={selected.editable && (!result.workflow.checklist_san_sang || selected.doc.yeu_cau_nop === true)} canManage={selected.canManage && (!result.workflow.checklist_san_sang || selected.doc.yeu_cau_nop === true)} onSaved={saved} /> : <StageDrawerContent hoSoId={hoSoId} node={selected.node} canManage={canManage} onSaved={saved} onClose={() => setSelected(null)} />}
+      {selected.type === 'document' ? <DocumentWorkspace hoSoId={hoSoId} selected={selected} role={user.role} editable={selected.editable && (!result.workflow.checklist_san_sang || selected.doc.yeu_cau_nop === true)} canManage={selected.canManage && (!result.workflow.checklist_san_sang || selected.doc.yeu_cau_nop === true)} onSaved={saved} onUploaded={uploaded} /> : <StageDrawerContent hoSoId={hoSoId} node={selected.node} canManage={canManage} onSaved={saved} onClose={() => setSelected(null)} />}
     </DocumentDrawer>}
   </section>
 }
 
 function StageDrawerContent({ hoSoId, node, canManage, onSaved, onClose, controls }) {
+  const admin = useAdminDocumentUI()
   return <fieldset className="b03-content" disabled={controls.stale || !canManage}>
-    <CapNhatTienDoForm hoSoId={hoSoId} node={node} onSaved={onSaved} onReload={controls.reload} onClose={() => controls.guard(onClose)} onBusyChange={controls.setBusy} onRequireReload={controls.blockWrites} />
+    <CapNhatTienDoForm compactStamp={admin && ['XIN_TEM_VANG', 'XIN_TEM_TIM'].includes(node.ma_giai_doan)} hoSoId={hoSoId} node={node} onSaved={onSaved} onReload={controls.reload} onClose={() => controls.guard(onClose)} onBusyChange={controls.setBusy} onRequireReload={controls.blockWrites} />
   </fieldset>
 }
 

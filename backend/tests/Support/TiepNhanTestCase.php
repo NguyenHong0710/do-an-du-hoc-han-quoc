@@ -48,7 +48,7 @@ abstract class TiepNhanTestCase extends Buoc03TestCase
         DB::table('loai_giay_to')->insert(['id'=>2,'ma_loai'=>'BANG_TOT_NGHIEP','ten_loai'=>'Bằng tốt nghiệp']);
         $second=$this->file->giayToHoSo()->create(['loai_giay_to_id'=>2]);$this->choose()->assertOk();
         $first=$this->doc;
-        foreach([$first,$second] as $d){$this->doc=$d;$this->requestDoc()->assertOk();$this->approvedFile();$this->requestPaper()->assertOk();$this->receive()->assertOk();foreach(['DICH_THUAT','CONG_CHUNG'] as $action)$this->edit(['thao_tac'=>$action,'trang_thai'=>'COMPLETED'])->assertOk();}
+        foreach([$first,$second] as $d){$this->doc=$d;$this->requestDoc()->assertOk();$this->approvedFile();$this->requestPaper()->assertOk();$paper=\App\Support\TiepNhanGiayTo::paper($this->doc->fresh());if(!$paper['du_ban']||!$paper['ban_giay_hop_le'])$this->receive()->assertOk();foreach(['DICH_THUAT','CONG_CHUNG'] as $action)$this->edit(['thao_tac'=>$action,'trang_thai'=>'COMPLETED'])->assertOk();}
         $this->doc=$first;$this->stamp()->assertOk();
     }
 }

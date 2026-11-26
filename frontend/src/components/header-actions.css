@@ -1,0 +1,43 @@
+/* Account actions shared by the public header and the existing Admin logout slot. */
+.hp-site-header .hp-account-action,
+.admin-sidebar-bottom .hp-logout-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 24px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.hp-account-action .hp-account-icon { flex: 0 0 18px; width: 18px; height: 18px; }
+.hp-site-header .hp-logout-button,
+.admin-sidebar-bottom .hp-logout-button {
+  border: 1px solid #cce4f9;
+  background: #eaf5ff;
+  color: #07549b;
+}
+.hp-site-header .hp-logout-button:hover:not(:disabled),
+.admin-sidebar-bottom .hp-logout-button:hover:not(:disabled) {
+  background: #dceeff;
+  border-color: #9bc8ee;
+  color: #003e80;
+  text-decoration: none;
+}
+.hp-site-header .hp-logout-button:disabled,
+.admin-sidebar-bottom .hp-logout-button:disabled { opacity: .65; cursor: wait; }
+.hp-site-header .hp-account-action:focus-visible,
+.admin-sidebar-bottom .hp-logout-button:focus-visible { outline: 3px solid #008ce9; outline-offset: 3px; }
+.admin-sidebar-bottom .hp-logout-button { justify-content: flex-start; width: 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .hp-site-header .hp-logout-button,
+  .admin-sidebar-bottom .hp-logout-button { transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease; }
+}
+@media (min-width: 992px) {
+  .hp-site-header .nav-actions { flex-wrap: nowrap !important; }
+}

@@ -13,9 +13,9 @@ class XuLyGiayTo
 {
     public const DISK = 'ho_so_private';
 
-    public static function write(NguoiDung $user, string $hoSo, string $giayTo, array $data, callable $operation): GiayToHoSo
+    public static function write(NguoiDung $user, string $hoSo, string $giayTo, array $data, callable $operation, bool $notify = true): GiayToHoSo
     {
-        return DB::transaction(function () use ($user, $hoSo, $giayTo, $data, $operation) {
+        return DB::transaction(function () use ($user, $hoSo, $giayTo, $data, $operation, $notify) {
             $file = QuyenGiayTo::lockFile($user, $hoSo);
             $doc = $file->giayToHoSo()->whereKey($giayTo)->lockForUpdate()->firstOrFail();
             if (array_key_exists('yeu_cau_nop', $doc->getAttributes())) TiepNhanGiayTo::requireReady();
@@ -42,11 +42,31 @@ class XuLyGiayTo
                 'noi_dung_cong_khai' => trim($data['noi_dung'] ?? '') ?: null,
                 'ghi_chu_noi_bo' => trim($data['ghi_chu_noi_bo'] ?? '') ?: null, 'nguoi_thuc_hien_id' => $user->id,
             ]);
+            if ($event === 'DUYET') $history = TiepNhanGiayTo::requestPaperAfterApproval($doc, $user, $data) ?? $history;
             $doc->setAttribute('lich_su_max_id', $history->id);
-            ThongBaoGiayTo::publish($file, $doc, $history, $user);
+            if ($notify) ThongBaoGiayTo::publish($file, $doc, $history, $user);
 
             return $doc->load(['loaiGiayTo', 'phienBanHienTai']);
         }, 3);
+    }
+
+    public static function managerUploadBlockReason($file, GiayToHoSo $doc): ?string
+    {
+        if ($file->trang_thai !== 'DANG_XU_LY') return 'Hồ sơ hiện chỉ được xem.';
+        if ($doc->yeu_cau_nop !== true || $doc->trang_thai === 'NOT_REQUIRED') return 'Giấy tờ chưa được chọn trong danh sách cần nộp.';
+        if ($doc->duong_dan_file !== null) return 'File cũ cần được rà soát trước khi tải phiên bản mới.';
+        $workflow = QuyTrinhBuoc03::review($file);
+        if (!$workflow['san_sang']) return 'Chức năng giấy tờ đang chờ cập nhật.';
+        $item = collect($workflow['items'])->firstWhere('id', $doc->id);
+        if ($workflow['hoan_thanh'] || ($item['hoan_thanh'] ?? false)) return 'Giấy tờ đã hoàn thành; không tải phiên bản mới để mở lại quy trình.';
+        return null;
+    }
+
+    private static function requireManagerUpload(NguoiDung $user, $file, GiayToHoSo $doc): void
+    {
+        // Preserve the legacy upload API when the Step 03 schema is not available.
+        if (!QuyTrinhBuoc03::ready()) return;
+        if (in_array($user->role, ['ADMIN', 'STAFF'], true) && ($reason = self::managerUploadBlockReason($file, $doc))) QuyenDangKyTruong::loi($reason);
     }
 
     public static function upload(NguoiDung $user, string $hoSo, string $giayTo, array $data, UploadedFile|array $upload): GiayToHoSo
@@ -61,25 +81,28 @@ class XuLyGiayTo
             QuyenDangKyTruong::loi('Hồ sơ phải đang xử lý và giấy tờ không được miễn.');
         }
 
-        return BoScan::store(is_array($upload)?$upload:[$upload], 'giay-to/'.$doc->id, fn ($metadata) => self::write($user, $hoSo, $giayTo, $data, function ($doc) use ($metadata, $user) {
+        self::requireManagerUpload($user, $file, $doc);
+
+        return BoScan::store(is_array($upload) ? $upload : [$upload], 'giay-to/'.$doc->id,
+            fn ($metadata) => self::saveUpload($user, $hoSo, $giayTo, $data, $metadata));
+    }
+
+    public static function saveUpload(NguoiDung $user, string $hoSo, string $giayTo, array $data, array $metadata, bool $notify = true): GiayToHoSo
+    {
+        return self::write($user, $hoSo, $giayTo, $data, function ($doc, $file) use ($metadata, $user) {
+            self::requireManagerUpload($user, $file, $doc);
             ChecklistGiayTo::requireSelected($doc);
-            if ($user->role === 'STUDENT' && TiepNhanGiayTo::ready() && !TiepNhanGiayTo::requested($doc) && $doc->trang_thai !== 'NEEDS_SUPPLEMENT') QuyenDangKyTruong::loi('Yêu cầu nộp đã thay đổi. Hãy tải lại.', 409);
-            if ($doc->trang_thai === 'NOT_REQUIRED') {
-                QuyenDangKyTruong::loi('Giấy tờ đã được miễn. Hãy tải lại.');
-            }
+            if ($doc->trang_thai === 'NOT_REQUIRED') QuyenDangKyTruong::loi('Giấy tờ đã được miễn. Hãy tải lại.');
             $last = $doc->phienBan()->orderByDesc('so_phien_ban')->lockForUpdate()->first();
             $version = $doc->phienBan()->create([...$metadata, 'so_phien_ban' => ($last?->so_phien_ban ?? 0) + 1,
                 'nguoi_tai_len_id' => $user->id]);
             $doc->phien_ban_hien_tai_id = $version->id;
-            $doc->trang_thai = 'SUBMITTED';
-            $doc->ngay_nop = now();
-            $doc->noi_dung_yeu_cau_bo_sung = null;
-
+            $doc->trang_thai = 'SUBMITTED'; $doc->ngay_nop = now(); $doc->noi_dung_yeu_cau_bo_sung = null;
             return 'TAI_LEN';
-        }));
+        }, $notify);
     }
 
-    public static function act(NguoiDung $user, string $hoSo, string $giayTo, array $data): GiayToHoSo
+    public static function act(NguoiDung $user, string $hoSo, string $giayTo, array $data, bool $notify = true): GiayToHoSo
     {
         abort_unless(in_array($user->role, ['ADMIN', 'STAFF'], true), 403);
 
@@ -157,6 +180,6 @@ class XuLyGiayTo
             }
 
             return $action;
-        });
+        }, $notify);
     }
 }

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import api from '../../api/client.js'
 import './schools.css'
 import './industries.css'
+import { IndustryIcon, IndustryStatistics, IndustryResults } from './IndustryListPresentation.jsx'
 
 const statuses = { HOAT_DONG: 'Hoạt động', NGUNG_HOAT_DONG: 'Ngừng hoạt động' }
 const emptyFilters = { search: '', trang_thai: '' }
@@ -57,33 +58,22 @@ export default function IndustryManagement() {
 
   const pagination = result?.pagination
   return <section className="school-admin industry-admin">
-    <div className="admin-page-heading school-heading">
-      <div><p className="eyebrow">TRƯỜNG & CHƯƠNG TRÌNH</p><h1>Quản lý ngành học</h1><p className="text-muted mb-0">Danh mục ngành dùng chung cho chương trình tuyển sinh của các trường.</p></div>
-      <Link to="/admin/truong-chuong-trinh" className="btn btn-outline-primary btn-sm">Về danh sách trường</Link>
+    <div className="admin-page-heading school-heading industry-heading">
+      <div><p className="industry-eyebrow">HP · DANH MỤC TUYỂN SINH</p><h1>Quản lý ngành học</h1><p className="industry-heading-note">Quản lý danh mục ngành học sử dụng trong các chương trình tuyển sinh.</p></div>
+      <div className="industry-heading-actions"><Link to="/admin/truong-chuong-trinh" className="btn industry-back"><IndustryIcon name="back" />Về danh sách trường</Link><button ref={addButton} type="button" className="btn industry-add" disabled={Boolean(editor)} onClick={() => openEditor(null)}><IndustryIcon name="plus" />Thêm ngành học</button></div>
     </div>
+    <IndustryStatistics key={revision} onRetry={() => load()} disabled={Boolean(editor)} />
     {notice && <div className="alert alert-success" role="status">{notice}</div>}
-    <button ref={addButton} type="button" className="btn btn-primary mb-3" disabled={Boolean(editor)} onClick={() => openEditor(null)}>Thêm ngành học</button>
     {editor && <IndustryForm key={editor.industry?.id || 'new'} industry={editor.industry} onSaved={saved} onCancel={closeEditor} />}
     <form className="school-filters industry-filters" onSubmit={(event) => { event.preventDefault(); load({ ...filters, search: filters.search.trim(), page: 1 }) }}>
-      <div><label className="form-label" htmlFor="industry-search">Tìm kiếm</label><input id="industry-search" className="form-control" name="search" value={filters.search} onChange={filter} maxLength={255} placeholder="Mã ngành hoặc tên ngành" type="search" /></div>
+      <div><label className="form-label" htmlFor="industry-search">Tìm kiếm</label><div className="industry-search-input"><IndustryIcon name="search" /><input id="industry-search" className="form-control" name="search" value={filters.search} onChange={filter} maxLength={255} placeholder="Mã ngành hoặc tên ngành" type="search" /></div></div>
       <div><label className="form-label" htmlFor="industry-status-filter">Trạng thái</label><select id="industry-status-filter" className="form-select" name="trang_thai" value={filters.trang_thai} onChange={filter}><option value="">Tất cả trạng thái</option>{Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></div>
       <div className="school-filter-actions"><button className="btn btn-primary" disabled={loading || Boolean(editor)}>Tìm / Lọc</button><button type="button" className="btn btn-outline-primary" disabled={loading || Boolean(editor)} onClick={() => { setFilters(emptyFilters); load({ ...emptyFilters, page: 1 }) }}>Đặt lại</button></div>
     </form>
     {error ? <div className="alert alert-danger" role="alert">{error} <button type="button" className="btn btn-link btn-sm" onClick={() => load()}>Thử lại</button></div>
       : loading ? <p className="py-4 text-muted" role="status">Đang tải danh sách ngành học…</p>
         : result?.items.length ? <>
-          <p className="text-muted small" role="status">{pagination.total} ngành học · Trang {pagination.current_page} / {pagination.last_page}</p>
-          <div className="industry-table-wrap" role="region" aria-label="Danh sách ngành học" tabIndex={0}>
-            <table className="table industry-table"><thead><tr>{['STT', 'Mã ngành', 'Tên ngành', 'Mô tả', 'Trạng thái', 'Thao tác'].map((label) => <th scope="col" key={label}>{label}</th>)}</tr></thead>
-              <tbody>{result.items.map((industry, index) => <tr key={industry.id}>
-                <td>{(pagination.current_page - 1) * pagination.per_page + index + 1}</td>
-                <td className="school-code">{industry.ma_nganh}</td><td>{industry.ten_nganh}</td>
-                <td><div className="industry-description">{industry.mo_ta || <span className="text-muted">Chưa có mô tả</span>}</div></td>
-                <td><span className={`school-status ${industry.trang_thai === 'HOAT_DONG' ? 'school-status-cong_khai' : 'school-status-an'}`}>{statuses[industry.trang_thai]}</span></td>
-                <td><button type="button" className="btn btn-outline-primary btn-sm" disabled={Boolean(editor)} onClick={() => openEditor(industry)}>Sửa<span className="visually-hidden"> {industry.ten_nganh}</span></button></td>
-              </tr>)}</tbody>
-            </table>
-          </div>
+          <IndustryResults result={result} query={query} disabled={Boolean(editor)} onEdit={openEditor} />
           {pagination.last_page > 1 && <nav className="school-pagination" aria-label="Phân trang ngành học"><button type="button" className="btn btn-outline-primary btn-sm" disabled={query.page <= 1 || Boolean(editor)} onClick={() => load({ ...query, page: query.page - 1 })}>Trang trước</button><span>{pagination.current_page} / {pagination.last_page}</span><button type="button" className="btn btn-outline-primary btn-sm" disabled={query.page >= pagination.last_page || Boolean(editor)} onClick={() => load({ ...query, page: query.page + 1 })}>Trang sau</button></nav>}
         </> : <div className="admin-placeholder"><h2>{query.search || query.trang_thai ? 'Không có ngành học phù hợp' : 'Chưa có ngành học'}</h2><p className="text-muted mb-0">Thử thay đổi bộ lọc hoặc chọn “Thêm ngành học”.</p></div>}
   </section>
@@ -132,8 +122,8 @@ function IndustryForm({ industry, onSaved, onCancel }) {
   const fieldError = (name) => errors[name] && <div id={`industry-${name}-error`} className="invalid-feedback d-block" role="alert">{errors[name][0]}</div>
   const inputProps = (name) => ({ id: `industry-${name}`, name, value: values[name], onChange: change, 'aria-invalid': Boolean(errors[name]), 'aria-describedby': errors[name] ? `industry-${name}-error` : undefined })
 
-  return <form className="school-editor region-editor mb-4" onSubmit={submit} aria-busy={busy}>
-    <h2>{industry ? 'Sửa ngành học' : 'Thêm ngành học'}</h2>
+  return <form className="school-editor region-editor industry-editor mb-4" onSubmit={submit} aria-busy={busy} aria-labelledby="industry-editor-title">
+    <h2 id="industry-editor-title">{industry ? 'Sửa ngành học' : 'Thêm ngành học'}</h2>
     {error && <div className="alert alert-danger" role="alert">{error}</div>}
     <fieldset disabled={busy}>
       <div className="row g-3">

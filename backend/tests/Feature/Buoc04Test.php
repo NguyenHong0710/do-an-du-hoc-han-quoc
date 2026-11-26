@@ -115,7 +115,7 @@ class Buoc04Test extends Buoc02TestCase
         $send($one,$this->student)->assertForbidden();
         $send($one,$this->account('STAFF'))->assertNotFound();
         $send($one)->assertUnprocessable()->assertJsonValidationErrors('buoc_03');
-        $this->choose()->assertOk();$this->readyPaper();$this->receive()->assertOk();$this->stage('HOAN_THIEN_HO_SO')->assertOk();
+        $this->choose()->assertOk();$this->readyPaper();$this->receive()->assertOk();$this->completeStep03();
         $send($one)->assertConflict()->assertJsonPath('message','Trường chưa được phê duyệt tại Bước 02.');
         // Restore the calendar only for approval, then expire it before submission.
         DB::table('chuong_trinh_truong')->update(['han_nop_ho_so'=>now()->addDays(10)->toDateString()]);
@@ -155,7 +155,7 @@ class Buoc04Test extends Buoc02TestCase
         $this->act('LUU', ['chuong_trinh_ids'=>[1,2]])->assertOk();
         foreach (DangKyTruong::all() as $row) $this->act('DUYET', ['dang_ky_id'=>$row->id], $this->staff)->assertOk();
         $this->choose()->assertOk(); $this->readyPaper(); $this->receive()->assertOk();
-        $this->stage('HOAN_THIEN_HO_SO')->assertOk();
+        $this->completeStep03();
     }
 
     private function submit($row, array $extra = [], $user = null)
@@ -275,7 +275,7 @@ class Buoc04Test extends Buoc02TestCase
         $this->act('LUU',['chuong_trinh_ids'=>$ids])->assertOk();
         foreach (DangKyTruong::all() as $row) $this->act('DUYET',['dang_ky_id'=>$row->id],$this->staff)->assertOk();
         $this->assertSame(0,DangKyTruong::whereNotNull('ngay_nop')->count());
-        $this->choose()->assertOk();$this->readyPaper();$this->receive()->assertOk();$this->stage('HOAN_THIEN_HO_SO')->assertOk();
+        $this->choose()->assertOk();$this->readyPaper();$this->receive()->assertOk();$this->completeStep03();
         foreach (DangKyTruong::orderBy('thu_tu_uu_tien')->get() as $row) {
             if ($mode==='manual') {
                 $payload=['phien_ban_cap_nhat'=>(int)$row->lichSu()->max('id'),'trang_thai_hien_tai'=>'CHUAN_BI','trang_thai'=>'DA_NOP','ngay_nop'=>now()->toIso8601String()];

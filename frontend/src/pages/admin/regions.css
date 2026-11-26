@@ -1,0 +1,75 @@
+/* Scoped to the region catalog; school and industry screens retain their styles. */
+.region-admin { width: 100%; min-width: 0; color: #263e53; font-size: 16px; line-height: 1.5; }
+.region-admin > * { min-width: 0; max-width: 100%; }
+.region-admin .region-heading { padding: 24px 26px; margin-bottom: 20px; border: 1px solid #2787be; border-radius: 16px; background: linear-gradient(115deg, #176b9a, #2479a8); color: #fff; box-shadow: 0 5px 18px #244d7014; gap: 20px; }
+.region-admin .region-heading > div { min-width: 0; }
+.region-admin .region-heading > div:first-child { flex: 1 1 440px; }
+.region-admin .region-eyebrow { font-size: 14px; font-weight: 600; letter-spacing: .4px; margin: 0 0 8px; }
+.region-admin .region-heading h1 { color: #fff; font-size: 30px; margin: 0 0 8px; }
+.region-admin .region-heading-note { font-size: 16px; margin: 0; color: #fff; max-width: 610px; }
+.region-admin .btn { font-size: 15px; font-weight: 600; min-height: 44px; padding: 9px 14px; border-radius: 8px; line-height: 1.5; }
+.region-admin .industry-icon { width: 18px; height: 18px; flex-shrink: 0; }
+.region-admin .region-heading-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.region-admin :is(.region-add, .region-back, .region-edit) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.region-admin .region-add { background: #fff; color: #155f8c; border: 1px solid #fff; box-shadow: 0 4px 12px #0b426332; }
+.region-admin .region-back { background: #ffffff10; color: #fff; border-color: #ffffffb3; }
+.region-admin .region-back:hover { background: #ffffff26; }
+.region-admin .region-add:hover { background: #e6f3fc; }
+.region-admin :is(a,button,input,select):focus-visible { outline: 3px solid #2787be; outline-offset: 3px; }
+.region-admin .region-heading :is(a,button):focus-visible { outline-color: #fff; }
+.region-admin .region-statistics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
+.region-admin .region-stat { --stat-ink: #21658f; --stat-bg: #edf6ff; --stat-border: #c9e1f3; display: flex; align-items: center; gap: 14px; min-width: 0; border: 1px solid var(--stat-border); border-top: 3px solid var(--stat-ink); background: var(--stat-bg); border-radius: 12px; padding: 18px 20px; box-shadow: 0 3px 12px #244d7008; }
+.region-admin .region-stat-active { --stat-ink: #256e59; --stat-bg: #edf8f4; --stat-border: #cbe6dc; }
+.region-admin .region-stat-inactive { --stat-ink: #a1542f; --stat-bg: #fff5ed; --stat-border: #edd7c6; }
+.region-admin .region-stat > div { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.region-admin .region-stat h2 { font-size: 15px; font-weight: 600; margin: 0; line-height: 1.5; }
+.region-admin .region-stat strong { color: var(--stat-ink); font-size: 30px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.region-admin .region-stat-icon { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffffa6; border: 1px solid var(--stat-border); color: var(--stat-ink); flex-shrink: 0; }
+.region-admin .region-results-heading { margin-bottom: 14px; }
+.region-admin .region-results-heading h2 { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 700; margin: 0; }
+.region-admin .region-results-heading h2 span { font-size: 14px; background: #e4f0f9; color: #21658f; padding: 4px 10px; border-radius: 20px; }
+.region-admin .region-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.region-admin .region-card { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0; min-width: 0; padding: 18px; background: #fff; border: 1px solid #d5e5ef; border-radius: 16px; box-shadow: 0 3px 12px #244d7009; }
+.region-admin .region-card:hover { border-color: #94bdd8; box-shadow: 0 5px 16px #244d7012; }
+.region-admin .region-card-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.region-admin .region-location-icon { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 9px; color: #21658f; background: #f1f7fc; flex-shrink: 0; }
+.region-admin .region-location-icon svg { width: 20px; height: 20px; }
+.region-admin .region-code { padding: 4px 8px; background: #eaf3fc; color: #21658f; border-radius: 6px; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
+.region-admin .region-card h3 { color: #264e6a; font-size: 20px; font-weight: 650; line-height: 1.4; margin: 12px 0 16px; overflow-wrap: anywhere; }
+.region-admin .region-card-actions { margin-top: auto; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+.region-admin .region-status { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; font-size: 14px; line-height: 1.5; font-weight: 600; border-radius: 20px; color: #77541d; background: #fff3df; }
+.region-admin .region-status > span { width: 6px; height: 6px; background: currentColor; border-radius: 50%; flex-shrink: 0; }
+.region-admin .region-status-HOAT_DONG { color: #21644e; background: #e7f5ed; }
+.region-admin .region-edit { padding: 8px 10px; font-size: 14px; color: #21658f; background: #fff; border: 1px solid #a8cadf; }
+.region-admin .region-edit:hover { background: #eaf3fc; }
+.region-admin .region-editor { padding: 22px; border: 1px solid #c5ddec; border-top: 3px solid #2787be; border-radius: 16px; box-shadow: 0 4px 14px #244d7008; }
+.region-admin .region-editor h2 { font-size: 20px; color: #205e87; margin: 0 0 20px; }
+.region-admin .region-editor fieldset, .region-admin .region-editor .row > * { min-width: 0; }
+.region-admin .form-label { font-size: 15px; font-weight: 600; margin-bottom: 8px; color: #3d556a; }
+.region-admin .form-control, .region-admin .form-select { font-size: 16px; min-height: 46px; border-color: #becfdb; border-radius: 8px; width: 100%; min-width: 0; }
+.region-admin .form-text, .region-admin .invalid-feedback { font-size: 14px; line-height: 1.5; }
+.region-admin .invalid-feedback { color: #a72d3e; }
+.region-admin .alert { font-size: 15px; overflow-wrap: anywhere; }
+.region-admin [aria-invalid=true] { border-color: #ba4053; background: #fff9fa; }
+.region-admin .btn-primary { background: #1c719f; border-color: #1c719f; }
+.region-admin .btn-primary:hover { background: #155b82; }
+.region-admin .btn-outline-primary { color: #21658f; border-color: #aecadd; background: #fff; }
+.region-admin .btn-outline-primary:hover { background: #edf6ff; }
+@media (max-width: 1199.98px) {
+  .region-admin .region-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .region-admin .region-stat { padding: 14px; gap: 10px; }
+  .region-admin .region-stat-icon { width: 32px; height: 32px; }
+  .region-admin .region-stat > div { flex-wrap: wrap; gap: 4px; }
+}
+@media (max-width: 599.98px) {
+  .region-admin .region-list { grid-template-columns: minmax(0, 1fr); }
+  .region-admin .region-heading { padding: 22px; }
+  .region-admin .region-heading h1 { font-size: 28px; }
+  .region-admin .region-heading-actions { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); }
+  .region-admin .region-add { grid-row: 1; }
+  .region-admin .region-statistics { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .region-admin .region-stat { padding: 14px 18px; }
+  .region-admin .region-stat > div { flex-wrap: nowrap; }
+  .region-admin .region-editor { padding: 18px; }
+  .region-admin .region-editor fieldset > .d-flex .btn { flex: 1; }
+}

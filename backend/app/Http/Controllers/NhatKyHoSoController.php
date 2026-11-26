@@ -23,10 +23,11 @@ class NhatKyHoSoController extends Controller
         $notes=DB::table('ghi_chu_ho_so as h')->where('h.ho_so_du_hoc_id',$file->id)->when($student,fn($q)=>$q->where('h.cho_hoc_sinh_xem',true))
             ->where('h.noi_dung','not like','[T3_REVIEW%')->where('h.noi_dung','not like','%dữ liệu thử nghiệm%')
             ->selectRaw("'note' as source,h.id,'' as action,'' as label,h.nguoi_tao_id as actor,h.created_at,h.noi_dung as public_note,NULL as private_note,NULL as detail");
+        $tuitionDetail=\App\Support\QuyTrinhTruong::ready() ? ", 'tuition_state', JSON_EXTRACT(h.sau,'$.hoc_phi.trang_thai')" : '';
         $registrations=DB::table('lich_su_dang_ky_truong as h')->join('dang_ky_truong as d','d.id','=','h.dang_ky_truong_id')
             ->join('chuong_trinh_truong as c','c.id','=','d.chuong_trinh_truong_id')->join('truong as s','s.id','=','c.truong_id')
-            ->where('d.ho_so_du_hoc_id',$file->id)->whereIn('h.su_kien',['GHI_NHAN_NOP_THU_CONG','CAP_NHAT_KET_QUA'])
-            ->selectRaw("'registration' as source,h.id,h.su_kien as action,s.ten_truong as label,h.nguoi_thuc_hien_id as actor,h.created_at,NULL as public_note,h.ly_do as private_note,JSON_OBJECT('before',h.trang_thai_truoc,'after',h.trang_thai_sau,'submitted',h.ngay_nop_thuc_te,'result',h.ngay_ket_qua,'interview',h.ngay_phong_van) as detail");
+            ->where('d.ho_so_du_hoc_id',$file->id)->whereIn('h.su_kien',['GHI_NHAN_NOP_THU_CONG','CAP_NHAT_KET_QUA',...\App\Support\QuyTrinhTruong::EVENTS])
+            ->selectRaw("'registration' as source,h.id,h.su_kien as action,s.ten_truong as label,h.nguoi_thuc_hien_id as actor,h.created_at,NULL as public_note,h.ly_do as private_note,JSON_OBJECT('before',h.trang_thai_truoc,'after',h.trang_thai_sau,'submitted',h.ngay_nop_thuc_te,'result',h.ngay_ket_qua,'interview',h.ngay_phong_van{$tuitionDetail}) as detail");
         $events = $docs->unionAll($stages)->unionAll($notes)->unionAll($registrations);
         if (\App\Support\QuyTrinhHopDong::ready()) {
             $contracts = DB::table('lich_su_hop_dong as h')->join('hop_dong as c', 'c.id', '=', 'h.hop_dong_id')

@@ -15,7 +15,7 @@ class Buoc04SimpleStatusTest extends \Tests\Support\Buoc02TestCase
         $rows = DangKyTruong::orderBy('thu_tu_uu_tien')->get();
         foreach ($rows as $row) $this->api('PATCH', $url, ['thao_tac'=>'DUYET','phien_ban'=>Buoc02::stage($this->file)->phien_ban,'dang_ky_id'=>$row->id], $this->staff)->assertOk();
         if ($ready) {
-            $this->choose()->assertOk(); $this->readyPaper(); $this->receive()->assertOk(); $this->stage('HOAN_THIEN_HO_SO')->assertOk();
+            $this->choose()->assertOk(); $this->readyPaper(); $this->receive()->assertOk(); $this->completeStep03();
         }
         return $rows->all();
     }
@@ -57,7 +57,7 @@ class Buoc04SimpleStatusTest extends \Tests\Support\Buoc02TestCase
         $this->change($one,'DA_NOP',$this->account('STAFF'))->assertNotFound();
         $this->change($one,'DA_NOP',$this->account('STUDENT'))->assertForbidden();
         $this->change($one,'DA_NOP')->assertUnprocessable()->assertJsonValidationErrors('buoc_03');
-        $this->choose()->assertOk();$this->readyPaper();$this->receive()->assertOk();$this->stage('HOAN_THIEN_HO_SO')->assertOk();
+        $this->choose()->assertOk();$this->readyPaper();$this->receive()->assertOk();$this->completeStep03();
         $two->refresh()->forceFill(['trang_thai_phe_duyet'=>'CHO_DUYET','nguoi_xet_duyet_id'=>null,'xet_duyet_luc'=>null])->save();
         $this->change($two,'DA_NOP')->assertConflict();
         $this->file->update(['trang_thai'=>'DA_DONG']);

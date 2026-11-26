@@ -3,6 +3,25 @@ namespace Tests\Support;
 
 abstract class Buoc02TestCase extends TiepNhanTestCase
 {
+    /** Complete real default academic evidence without replacing the test's original document. */
+    protected function completeStep03(): void
+    {
+        $original=$this->doc;
+        foreach(['HOC_BA','BANG_TOT_NGHIEP'] as $code) {
+            $type=\App\Models\LoaiGiayTo::firstOrCreate(['ma_loai'=>$code],['ten_loai'=>$code,'trang_thai'=>'HOAT_DONG']);
+            $this->doc=$this->file->giayToHoSo()->firstOrCreate(['loai_giay_to_id'=>$type->id]);
+            if (!$this->doc->phien_ban_hien_tai_id) {
+                $this->choose()->assertOk();$this->readyPaper();$this->receive()->assertOk();
+                foreach(['DICH_THUAT','CONG_CHUNG'] as $action)$this->edit(['thao_tac'=>$action,'trang_thai'=>'COMPLETED'])->assertOk();
+            }
+        }
+        $this->doc=$original;
+        foreach(\App\Support\QuyTrinhBuoc03::MANUAL as $code) {
+            if (($this->review()['buoc'][$code]['trang_thai']??null)!=='COMPLETED') $this->stage($code)->assertOk();
+        }
+        $this->assertTrue($this->review()['hoan_thanh']);
+    }
+
     protected function setUp(): void
     {
         parent::setUp();

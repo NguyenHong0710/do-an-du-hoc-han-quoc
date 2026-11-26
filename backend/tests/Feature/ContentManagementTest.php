@@ -103,20 +103,21 @@ class ContentManagementTest extends TestCase
         }
     }
 
-    public function test_utc_publish_time_is_preserved_on_edit_and_controls_public_visibility(): void
+    public function test_news_publish_uses_current_vietnam_instant_and_generates_metadata(): void
     {
-        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-10-16 09:59:00', 'UTC'));
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-10-16 16:59:00', 'Asia/Ho_Chi_Minh'));
         $admin = $this->token();
-        $category = $this->api('POST', '/noi-dung/danh-muc-tin', ['ten_danh_muc' => 'Lịch xuất bản', 'duong_dan' => 'lich-xuat-ban'], $admin)->assertCreated()->json('data.id');
-        $post = $this->api('POST', '/noi-dung/tin-tuc', ['danh_muc_tin_id' => $category, 'tieu_de' => 'Bài hẹn giờ', 'duong_dan' => 'bai-hen-gio', 'noi_dung' => 'Nội dung', 'tom_tat' => null,
-            'trang_thai' => 'CONG_KHAI', 'xuat_ban_luc' => '2026-10-16 10:00:37'], $admin)->assertCreated();
+        $post = $this->api('POST', '/noi-dung/tin-tuc', ['tieu_de' => 'Tin HP', 'noi_dung' => 'Nội dung',
+            'trang_thai' => 'CONG_KHAI', 'xuat_ban_luc' => '2099-10-16 10:00:37'], $admin)->assertCreated();
         $id = $post->json('data.id');
-        $this->assertSame('2026-10-16T10:00:37.000000Z', $post->json('data.xuat_ban_luc'));
-        $this->api('PUT', '/noi-dung/tin-tuc/'.$id, ['tieu_de' => 'Đã sửa', 'tom_tat' => null, 'xuat_ban_luc' => '2026-10-16 10:00:37'], $admin)->assertOk();
-        $this->assertDatabaseHas('tin_tuc', ['id' => $id, 'xuat_ban_luc' => '2026-10-16 10:00:37', 'tom_tat' => null]);
-        $this->api('GET', '/public/tin-tuc')->assertOk()->assertJsonCount(0, 'data.items');
-        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-10-16 10:00:37', 'UTC'));
-        $this->api('GET', '/public/tin-tuc')->assertOk()->assertJsonPath('data.items.0.tieu_de', 'Đã sửa');
+        $this->assertSame('2026-10-16T09:59:00.000000Z', $post->json('data.xuat_ban_luc'));
+        $this->assertSame('tin-hp', $post->json('data.duong_dan'));
+        $this->assertSame('Nội dung', $post->json('data.tom_tat'));
+        $this->api('GET', '/public/tin-tuc')->assertOk()->assertJsonCount(1, 'data.items');
+        $this->api('PUT', '/noi-dung/tin-tuc/'.$id, ['tieu_de' => 'Đã sửa'], $admin)->assertOk();
+        $this->assertDatabaseHas('tin_tuc', ['id' => $id, 'xuat_ban_luc' => '2026-10-16 09:59:00', 'duong_dan' => 'tin-hp']);
+        $this->api('POST', '/noi-dung/tin-tuc', ['tieu_de' => 'Tin HP', 'noi_dung' => 'Bản nháp'], $admin)
+            ->assertCreated()->assertJsonPath('data.duong_dan', 'tin-hp-2')->assertJsonPath('data.trang_thai', 'NHAP')->assertJsonPath('data.xuat_ban_luc', null);
     }
 
     public function test_content_endpoints_reject_guests_staff_and_students_for_reads_and_writes(): void
@@ -163,7 +164,7 @@ class ContentManagementTest extends TestCase
         $this->api('DELETE', '/noi-dung/dich-vu/'.$id, [], $this->token('STAFF'))->assertForbidden();
     }
 
-    public function test_news_requires_active_category_and_publish_time(): void
+    public function test_news_publishes_without_manual_time_or_active_category(): void
     {
         $admin = $this->token();
         $category = $this->api('POST', '/noi-dung/danh-muc-tin', ['ten_danh_muc' => 'Du học', 'duong_dan' => 'du-hoc'], $admin)->assertCreated();
@@ -172,12 +173,12 @@ class ContentManagementTest extends TestCase
         $created = $this->api('POST', '/noi-dung/tin-tuc', $payload, $admin)->assertCreated();
         $id = $created->json('data.id');
         $this->api('GET', '/public/tin-tuc')->assertOk()->assertJsonCount(0, 'data.items');
-        $this->api('PUT', '/noi-dung/tin-tuc/'.$id, ['trang_thai' => 'CONG_KHAI'], $admin)->assertUnprocessable()->assertJsonValidationErrors('xuat_ban_luc');
+        $this->api('PUT', '/noi-dung/tin-tuc/'.$id, ['trang_thai' => 'CONG_KHAI'], $admin)->assertOk();
         $this->api('PUT', '/noi-dung/tin-tuc/'.$id, ['trang_thai' => 'CONG_KHAI', 'xuat_ban_luc' => now()->subMinute()->format('Y-m-d H:i:s')], $admin)->assertOk();
         $this->api('GET', '/public/tin-tuc')->assertOk()->assertJsonPath('data.items.0.duong_dan', 'thong-tin-moi')->assertJsonMissingPath('data.items.0.nguoi_tao_id');
         $this->api('GET', '/public/tin-tuc/thong-tin-moi')->assertOk()->assertJsonPath('data.tieu_de', 'Thông tin mới')->assertJsonMissingPath('data.nguoi_tao_id');
         $this->api('PUT', '/noi-dung/danh-muc-tin/'.$categoryId, ['trang_thai' => 'NGUNG_HOAT_DONG'], $admin)->assertOk();
-        $this->api('GET', '/public/tin-tuc')->assertOk()->assertJsonCount(0, 'data.items');
+        $this->api('GET', '/public/tin-tuc')->assertOk()->assertJsonCount(1, 'data.items');
         $this->api('DELETE', '/noi-dung/danh-muc-tin/'.$categoryId, [], $admin)->assertConflict();
     }
 }

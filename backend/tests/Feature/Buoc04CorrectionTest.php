@@ -20,7 +20,7 @@ class Buoc04CorrectionTest extends \Tests\Support\Buoc02TestCase
         $url='/ho-so-du-hoc/'.$this->file->id.'/buoc-02';
         $this->api('PATCH',$url,['thao_tac'=>'LUU','phien_ban'=>Buoc02::stage($this->file)->phien_ban,'chuong_trinh_ids'=>[1,2]],$this->student)->assertOk();
         foreach(DangKyTruong::all() as $row)$this->api('PATCH',$url,['thao_tac'=>'DUYET','phien_ban'=>Buoc02::stage($this->file)->phien_ban,'dang_ky_id'=>$row->id],$this->staff)->assertOk();
-        $this->choose()->assertOk();$this->readyPaper();$this->receive()->assertOk();$this->stage('HOAN_THIEN_HO_SO')->assertOk();
+        $this->choose()->assertOk();$this->readyPaper();$this->receive()->assertOk();$this->completeStep03();
         $this->eligible=now()->startOfSecond();
         $this->travelTo(now()->addDays(5));
         [$this->school,$this->otherSchool]=DangKyTruong::orderBy('id')->get()->all();

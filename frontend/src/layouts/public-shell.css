@@ -1,0 +1,87 @@
+/* Shared HP shell. Public page contents and Admin keep their own theme. */
+.hp-public-shell > .hp-site-header,
+.hp-public-shell .hp-footer,
+.hp-workspace-shell {
+  --brand-primary: #0068c9;
+  --brand-primary-hover: #004da7;
+  --brand-primary-rgb: 0, 104, 201;
+  --ink: #082c69;
+  --muted: #425b79;
+  --accent: #008ce9;
+}
+.hp-public-shell > .hp-site-header .container,
+.hp-public-shell .hp-footer > .container { max-width: 1240px; }
+
+.hp-public-shell > .hp-site-header .topbar { padding: 5px 0; background: linear-gradient(100deg, #0058b6, #008ee5, #0058b6); font-size: 11px; letter-spacing: 0; }
+.hp-public-shell > .hp-site-header .navbar { min-height: 86px; border-bottom: 1px solid #e4f0fb; }
+.hp-public-shell > .hp-site-header .brand-logo { width: 70px; }
+.hp-public-shell > .hp-site-header .navbar .nav-link { color: #102951; font-size: 13px; }
+.hp-public-shell > .hp-site-header .navbar .nav-link.active { color: #0056cb; }
+.hp-public-shell > .hp-site-header .navbar .nav-link.active::after { background: #0068db; width: calc(100% - 16px); }
+.hp-public-shell > .hp-site-header .nav-actions .btn { border-radius: 24px; }
+.hp-public-shell > .hp-site-header .nav-actions .btn-primary { background: linear-gradient(120deg, #008fe9, #0055b5); border-color: transparent; box-shadow: 0 3px 8px #0073cf20; }
+.hp-public-shell > .hp-site-header .nav-actions .btn-outline-primary { border-color: #afd5f7; }
+
+@media (min-width: 992px) {
+  .hp-public-shell > .hp-site-header .hp-header-tools { order: 3; margin-left: 18px; }
+}
+
+@media (max-width: 991.98px) {
+  .hp-public-shell > .hp-site-header .navbar { min-height: 76px; }
+  .hp-public-shell > .hp-site-header .brand-logo { width: 60px; }
+  .hp-public-shell > .hp-site-header .navbar .nav-link.active::after { left: 0; width: 32px; }
+}
+
+
+
+
+
+@media (max-width: 767.98px) {
+  .hp-public-shell > .hp-site-header .container,
+  .hp-public-shell .hp-footer > .container { padding-left: 18px; padding-right: 18px; }
+}
+
+/* Existing student/staff navigation and workspace components, without changing menus. */
+.hp-workspace-shell { background: #f5fbff; color: var(--ink); font-family: var(--bs-body-font-family); }
+.hp-workspace-shell > main { min-width: 0; }
+.hp-workspace-shell > .hp-dossier-nav {
+  width: calc(100% - 48px);
+  margin-top: 16px;
+  padding: 10px 12px;
+  gap: 8px;
+  border: 1px solid #d6e9fb;
+  border-radius: 18px;
+  background: linear-gradient(120deg, #fff, #f0f8ff);
+  box-shadow: 0 3px 12px #0068c90a;
+}
+.hp-workspace-shell > .hp-dossier-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 10px 18px; border-radius: 24px; color: #174a83; font-weight: 600; }
+.hp-workspace-shell > .hp-dossier-nav a:hover { background: #e2f1ff; color: #004da7; }
+.hp-workspace-shell > .hp-dossier-nav a.active { background: linear-gradient(120deg, #008fe9, #0055b5); color: #fff; box-shadow: 0 3px 8px #0073cf20; }
+.hp-workspace-shell > main :is(.hp-workspace, .hp-notifications-page) { color: var(--ink); }
+.hp-workspace-shell > main :is(.hp-workspace-heading h1, .dashboard-page > h1, .hp-notifications-page h1, .student-profile > header h2) { font-family: inherit; color: var(--ink); font-weight: 750; letter-spacing: -.6px; }
+.hp-workspace-shell > main :is(.hp-workspace-heading p, .hp-workspace-hint, .hp-notifications-page > header > p:last-child) { color: var(--muted); }
+.hp-workspace-shell > main :is(.hp-workspace-section, .profile-panel, .timeline-panel, .dk-panel, .notifications-full-page .document-notifications-panel) { border-color: #d6e9fb; border-radius: 18px; box-shadow: 0 3px 12px #0068c90a; }
+.hp-workspace-shell > main .timeline-panel { --tl-ink: #082c69; --tl-muted: #425b79; --tl-line: #d6e9fb; --tl-blue: #0068c9; }
+.hp-workspace-shell > main .hp-workspace-metrics button { background: linear-gradient(135deg, #fff, #eaf5ff); border-color: #c9e1f8; border-radius: 16px; color: #073379; }
+.hp-workspace-shell > main .hp-workspace-metrics button:hover { background: #e2f1ff; border-color: #73b9ed; }
+.hp-workspace-shell > main .hp-workspace-metrics strong { color: #0068c9; }
+.hp-workspace-shell > main .hp-dossier-list article { border-color: #d6e9fb; border-radius: 14px; background: #fff; }
+.hp-workspace-shell > main .hp-dossier-list .is-selected { border-color: #75b7ed; background: #edf7ff; }
+.hp-workspace-shell > main .hp-progress progress { accent-color: #0068c9; }
+.hp-workspace-shell > main .btn { border-radius: 24px; font-family: inherit; }
+.hp-workspace-shell > main .btn-primary { background-image: linear-gradient(120deg, #0085db, #0055b5); border-color: transparent; }
+.hp-workspace-shell > main .btn-primary:hover { background-image: linear-gradient(120deg, #0069bf, #004497); }
+.hp-workspace-shell > main .btn-outline-primary { --bs-btn-border-color: #9bc8ee; }
+.hp-workspace-shell > main :is(.form-control, .form-select) { border-radius: 10px; }
+.hp-workspace-shell > main .notification-filters { background: #eaf5ff; border-radius: 24px; }
+.hp-workspace-shell > main .notification-filters button { border-radius: 20px; color: #174a83; }
+.hp-workspace-shell > main .notification-filters .is-active { background: #0068c9; color: #fff; }
+.hp-workspace-shell > main .notifications-full-page li { border-color: #d6e9fb; border-radius: 14px; }
+.hp-workspace-shell > main .notifications-full-page li.is-unread { border-left-color: #0079d6; }
+.hp-workspace-shell > .hp-dossier-nav a:focus-visible,
+.hp-workspace-shell > main :is(a, button, input, select, textarea):focus-visible { outline: 3px solid #008ce9; outline-offset: 3px; }
+@media (max-width: 767.98px) {
+  .hp-workspace-shell > .hp-dossier-nav { width: calc(100% - 36px); gap: 4px; padding: 6px; border-radius: 16px; }
+  .hp-workspace-shell > .hp-dossier-nav a { justify-content: center; flex: 1 1 auto; padding: 8px 12px; font-size: 13px; }
+  .hp-workspace-shell > main .btn { min-height: 44px; }
+}

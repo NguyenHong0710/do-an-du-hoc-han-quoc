@@ -87,13 +87,16 @@ class ChecklistGiayTo
             if (XacNhanDanhSachGiayTo::classify($doc)['nhom'] !== 'DAT') throw \Illuminate\Validation\ValidationException::withMessages(['giay_to' => 'Duyệt file scan trước khi yêu cầu bản giấy.']);
             $paper = TiepNhanGiayTo::paper($doc);
             $after = ['so_ban_can_nop' => (int) $data['so_ban_can_nop'], 'huong_dan_nop' => trim($data['huong_dan_nop'] ?? '')];
-            if ($paper['du_ban'] && $paper['ban_giay_hop_le'] === true) return;
             if (TiepNhanGiayTo::paperRequested($doc) && $after === \Illuminate\Support\Arr::only($paper, array_keys($after))) return;
             QuyenGiayTo::revision($doc, (int) $data['phien_ban_cap_nhat']);
             $doc->so_ban_can_nop = $after['so_ban_can_nop'];$doc->huong_dan_nop = $after['huong_dan_nop'];
+            // New instructions require a fresh physical review; keep received quantities/history.
+            $before = [...\Illuminate\Support\Arr::only($paper, array_keys($after)), 'ban_giay_hop_le' => $paper['ban_giay_hop_le']];
+            $doc->ban_giay_hop_le = false;
+            $after['ban_giay_hop_le'] = false;
             $doc->nguoi_cap_nhat_id = $user->id;$doc->save();
             $message = 'Vui lòng nộp bản giấy: '.$after['so_ban_can_nop'].' bản. '.$after['huong_dan_nop'].' Chỉ bổ sung phần còn thiếu; không nộp lại phần HP đã tiếp nhận hợp lệ.';
-            $event = TiepNhanGiayTo::history($doc, $user, 'YEU_CAU_BAN_GIAY', \Illuminate\Support\Arr::only($paper, array_keys($after)), $after, $message);
+            $event = TiepNhanGiayTo::history($doc, $user, 'YEU_CAU_BAN_GIAY', $before, $after, $message);
             ThongBaoGiayTo::publish($file, $doc, $event, $user);
         }, 3);
     }

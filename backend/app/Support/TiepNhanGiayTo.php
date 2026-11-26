@@ -30,10 +30,26 @@ class TiepNhanGiayTo
         $required = $doc->so_ban_can_nop ?? $one?->so_can_nop;
         $received = $doc->so_ban_da_nhan ?? $one?->so_da_nhan;
         $valid = $doc->ban_giay_hop_le;
+        // The former single-document form confirmed a total and validity without
+        // updating copy rows. Honour that recorded receipt, not stale copy counts.
+        // Typed batch receipts keep enforcing every per-type requirement.
+        $receipt = $doc->lichSu()->where('su_kien', 'NHAN_BAN')->latest('id')->sharedLock()->first();
+        $after = $receipt?->chi_tiet_sau['yeu_cau'] ?? [];
+        $before = $receipt?->chi_tiet_truoc['yeu_cau'] ?? [];
+        $confirmedTotal = $valid === true && $doc->so_ban_da_nhan !== null
+            && ($legacy->isEmpty() || $legacy->sum('so_da_nhan') !== $received)
+            && ($after['so_ban_da_nhan'] ?? null) === $received && ($after['ban_giay_hop_le'] ?? null) === true
+            && !($after['tiep_nhan_theo_lo'] ?? false)
+            && (!array_key_exists('ban_giay', $after) || ($before['ban_giay'] ?? []) === $after['ban_giay']);
+        $enough = $required !== null && ($required === 0 || ($received !== null && $received >= $required))
+            && ($confirmedTotal || $legacy->every(fn ($copy) => $copy->so_can_nop === null || ($copy->so_da_nhan ?? 0) >= $copy->so_can_nop));
         return ['so_ban_can_nop' => $required, 'so_ban_da_nhan' => $received,
             'huong_dan_nop' => $doc->huong_dan_nop ?? ($one?->loai_ban ?? ''), 'ban_giay_hop_le' => $valid,
-            'du_ban' => $required !== null && ($required === 0 || ($received !== null && $received >= $required)),
-            'can_ra_soat_ban_cu' => $doc->so_ban_da_nhan === null && $legacy->count() > 1,
+            'du_ban' => $enough,
+            'xac_nhan_theo_tong' => $confirmedTotal && $legacy->isNotEmpty(),
+            'ban_giay' => $legacy->map(fn ($r) => $r->only(['loai_ban', 'so_can_nop', 'so_da_nhan']))->all(),
+            'dung_loai_xu_ly' => $confirmedTotal || $legacy->isEmpty() || $legacy->contains(fn ($r) => ($r->so_da_nhan ?? 0) > 0 && in_array($r->loai_ban, ['BAN_GOC', 'BAN_SAO_CONG_CHUNG', 'Bản gốc', 'Bản sao công chứng', 'Bản sao chứng thực', 'Bản công chứng'], true)),
+            'can_ra_soat_ban_cu' => !$confirmedTotal && $doc->so_ban_da_nhan === null && $legacy->count() > 1,
             'ban_cu' => $legacy->map(fn ($r) => $r->only(['loai_ban', 'so_can_nop', 'so_da_nhan']))->all()];
     }
 
@@ -45,7 +61,7 @@ class TiepNhanGiayTo
 
     public static function requested($doc): bool
     {
-        return $doc->yeu_cau_nop === true && $doc->yeu_cau_nop_luc !== null;
+        return $doc->yeu_cau_nop === true; // Saving the checklist is the scan submission request.
     }
 
     public static function paperRequested($doc): bool
@@ -59,6 +75,22 @@ class TiepNhanGiayTo
         }
         // A previously sent combined request remains valid; never make the student resubmit.
         return self::requested($doc) && hash_equals(self::requestSource($doc), $doc->yeu_cau_nop_nguon ?? '');
+    }
+
+    public static function requestPaperAfterApproval($doc, $user, array $data = [])
+    {
+        if (!self::ready() || $doc->yeu_cau_nop !== true) return null;
+        $paper = self::paper($doc);
+        if (self::paperRequested($doc) || ($paper['du_ban'] && ($paper['so_ban_can_nop'] === 0 || $paper['ban_giay_hop_le'] === true))) return null;
+        // Quantities already agreed with HP always win. Never invent a default count.
+        if ($paper['so_ban_can_nop'] === null && isset($data['so_ban_can_nop'])) $doc->so_ban_can_nop = (int) $data['so_ban_can_nop'];
+        if (!$paper['huong_dan_nop'] && !empty($data['huong_dan_nop'])) $doc->huong_dan_nop = trim($data['huong_dan_nop']);
+        $doc->save();
+        $after = self::paper($doc);
+        $message = 'File scan hợp lệ. Vui lòng nộp bản giấy tại HP.'
+            .($after['so_ban_can_nop'] === null ? ' HP sẽ xác nhận số lượng bản cần nộp.' : ' Số lượng yêu cầu: '.$after['so_ban_can_nop'].' bản.')
+            .' '.$after['huong_dan_nop'].' Chỉ bổ sung phần còn thiếu; giữ nguyên phần HP đã tiếp nhận.';
+        return self::history($doc, $user, 'YEU_CAU_BAN_GIAY', $paper, $after, $message);
     }
 
     public static function stampGroup($doc): ?string
@@ -78,7 +110,10 @@ class TiepNhanGiayTo
         $action = $doc->yeu_cau_nop !== true ? null : ($scan ? ($complete ? 'XU_LY' : ($paperRequested ? 'NHAN_BAN' : 'YEU_CAU_BAN_GIAY'))
             : (in_array($doc->trang_thai, ['SUBMITTED', 'PROCESSING'], true) ? 'DUYET'
                 : ($requested || $doc->trang_thai === 'NEEDS_SUPPLEMENT' ? 'CHO_FILE' : 'YEU_CAU_FILE')));
-        return [...$paper, ...self::rules($doc), 'da_yeu_cau_nop' => $requested, 'da_yeu_cau_ban_giay' => $paperRequested,
+        $paperState = $doc->yeu_cau_nop !== true || $paper['so_ban_can_nop'] === 0 ? 'KHONG_AP_DUNG'
+            : ($complete ? 'DA_NHAN_DU' : (($paper['so_ban_da_nhan'] ?? 0) > 0
+                ? ($paper['du_ban'] ? 'CHO_XAC_NHAN_HOP_LE' : 'MOT_PHAN') : 'CHUA_NOP'));
+        return [...$paper, ...self::rules($doc), 'trang_thai_ban_giay_hieu_luc' => $paperState, 'da_yeu_cau_nop' => $requested, 'da_yeu_cau_ban_giay' => $paperRequested,
             'hanh_dong_chinh' => $action, 'yeu_cau_nop_luc' => $doc->yeu_cau_nop_luc,
             'trang_thai_tiep_nhan' => $state, 'nhom_tem' => self::stampGroup($doc), 'scan_da_duyet' => $scan];
     }

@@ -1,9 +1,11 @@
+import { useAdminDocumentUI } from './DocumentPresentationContext.js'
 import { useEffect, useRef, useState } from 'react'
 import api from '../../api/client.js'
 import { giayToApi } from './giayTo.js'
 import { loiDangKy } from '../registrations/dangKyTruong.js'
 
 export default function DocumentChecklist({ hoSoId, items, enabled, signature, onSaved, children }) {
+  const admin = useAdminDocumentUI()
   const [draft, setDraft] = useState(null), [busy, setBusy] = useState(false), [error, setError] = useState(''), [blocked, setBlocked] = useState(false)
   const pending = useRef(false), all = useRef(null)
   const stale = draft && draft.signature !== signature
@@ -24,7 +26,7 @@ export default function DocumentChecklist({ hoSoId, items, enabled, signature, o
     finally { pending.current = false; setBusy(false) }
   }
   return <>
-    {enabled && !draft && <button type="button" className="btn btn-outline-primary btn-sm" onClick={() => { setError(''); setBlocked(false); setDraft({ signature, rows: items.map(doc => ({ id: doc.id, phien_ban_cap_nhat: doc.phien_ban_cap_nhat, yeu_cau_nop: doc.yeu_cau_nop === true })) }) }}>Chọn giấy tờ cần nộp</button>}
+    <div className={admin ? "b03-section-heading hp-doc-list-heading" : undefined}>{admin && <h3>Danh sách giấy tờ</h3>}{enabled && !draft && <button type="button" className="btn btn-outline-primary btn-sm" onClick={() => { setError(''); setBlocked(false); setDraft({ signature, rows: items.map(doc => ({ id: doc.id, phien_ban_cap_nhat: doc.phien_ban_cap_nhat, yeu_cau_nop: doc.yeu_cau_nop === true })) }) }}>Chọn giấy tờ cần nộp</button>}</div>
     {draft && <div className="b03-checklist-tools">
       <label className="b03-check-option"><input ref={all} type="checkbox" checked={draft.rows.length > 0 && selected === draft.rows.length} disabled={busy || stale || blocked || !enabled} onChange={e => setDraft(old => ({ ...old, rows: old.rows.map(row => ({ ...row, yeu_cau_nop: e.target.checked })) }))} /> Chọn tất cả / Bỏ chọn tất cả</label>
       <p>{selected}/{draft.rows.length} giấy tờ được chọn. Chỉ lưu khi nhấn “Lưu danh sách”; bỏ chọn vẫn giữ file, số bản đã nhận và lịch sử.</p>

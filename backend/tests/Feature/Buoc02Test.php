@@ -113,7 +113,7 @@ class Buoc02Test extends Buoc02TestCase
         [$one,$two]=DangKyTruong::orderBy('id')->get()->all();
         $this->submit($one)->assertUnprocessable()->assertJsonValidationErrors('buoc_03');
         $this->choose()->assertOk();$this->readyPaper();$this->receive()->assertOk();
-        $this->stage('HOAN_THIEN_HO_SO')->assertOk();
+        $this->completeStep03();
         $this->assertTrue($this->review()['hoan_thanh']);
         $this->stage('NOP_HO_SO_TRUONG','PROCESSING')->assertUnprocessable();
         $this->submit($one)->assertOk();
@@ -124,9 +124,9 @@ class Buoc02Test extends Buoc02TestCase
         $this->act('LUU',['chuong_trinh_ids'=>[1,2]])->assertOk();
         $this->act('GUI_DUYET')->assertOk();
         $this->act('DUYET',['dang_ky_id'=>$two->id],$this->admin)->assertOk();
-        $this->receive(1)->assertOk();
+        $this->requestPaper(['so_ban_can_nop'=>4])->assertOk();
         $this->submit($two)->assertUnprocessable()->assertJsonValidationErrors('buoc_03');
-        $this->receive()->assertOk();$this->stage('HOAN_THIEN_HO_SO')->assertOk();
+        $this->receive(4)->assertOk();$this->completeStep03();
         $this->submit($two)->assertOk();
         $this->assertCount(1,Buoc02::occupied($this->file));
         $this->assertSame(1,$one->fresh()->thu_tu_uu_tien);
@@ -139,7 +139,7 @@ class Buoc02Test extends Buoc02TestCase
         $review=$this->api('GET',$url.'/ra-soat',[],$this->staff)->assertOk()->json('data');
         $payload=['loai'=>'LAN_DAU','ma_ra_soat'=>$review['ma_ra_soat'],'ma_chong_trung'=>(string)\Illuminate\Support\Str::uuid(),'nop_luc'=>now()->toIso8601String(),'xac_nhan_nop_thuc_te'=>true];
         $this->api('POST',$url,$payload,$this->staff)->assertUnprocessable()->assertJsonValidationErrors('buoc_03');
-        $this->choose()->assertOk();$this->readyPaper();$this->receive()->assertOk();$this->stage('HOAN_THIEN_HO_SO')->assertOk();
+        $this->choose()->assertOk();$this->readyPaper();$this->receive()->assertOk();$this->completeStep03();
         $this->api('POST',$url,$payload,$this->staff)->assertConflict()->assertJsonPath('message','Trường chưa được phê duyệt tại Bước 02.');
         $this->act('GUI_DUYET')->assertOk();$this->act('DUYET',['dang_ky_id'=>$row->id],$this->staff)->assertOk();
         $review=$this->api('GET',$url.'/ra-soat',[],$this->staff)->assertOk()->json('data');
@@ -199,7 +199,7 @@ class Buoc02Test extends Buoc02TestCase
         // Two different programmes at one school consume a single school slot.
         DB::table('chuong_trinh_truong')->where('id',2)->update(['truong_id'=>1,'thang_nhap_hoc'=>9]);
         $this->approveBoth();
-        $this->choose()->assertOk();$this->readyPaper();$this->receive()->assertOk();$this->stage('HOAN_THIEN_HO_SO')->assertOk();
+        $this->choose()->assertOk();$this->readyPaper();$this->receive()->assertOk();$this->completeStep03();
         [$one,$two]=DangKyTruong::orderBy('id')->get()->all();
         // Move approval forward while keeping B03 completion earlier.
         $this->travel(2)->minutes();

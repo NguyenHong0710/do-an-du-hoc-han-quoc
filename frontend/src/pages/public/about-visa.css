@@ -1,0 +1,28 @@
+.about-b-visa { min-width: 0; padding: 30px 24px 22px; color: #082c69; border: 1px solid #cfe5fa; border-radius: 26px; background: linear-gradient(140deg, #fff, #eaf6ff); box-shadow: 0 5px 12px #0064b40d; }
+.about-visa-heading { max-width: 880px; margin: 0 auto 24px; text-align: center; }
+.about-visa-eyebrow { display: inline-block; margin-bottom: 12px; color: #0069bd; font-size: 12px; font-weight: 750; letter-spacing: 2px; }
+.about-b-visa .about-visa-heading h2 { margin: 0; color: #082c69; font-size: clamp(23px, 2.4vw, 32px); line-height: 1.3; font-weight: 750; font-style: normal; }
+.about-visa-underline { display: block; width: 84px; height: 5px; margin: 14px auto 16px; border-radius: 50%; background: #ffcb24; transform: rotate(-2deg); }
+.about-b-visa .about-visa-heading p { margin: 0; color: #405e7e; font-size: 16px; line-height: 1.7; white-space: pre-line; }
+.about-visa-track { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 54px) / 4); gap: 18px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: thin; scrollbar-color: #94c6ee transparent; padding-bottom: 10px; }
+.about-visa-slide, .about-visa-clone { min-width: 0; scroll-snap-align: start; }
+.about-visa-photo { margin: 0; }
+.about-b-visa .about-visa-photo img, .about-visa-image-error { display: block; width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: contain; border: 1px solid #d3e6f5; border-radius: 18px; background: #e2eff9; }
+.about-visa-image-error { display: grid; place-items: center; padding: 20px; text-align: center; }
+.about-visa-photo figcaption { margin-top: 10px; color: #405e7e; font-size: 14px; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+.about-visa-controls { display: flex; justify-content: center; align-items: center; gap: 20px; margin-top: 14px; }
+.about-visa-controls button { width: 44px; height: 44px; border: 1px solid #0072cc; border-radius: 50%; color: #fff; background: #006cc4; font-size: 23px; line-height: 1; }
+.about-visa-controls button:hover:not(:disabled) { background: #004f96; }
+.about-visa-controls button:disabled { opacity: .4; cursor: default; }
+.about-visa-track:focus-visible, .about-visa-controls button:focus-visible { outline: 3px solid #d89e00; outline-offset: 3px; }
+.about-visa-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 190px; padding: 28px 20px; border: 1px dashed #8abbe0; border-radius: 20px; background: #ffffff90; text-align: center; }
+.about-visa-empty svg { color: #1686d6; }
+.about-visa-empty strong { font-size: 18px; }
+.about-b-visa .about-visa-empty p { color: #526b83; font-size: 15px; margin: 0; }
+@media (max-width: 991px) { .about-visa-track { grid-auto-columns: calc((100% - 18px) / 2); } }
+@media (max-width: 575px) {
+  .about-b-visa { padding: 24px 16px 20px; border-radius: 22px; }
+  .about-visa-track { grid-auto-columns: 100%; }
+  .about-visa-heading { margin-bottom: 20px; }
+  .about-visa-empty { padding: 24px 14px; }
+}

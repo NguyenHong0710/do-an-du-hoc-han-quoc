@@ -8,11 +8,11 @@ import { fileURLToPath } from 'node:url'
 import { createServer } from 'vite'
 import react from '@vitejs/plugin-react'
 
-export async function buoc02Harness({ scenario = '', appRoutes = false } = {}) {
+export async function buoc02Harness({ scenario = '', appRoutes = false, migrated = false } = {}) {
   const storage=await mkdtemp(join(tmpdir(),'hp-buoc02-browser-'))
   for(const dir of ['framework/cache/data','framework/sessions','framework/views','logs'])await mkdir(join(storage,dir),{recursive:true})
   const root=fileURLToPath(new URL('../../',import.meta.url))
-  const php=spawn(process.env.PHP_BINARY || 'C:/xampp/php/php.exe',['tests/Support/buoc02-browser-api.php'],{cwd:fileURLToPath(new URL('../../../backend/',import.meta.url)),env:{...process.env,APP_ENV:'testing',BUOC02_TEST_STORAGE:storage,BUOC02_TEST_SCENARIO:scenario},windowsHide:true,stdio:['pipe','pipe','pipe']})
+  const php=spawn(process.env.PHP_BINARY || 'C:/xampp/php/php.exe',['tests/Support/buoc02-browser-api.php'],{cwd:fileURLToPath(new URL('../../../backend/',import.meta.url)),env:{...process.env,APP_ENV:'testing',BUOC02_TEST_STORAGE:storage,BUOC02_TEST_SCENARIO:scenario,BUOC02_TEST_JOURNEY:migrated?'1':'0'},windowsHide:true,stdio:['pipe','pipe','pipe']})
   const pending=[];let stderr='';php.stderr.on('data',c=>{stderr+=c})
   const reader=createInterface({input:php.stdout})
   const ready=new Promise((resolve,reject)=>pending.push({resolve,reject}))

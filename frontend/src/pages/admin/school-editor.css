@@ -1,0 +1,63 @@
+/* Only the shared add/edit school form uses this scope. */
+.hp-school-editor-page { width: 100%; min-width: 0; color: #263e53; font-size: 16px; line-height: 1.5; }
+.hp-school-editor-page > * { min-width: 0; max-width: 100%; }
+.hp-school-editor-page .hp-school-editor-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 20px; padding: 24px 26px; margin-bottom: 22px; border: 1px solid #2787be; border-radius: 16px; background: linear-gradient(115deg, #176b9a, #2479a8); color: #fff; box-shadow: 0 5px 18px #244d7014; }
+.hp-school-editor-heading > div { flex: 1 1 450px; min-width: 0; }
+.hp-school-editor-page .hp-school-editor-eyebrow { font-size: 14px; font-weight: 600; letter-spacing: .4px; margin: 0 0 8px; }
+.hp-school-editor-page .hp-school-editor-heading h1 { color: #fff; font-size: 30px; margin: 0 0 8px; }
+.hp-school-editor-page :is(.hp-school-editor-name,.hp-school-editor-note) { font-size: 16px; margin: 0; color: #fff; overflow-wrap: anywhere; }
+.hp-school-editor-page .hp-school-editor-name { font-weight: 600; }
+.hp-school-editor-page .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; font-weight: 600; min-height: 44px; padding: 9px 14px; border-radius: 8px; line-height: 1.5; }
+.hp-school-editor-page .hp-school-editor-back { background: #ffffff10; color: #fff; border-color: #ffffffb3; }
+.hp-school-editor-page .hp-school-editor-back:hover { background: #ffffff26; }
+.hp-school-editor-page :is(.industry-icon,.hp-school-form-icon) { width: 18px; height: 18px; flex-shrink: 0; }
+.hp-school-editor-page :is(a,button,input,select,textarea):focus-visible { outline: 3px solid #2787be; outline-offset: 3px; }
+.hp-school-editor-page .hp-school-editor-heading a:focus-visible { outline-color: #fff; }
+.hp-school-editor-page .hp-school-form, .hp-school-editor-page fieldset { min-width: 0; }
+.hp-school-editor-page .hp-school-required-note { font-size: 14px; color: #526779; margin: 0 0 14px; }
+.hp-school-editor-page .hp-school-form-section { min-width: 0; padding: 22px; margin-bottom: 20px; background: #fff; border: 1px solid #d5e5ef; border-radius: 16px; box-shadow: 0 3px 12px #244d7009; }
+.hp-school-editor-page .hp-school-form-section > h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 20px; color: #264e6a; font-size: 20px; font-weight: 650; line-height: 1.4; }
+.hp-school-editor-page .hp-school-section-icon { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 34px; height: 34px; border-radius: 9px; background: #eaf3fc; color: #21658f; }
+.hp-school-editor-page .hp-school-section-icon svg { width: 20px; height: 20px; }
+.hp-school-editor-page .hp-school-basic-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px 22px; }
+.hp-school-editor-page .hp-school-field { min-width: 0; }
+.hp-school-editor-page .form-label { font-size: 15px; font-weight: 600; margin-bottom: 8px; color: #3d556a; }
+.hp-school-editor-page .form-control, .hp-school-editor-page .form-select { font-size: 16px; min-height: 46px; border-color: #becfdb; border-radius: 8px; width: 100%; min-width: 0; }
+.hp-school-editor-page textarea.form-control { resize: vertical; line-height: 1.6; }
+.hp-school-editor-page .form-control::placeholder { color: #627587; }
+.hp-school-editor-page .form-text { font-size: 14px; line-height: 1.5; color: #526779; margin: 8px 0 0; }
+.hp-school-editor-page .hp-school-contact-fields { display: grid; gap: 18px; }
+.hp-school-editor-page .hp-school-image-layout { display: grid; grid-template-columns: minmax(0,360px) minmax(0,1fr); align-items: center; gap: 24px; }
+.hp-school-editor-page .hp-school-image-preview { width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid #d5e5ef; border-radius: 12px; background: #f3f8fc; }
+.hp-school-editor-page .hp-school-image-preview img { width: 100%; height: 100%; display: block; object-fit: contain; }
+.hp-school-editor-page .hp-school-image-placeholder { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: #526779; font-size: 15px; padding: 18px; text-align: center; }
+.hp-school-editor-page .hp-school-image-placeholder svg { width: 32px; height: 32px; color: #527e9b; }
+.hp-school-editor-page .hp-school-image-controls { min-width: 0; }
+.hp-school-editor-page .hp-school-image-caption { font-size: 16px; font-weight: 600; color: #264e6a; margin: 0 0 12px; }
+.hp-school-editor-page .hp-school-image-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.hp-school-editor-page .hp-school-image-filename { font-size: 14px; color: #526779; overflow-wrap: anywhere; margin: 10px 0 0; }
+.hp-school-editor-page .hp-school-image-cancel { color: #526779; border: 1px solid #becfdb; background: #fff; }
+.hp-school-editor-page .hp-school-image-cancel:hover { background: #f3f8fc; }
+.hp-school-editor-page .invalid-feedback, .hp-school-editor-page #school-image-error { font-size: 14px; line-height: 1.5; color: #a72d3e; }
+.hp-school-editor-page #school-image-error { margin: 8px 0 0; }
+.hp-school-editor-page .alert { font-size: 15px; overflow-wrap: anywhere; }
+.hp-school-editor-page [aria-invalid=true] { border-color: #ba4053; background: #fff9fa; }
+.hp-school-editor-page .btn-primary { background: #1c719f; border-color: #1c719f; }
+.hp-school-editor-page .btn-primary:hover { background: #155b82; }
+.hp-school-editor-page .btn-outline-primary { color: #21658f; border-color: #aecadd; background: #fff; }
+.hp-school-editor-page .btn-outline-primary:hover { background: #edf6ff; }
+.hp-school-editor-page .hp-school-save-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px; }
+@media (max-width: 1199.98px) {
+  .hp-school-editor-page .hp-school-image-layout { grid-template-columns: minmax(0,300px) minmax(0,1fr); gap: 18px; }
+}
+@media (max-width: 767.98px) {
+  .hp-school-editor-page .hp-school-basic-grid { grid-template-columns: minmax(0,1fr); }
+  .hp-school-editor-page .hp-school-image-layout { grid-template-columns: minmax(0,1fr); }
+  .hp-school-editor-page .hp-school-image-preview { max-width: 420px; }
+  .hp-school-editor-page .hp-school-editor-heading { padding: 22px; }
+  .hp-school-editor-page .hp-school-editor-heading h1 { font-size: 28px; }
+  .hp-school-editor-page .hp-school-editor-back { width: 100%; }
+  .hp-school-editor-page .hp-school-form-section { padding: 18px; }
+  .hp-school-editor-page .hp-school-save-actions { flex-direction: column; }
+  .hp-school-editor-page .hp-school-save-actions .btn { width: 100%; }
+}

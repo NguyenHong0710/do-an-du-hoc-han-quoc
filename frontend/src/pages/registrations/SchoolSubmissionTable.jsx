@@ -9,7 +9,7 @@ const currentStatus = row => row.trang_thai === 'CHO_PHONG_VAN' ? 'DA_NOP' : row
 const showDate = value => value ? new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value)) : '—'
 const localDate = value => { if (!value) return ''; const date = new Date(value); return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,19) }
 
-export default function SchoolSubmissionTable({ hoSoId, result, editable, onSaved }) {
+export default function SchoolSubmissionTable({ hoSoId, result, editable, onSaved, onReload, readOnlyIds = [] }) {
   const active = result.items.filter(row => row.trang_thai_phe_duyet === 'DA_DUYET' || row.ngay_nop || ['DA_NOP','CHO_PHONG_VAN','DAU','TRUOT'].includes(row.trang_thai))
     .sort((a,b) => (a.thu_tu_uu_tien ?? Infinity) - (b.thu_tu_uu_tien ?? Infinity) || a.id-b.id)
   return <div className="b04-workspace">
@@ -21,15 +21,15 @@ export default function SchoolSubmissionTable({ hoSoId, result, editable, onSave
           <td data-label="Trạng thái"><span className={`b04-status b04-${currentStatus(row)}`}>{statuses[currentStatus(row)] || 'Chưa nộp'}</span></td>
           <td data-label="Ngày nộp"><time dateTime={row.ngay_nop || undefined}>{showDate(row.ngay_nop)}</time></td>
           <td data-label={row.trang_thai === 'DAU' ? 'Ngày đậu' : row.trang_thai === 'TRUOT' ? 'Ngày trượt' : 'Ngày có kết quả'}>{row.ngay_ket_qua && <small className="b04-result-label">{row.trang_thai === 'DAU' ? 'Ngày đậu' : row.trang_thai === 'TRUOT' ? 'Ngày trượt' : 'Ngày có kết quả'}</small>}<time dateTime={row.ngay_ket_qua || undefined}>{showDate(row.ngay_ket_qua)}</time></td>
-          {editable && <td data-label="Cập nhật">{row.trang_thai_phe_duyet === 'DA_DUYET' && !row.ket_thuc_theo_duoi_luc && (['CHUAN_BI','DA_NOP','CHO_PHONG_VAN'].includes(row.trang_thai) || result.buoc_04?.dinh_chinh_san_sang && ['DAU','TRUOT'].includes(row.trang_thai))
-            ? <SchoolStatusForm key={`${row.id}:${row.phien_ban_cap_nhat}:${row.trang_thai}`} hoSoId={hoSoId} row={row} ready={result.buoc_04?.buoc_03_hoan_thanh === true} canCorrect={result.buoc_04?.dinh_chinh_san_sang === true} onSaved={onSaved}/>
+          {editable && <td data-label="Cập nhật">{!readOnlyIds.includes(row.id) && row.trang_thai_phe_duyet === 'DA_DUYET' && !row.ket_thuc_theo_duoi_luc && (['CHUAN_BI','DA_NOP','CHO_PHONG_VAN'].includes(row.trang_thai) || result.buoc_04?.dinh_chinh_san_sang && ['DAU','TRUOT'].includes(row.trang_thai))
+            ? <SchoolStatusForm key={`${row.id}:${row.phien_ban_cap_nhat}:${row.trang_thai}`} hoSoId={hoSoId} row={row} ready={result.buoc_04?.buoc_03_hoan_thanh === true} canCorrect={result.buoc_04?.dinh_chinh_san_sang === true} onSaved={onSaved} onReload={onReload}/>
             : <span className="text-muted">Chỉ xem</span>}</td>}
         </tr>)}</tbody>
       </table>}
   </div>
 }
 
-function SchoolStatusForm({ hoSoId, row, ready, canCorrect, onSaved }) {
+function SchoolStatusForm({ hoSoId, row, ready, canCorrect, onSaved, onReload }) {
   const id=useId(), current=currentStatus(row)
   const [next,setNext]=useState(current), [busy,setBusy]=useState(false), [blocked,setBlocked]=useState(false), [error,setError]=useState('')
   const originalSubmission=localDate(row.ngay_nop), originalResult=localDate(row.ngay_ket_qua)
@@ -69,7 +69,7 @@ function SchoolStatusForm({ hoSoId, row, ready, canCorrect, onSaved }) {
     </fieldset>
     {current==='CHUAN_BI' && !ready && <small>Cần hoàn thành Bước 03.</small>}
     {error && <p className="text-danger mt-2" role="alert">{error}</p>}
-    {blocked && <small>Hãy tải lại danh sách trước khi cập nhật tiếp.</small>}
+    {blocked && <button type="button" className="btn btn-outline-primary btn-sm" onClick={onReload}>Tải lại danh sách</button>}
   </form>
 }
 

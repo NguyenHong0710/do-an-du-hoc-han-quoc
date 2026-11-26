@@ -113,4 +113,94 @@ class Buoc03DefaultStampTest extends TiepNhanTestCase
         $this->assertTrue($this->review()['items'][2]['canh_bao_tem_cu']);
         $this->stage('XIN_TEM_VANG')->assertUnprocessable();
     }
+
+    public function test_guidance_belongs_to_each_default_document_and_never_counts_as_receipt(): void
+    {
+        $pair = $this->pair();
+        $guides = ['Cần bảng điểm Đại học', 'Cần bằng tốt nghiệp Đại học'];
+        foreach ($pair as $i => $doc) {
+            $this->doc = $doc;
+            $this->requestDoc()->assertOk(); $this->approvedFile();
+            $this->requestPaper(['huong_dan_nop' => $guides[$i]], $i ? $this->admin : $this->staff)->assertOk();
+            $this->assertFalse($this->doc->fresh()->ban_giay_hop_le);
+            $this->assertEquals(0, $this->doc->fresh()->so_ban_da_nhan);
+            $this->stage('XIN_TEM_VANG', 'PROCESSING')->assertUnprocessable();
+        }
+        foreach ([$this->student, $this->staff, $this->admin] as $user) {
+            $set = $this->api('GET', $this->base().'/quy-trinh-buoc-03', [], $user)->assertOk()->json('data.bo_tem');
+            $this->assertSame(['Học bạ THPT', 'Bằng tốt nghiệp THPT'], array_column($set['tai_lieu'], 'ten'));
+            $this->assertSame($guides, array_column($set['tai_lieu'], 'huong_dan_nop'));
+            $this->assertFalse($set['du_dieu_kien']);
+            $this->assertArrayNotHasKey('trinh_do_cao_nhat', $set);
+            $this->assertArrayNotHasKey('phien_ban_xac_nhan', $set);
+        }
+        $this->assertSame(0, DB::table('ghi_chu_ho_so')->count());
+        $this->assertSame(0, DB::table('lich_su_giay_to')->where('su_kien', 'CHON_BO_TEM')->count());
+        $this->assertSame(['HOC_BA', 'BANG_TOT_NGHIEP'], DB::table('loai_giay_to')->orderBy('id')->pluck('ma_loai')->all());
+    }
+
+    public function test_changed_guidance_preserves_receipts_and_requires_revalidation_before_stamps(): void
+    {
+        $this->prepareAcademic();
+        foreach (\App\Support\QuyTrinhBuoc03::MANUAL as $code) $this->stage($code)->assertOk();
+        $history = DB::table('lich_su_tien_do_ho_so')->orderBy('id')->get()->toJson();
+        $count = $this->doc->lichSu()->count();
+        $this->requestPaper(['huong_dan_nop' => 'Cần bảng điểm Đại học'])->assertOk();
+        $doc = $this->doc->fresh();
+        $this->assertSame(3, $doc->so_ban_da_nhan);
+        $this->assertFalse($doc->ban_giay_hop_le);
+        $this->assertSame($count + 1, $doc->lichSu()->count());
+        $this->assertSame($history, DB::table('lich_su_tien_do_ho_so')->orderBy('id')->get()->toJson());
+        $this->assertTrue($this->review()['buoc']['XIN_TEM_VANG']['can_ra_soat_lai']);
+        $this->assertTrue($this->review()['buoc']['XIN_TEM_TIM']['can_ra_soat_lai']);
+        $this->assertFalse($this->review()['hoan_thanh']);
+        $this->stage('XIN_TEM_VANG', 'PROCESSING')->assertUnprocessable();
+        $this->stage('XIN_TEM_TIM', 'PROCESSING')->assertUnprocessable();
+        $this->receive()->assertOk();
+        foreach (['DICH_THUAT', 'CONG_CHUNG'] as $action) $this->edit(['thao_tac' => $action, 'trang_thai' => 'COMPLETED'])->assertOk();
+        $this->stage('XIN_TEM_TIM')->assertUnprocessable();
+        foreach (\App\Support\QuyTrinhBuoc03::MANUAL as $code) $this->stage($code)->assertOk();
+        $this->assertTrue($this->review()['hoan_thanh']);
+        $eventCount = $doc->lichSu()->count();
+        $this->requestPaper(['huong_dan_nop' => 'Cần bảng điểm Đại học'])->assertOk();
+        $this->assertSame($eventCount, $doc->lichSu()->count());
+        $this->assertTrue($this->review()['hoan_thanh']);
+    }
+
+    public function test_guidance_write_keeps_role_assignment_revision_and_closed_file_guards(): void
+    {
+        $this->pair(); $this->readyPaper(); $this->receive()->assertOk();
+        $this->requestPaper(['huong_dan_nop' => 'Cần bảng điểm Đại học'], $this->student)->assertForbidden();
+        $this->requestPaper(['huong_dan_nop' => 'Cần bảng điểm Đại học'], $this->account('STAFF'))->assertNotFound();
+        $this->requestPaper(['huong_dan_nop' => 'Cần bảng điểm Đại học', 'phien_ban_cap_nhat' => 0])->assertConflict();
+        $this->assertTrue($this->doc->fresh()->ban_giay_hop_le);
+        $this->requestPaper(['huong_dan_nop' => 'Cần bảng điểm Đại học'], $this->admin)->assertOk();
+        $this->file->update(['trang_thai' => 'DA_DONG']);
+        $this->requestPaper(['huong_dan_nop' => 'Cần bản gốc'], $this->admin)->assertConflict();
+    }
+
+    public function test_profile_changes_do_not_switch_default_documents_or_invalidate_valid_stamp_evidence(): void
+    {
+        $this->prepareAcademic();
+        foreach (\App\Support\QuyTrinhBuoc03::MANUAL as $code) $this->stage($code)->assertOk();
+        $before = $this->review();
+        $student = $this->file->hocSinh()->firstOrFail();
+        $student->forceFill(['truong_da_tot_nghiep' => 'Trường Đại học kiểm thử', 'nam_tot_nghiep' => 2025,
+            'phien_ban_ho_so' => $student->phien_ban_ho_so + 1])->save();
+        $this->assertSame(json_encode($before, JSON_THROW_ON_ERROR), json_encode($this->review(), JSON_THROW_ON_ERROR));
+        $history = DB::table('lich_su_giay_to')->orderBy('id')->get()->toJson();
+        $this->stamp('DAI_HOC')->assertUnprocessable();
+        $this->assertSame($history, DB::table('lich_su_giay_to')->orderBy('id')->get()->toJson());
+    }
+
+    public function test_missing_entire_pair_or_zero_physical_requirement_cannot_waive_stamps(): void
+    {
+        $this->choose()->assertOk(); $this->readyPaper(); $this->receive()->assertOk();
+        $this->stage('XIN_TEM_VANG', 'PROCESSING')->assertUnprocessable();
+        $this->stage('HOAN_THIEN_HO_SO')->assertUnprocessable();
+        $this->prepareAcademic();
+        $this->doc->forceFill(['so_ban_can_nop' => 0, 'so_ban_da_nhan' => 0, 'ban_giay_hop_le' => true])->save();
+        $this->stage('XIN_TEM_VANG', 'PROCESSING')->assertUnprocessable();
+        $this->assertContains('Cần xác nhận số bản giấy lớn hơn 0 để xin tem.', $this->review()['bo_tem']['tai_lieu'][0]['thieu']);
+    }
 }

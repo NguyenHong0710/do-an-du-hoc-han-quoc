@@ -119,7 +119,7 @@ test('production routes retain three student links, scoped steps and role layout
       await page.goto(`${h.origin}/__b02__/${base}?role=${role}`)
       await expect(page.getByRole('heading',{name:role==='STUDENT'?'Không gian của tôi':'Công việc của tôi',exact:true})).toBeVisible({timeout:15000})
       await expect(page.getByRole('heading',{name:role==='STUDENT'?'Tiến độ hồ sơ':'Tiến độ · HS20260001'})).toBeVisible()
-      await expect(nav.getByRole('link')).toHaveText(['Tổng quan','Tiến độ','Giấy tờ'])
+      await expect(nav.getByRole('link')).toHaveText(role==='STUDENT'?['Tổng quan','Tiến độ','Giấy tờ']:['Tổng quan','Tiến độ','Giấy tờ','Yêu cầu tư vấn','Hội thoại tư vấn'])
       await expect(nav.getByRole('link',{name:'Tổng quan',exact:true})).toHaveAttribute('aria-current','page')
       if(role==='STUDENT'){
         await expect(page.locator('#main-content > .hp-student-workspace > section, #main-content > .student-profile')).toHaveCount(2)
@@ -142,7 +142,7 @@ test('production routes retain three student links, scoped steps and role layout
         const stages=page.locator('.timeline-list > .timeline-stage')
         assert.equal(timeline.items.length,13)
         await expect(stages).toHaveCount(13)
-        for(const [index,node] of timeline.items.entries())await expect(stages.nth(index).locator(':scope > details > summary')).toContainText(({COMPLETED:'Hoàn thành',PROCESSING:'Đang thực hiện',NOT_STARTED:'Chưa bắt đầu',NEEDS_SUPPLEMENT:'Cần bổ sung',NOT_APPLICABLE:'Không áp dụng'})[node.trang_thai_hieu_luc])
+        for(const [index,node] of timeline.items.entries())await expect(stages.nth(index).locator(':scope > details > summary')).toContainText(node.ma_giai_doan==='TIEP_NHAN_HO_SO'&&node.trang_thai_hieu_luc==='COMPLETED'?'Đã tiếp nhận hồ sơ':({COMPLETED:'Hoàn thành',PROCESSING:'Đang thực hiện',NOT_STARTED:'Chưa bắt đầu',NEEDS_SUPPLEMENT:'Cần bổ sung',NOT_APPLICABLE:'Không áp dụng'})[node.trang_thai_hieu_luc])
         for(const step of ['02','04']){
           await page.locator(`#buoc-${step}>details>summary`).click()
           await expect(page.locator(step==='02'?'#buoc-02 .b02':'#buoc-04 .b04-table')).toBeVisible()
@@ -171,7 +171,7 @@ test('production routes retain three student links, scoped steps and role layout
         await expect(page).toHaveURL(/\/staff\/tien-do$/)
         for(const width of [1440,390]){
           await page.setViewportSize({width,height:1100})
-          await expect(nav.getByRole('link')).toHaveText(['Tổng quan','Tiến độ','Giấy tờ'])
+          await expect(nav.getByRole('link')).toHaveText(role==='STUDENT'?['Tổng quan','Tiến độ','Giấy tờ']:['Tổng quan','Tiến độ','Giấy tờ','Yêu cầu tư vấn','Hội thoại tư vấn'])
           assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
           await page.screenshot({path:`../audits/staff-navigation-20261028/STAFF-progress-list-${width}.png`,fullPage:true})
         }
@@ -202,7 +202,7 @@ test('production routes retain three student links, scoped steps and role layout
       await expect(page.locator(`#buoc-${step}>details`)).toHaveAttribute('open','')
       await expect(page.locator(step==='02'?'#buoc-02 .b02':'#buoc-04 .b04-table')).toBeVisible()
       if(role!=='ADMIN'){
-        await expect(nav.getByRole('link')).toHaveText(['Tổng quan','Tiến độ','Giấy tờ'])
+        await expect(nav.getByRole('link')).toHaveText(role==='STUDENT'?['Tổng quan','Tiến độ','Giấy tờ']:['Tổng quan','Tiến độ','Giấy tờ','Yêu cầu tư vấn','Hội thoại tư vấn'])
         await expect(nav.getByRole('link',{name:'Tiến độ',exact:true})).toHaveAttribute('aria-current','page')
         await expect(nav.locator('[aria-current="page"]')).toHaveCount(1)
         await expect(nav.getByRole('link',{name:'Giấy tờ',exact:true})).toHaveAttribute('href',`/__b02__/${base}/ho-so/1/giay-to`)

@@ -1,0 +1,118 @@
+/* Finance tab presentation only; shared debt/reconciliation pages keep their existing CSS. */
+.hp-contract-workspace, .hp-finance-content { min-width: 0; color: #304b60; font-size: 14px; line-height: 1.5; }
+.hp-contract-workspace *, .hp-finance-content * { min-width: 0; }
+.hp-contract-workspace .hp-finance-heading { margin: 0 0 18px; align-items: center; }
+.hp-contract-workspace .hp-finance-heading h2 { margin: 0; font-size: 20px; font-weight: 700; }
+:is(.hp-contract-workspace, .hp-finance-content) .hp-document-icon { width: 19px; height: 19px; flex-shrink: 0; }
+:is(.hp-contract-workspace, .hp-finance-content) .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px; padding: 7px 12px; border-radius: 8px; font-size: 13px; line-height: 1.5; white-space: normal; overflow-wrap: anywhere; }
+:is(.hp-contract-workspace, .hp-finance-content) .btn-primary { background: #1c719f; border-color: #1c719f; }
+:is(.hp-contract-workspace, .hp-finance-content) .btn-primary:hover { background: #155b82; border-color: #155b82; }
+:is(.hp-contract-workspace, .hp-finance-content) .btn-outline-primary { background: #fff; border-color: #c9dbe7; color: #28698f; }
+:is(.hp-contract-workspace, .hp-finance-content) .hp-contract-heading { align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
+:is(.hp-contract-workspace, .hp-finance-content) .hp-contract-heading h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 17px; font-weight: 650; color: #294e68; }
+:is(.hp-contract-workspace, .hp-finance-content) .hp-finance-muted { color: #64798a; font-size: 12px; line-height: 1.6; margin: 8px 0; }
+:is(.hp-contract-workspace, .hp-finance-content) .hp-finance-empty { color: #64798a; padding: 16px; text-align: center; background: #f7f9fb; border: 1px dashed #d8e3eb; border-radius: 10px; margin: 0; }
+.hp-finance-content .hp-payment-metrics { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; margin: 0; }
+.hp-finance-content .hp-payment-metric { display: flex; align-items: center; gap: 13px; padding: 18px; border: 1px solid #dce5ed; border-radius: 14px; background: #fff; box-shadow: 0 2px 8px #244d7005; }
+:is(.hp-contract-workspace, .hp-finance-content) .is-blue { --finance-ink: #176c9e; --finance-tint: #eaf4fc; }
+:is(.hp-contract-workspace, .hp-finance-content) .is-green { --finance-ink: #15803d; --finance-tint: #eaf8ee; }
+:is(.hp-contract-workspace, .hp-finance-content) .is-orange { --finance-ink: #b45309; --finance-tint: #fff4e5; }
+:is(.hp-contract-workspace, .hp-finance-content) .is-gray { --finance-ink: #64748b; --finance-tint: #f1f4f7; }
+:is(.hp-contract-workspace, .hp-finance-content) .is-red { --finance-ink: #b91c1c; --finance-tint: #fef0f0; }
+.hp-finance-content .hp-finance-icon { display: grid; place-items: center; width: 42px; height: 42px; flex-shrink: 0; border-radius: 11px; color: var(--finance-ink); background: var(--finance-tint); }
+.hp-finance-content .hp-payment-metric dt { font-size: 13px; font-weight: 500; color: #526c80; margin-bottom: 5px; }
+.hp-finance-content .hp-payment-metric dd { margin: 0; color: var(--finance-ink); font-weight: 700; font-size: clamp(21px,2.2vw,28px); line-height: 1.2; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.hp-finance-content .hp-payment-metric dd small { font-size: 12px; font-weight: 500; }
+.hp-finance-content .hp-payment-progress { margin: 14px 0 20px; }
+.hp-finance-content .hp-payment-progress > div { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: #526c80; margin-bottom: 7px; }
+.hp-finance-content .hp-payment-progress small { font-size: 12px; color: #738595; }
+.hp-finance-content .hp-payment-progress strong { color: #15803d; }
+.hp-finance-content progress { display: block; width: 100%; height: 7px; border: 0; border-radius: 10px; overflow: hidden; background: #e4edf3; accent-color: #2a9b64; }
+.hp-finance-content progress::-webkit-progress-bar { background: #e4edf3; }
+.hp-finance-content progress::-webkit-progress-value { background: #2a9b64; border-radius: 10px; }
+.hp-finance-content progress::-moz-progress-bar { background: #2a9b64; }
+.hp-contract-workspace .hp-contract-section, .hp-finance-content > .hp-payments { padding: 20px; margin: 0 0 18px; border: 1px solid #dce5ed; border-radius: 14px; box-shadow: 0 2px 8px #244d7005; background: #fff; }
+.hp-contract-workspace .hp-signing-round { padding: 0; border: 0; border-radius: 0; margin: 0; box-shadow: none; }
+.hp-contract-workspace .hp-signing-round + .hp-signing-round { border-top: 1px solid #e5edf3; padding-top: 14px; margin-top: 14px; }
+.hp-contract-workspace .hp-signing-round > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; list-style: none; cursor: pointer; }
+.hp-contract-workspace .hp-signing-round > summary::after { content: '⌄'; margin-left: auto; color: #70879a; }
+.hp-contract-workspace .hp-signing-round[open] > summary::after { transform: rotate(180deg); }
+.hp-contract-workspace .hp-contract-number { font-size: 15px; font-weight: 650; }
+.hp-contract-workspace .hp-contract-round { font-size: 12px; color: #718495; font-weight: 400; }
+:is(.hp-contract-workspace, .hp-finance-content) .hp-finance-badge { display: inline-flex; align-items: center; gap: 6px; width: fit-content; padding: 4px 8px; border-radius: 6px; background: var(--finance-tint); color: var(--finance-ink); font-size: 12px; line-height: 1.4; font-weight: 600; }
+:is(.hp-contract-workspace, .hp-finance-content) .hp-finance-badge::before { content: ''; width: 5px; height: 5px; flex-shrink: 0; border-radius: 50%; background: currentColor; }
+.hp-contract-workspace .hp-contract-summary { margin: 14px 0; gap: 14px 36px; }
+.hp-contract-workspace .hp-contract-summary dt { font-size: 12px; font-weight: 400; margin-bottom: 3px; color: #64798a; }
+.hp-contract-workspace .hp-contract-summary dd { font-size: 14px; margin: 0; }
+.hp-contract-workspace .hp-contract-files { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+.hp-contract-workspace .hp-contract-files > section { background: #f8fafc; border: 1px solid #e2eaf1; border-radius: 10px; padding: 13px; }
+.hp-contract-workspace .hp-contract-files h4 { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; font-weight: 600; min-height: 40px; margin: 0; color: #35566f; }
+.hp-contract-workspace .hp-contract-files h4 .hp-document-icon { color: #5181a1; }
+.hp-contract-workspace .hp-contract-version { margin-top: 8px; padding-top: 8px; border-color: #e2eaf1; }
+.hp-contract-workspace .hp-contract-version-meta { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: center; justify-content: space-between; font-size: 11px; }
+.hp-contract-workspace .hp-contract-version small { font-size: 11px; color: #718495; }
+.hp-contract-workspace .hp-contract-version ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.hp-contract-workspace .hp-contract-version li { display: grid; grid-template-columns: 16px minmax(0,1fr); align-items: start; gap: 4px 7px; padding: 5px 0; font-size: 12px; }
+.hp-contract-workspace .hp-contract-version li > .hp-document-icon { width: 16px; height: 16px; color: #7b91a3; margin-top: 2px; }
+.hp-contract-workspace .hp-contract-version li .btn { grid-column: 2; justify-self: start; padding: 0; min-height: 26px; font-size: 12px; }
+.hp-contract-workspace .hp-file-history { margin-top: 9px; }
+.hp-contract-workspace .hp-file-history summary { font-size: 12px; color: #28698f; }
+.hp-finance-content .hp-payment-stages { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; align-items: stretch; margin-top: 16px; }
+.hp-finance-content .hp-payment-stage { display: flex; flex-direction: column; padding: 16px; border: 1px solid #dce5ed; border-top: 3px solid var(--finance-ink); border-radius: 12px; background: #fff; }
+.hp-finance-content .hp-payment-stage > header { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 14px; }
+.hp-finance-content .hp-payment-stage-index { display: grid; place-items: center; width: 34px; height: 34px; flex-shrink: 0; border-radius: 9px; font-size: 13px; font-weight: 700; color: var(--finance-ink); background: var(--finance-tint); }
+.hp-finance-content .hp-payment-stage h4 { margin: 0; font-size: 14px; font-weight: 650; color: #304b60; }
+.hp-finance-content .hp-payment-stage h4 small { display: block; margin-top: 3px; font-size: 12px; font-weight: 400; color: #64798a; }
+.hp-finance-content .hp-payment-amount { font-size: 27px; font-weight: 700; color: #294e68; margin: 0 0 8px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.hp-finance-content .hp-payment-amount small { font-size: 13px; font-weight: 500; color: #718495; }
+.hp-finance-content .hp-payment-condition { color: #64798a; font-size: 12px; line-height: 1.6; margin: 12px 0; min-height: 38px; }
+.hp-finance-content .hp-payment-vnd { font-size: 14px; font-weight: 600; margin: 0 0 12px; }
+.hp-finance-content .hp-payment-vnd small { display: block; margin-top: 3px; color: #718495; font-size: 11px; font-weight: 400; }
+.hp-finance-content .hp-payment-reason, .hp-finance-content .hp-payment-warning { font-size: 12px; margin: 0 0 10px; color: #64798a; }
+.hp-finance-content .hp-payment-warning { color: #b45309; }
+.hp-finance-content .hp-payment-stage-actions { display: grid; gap: 8px; margin-top: auto; }
+.hp-finance-content .hp-payment-stage-actions > .hp-contract-card { padding: 0; border: 0; margin: 8px 0 0; font-size: 12px; }
+.hp-finance-content .hp-payment-detail { padding-top: 12px; margin-top: 14px; border-top: 1px solid #e5edf3; }
+.hp-finance-content .hp-payment-detail summary { color: #28698f; font-size: 12px; font-weight: 500; cursor: pointer; }
+.hp-finance-content .hp-payment-detail > details { margin-top: 12px; }
+.hp-finance-content .hp-finance-detail-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(160px,1fr)); gap: 12px 20px; margin: 12px 0; }
+.hp-finance-content .hp-finance-detail-grid dt { font-size: 11px; color: #64798a; font-weight: 400; margin-bottom: 3px; }
+.hp-finance-content .hp-finance-detail-grid dd { font-size: 12px; margin: 0; overflow-wrap: anywhere; }
+.hp-finance-content .hp-payment-history { margin-top: 22px; padding-top: 18px; border-top: 1px solid #e5edf3; }
+.hp-finance-content .hp-finance-count { background: #edf5fb; color: #28698f; padding: 3px 8px; border-radius: 20px; font-size: 12px; }
+.hp-finance-content .hp-payment-table-scroll { position: relative; width: 100%; max-width: 100%; contain: inline-size; overflow-x: auto; border: 1px solid #e2eaf1; border-radius: 10px; }
+.hp-finance-content .hp-payment-table { width: 100%; min-width: 720px; border-collapse: collapse; font-size: 12px; }
+.hp-finance-content .hp-payment-table th, .hp-finance-content .hp-payment-table td { padding: 11px 12px; text-align: left; border-bottom: 1px solid #e8eef3; }
+.hp-finance-content .hp-payment-table thead th { color: #526c80; background: #f5f8fb; font-weight: 600; font-size: 11px; }
+.hp-finance-content .hp-payment-table tbody tr:last-child > * { border-bottom: 0; }
+.hp-finance-content .hp-payment-table tbody th { color: #216b97; font-weight: 600; }
+.hp-finance-content .hp-payment-table .hp-payment-number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hp-finance-content .hp-payment-table .btn { padding: 3px; min-height: 30px; font-size: 12px; white-space: nowrap; }
+.hp-finance-content .hp-payment-receipt-detail { background: #f8fafc; }
+.hp-finance-content .hp-payment-checkout { margin-top: 18px; }
+:is(.hp-contract-workspace, .hp-finance-content) .hp-contract-form { max-width: 100%; gap: 12px; }
+:is(.hp-contract-workspace, .hp-finance-content) .hp-contract-form :is(input,textarea,select) { max-width: 100%; min-width: 0; border-radius: 8px; font-size: 13px; padding: 9px 10px; }
+:is(.hp-contract-workspace, .hp-finance-content) .hp-contract-form label { font-size: 13px; font-weight: 500; }
+:is(.hp-contract-workspace, .hp-finance-content) .hp-contract-form p { font-size: 12px; color: #64798a; margin: 0; }
+:is(.hp-contract-workspace, .hp-finance-content) :is(button,a,summary,.hp-payment-table-scroll):focus-visible { outline: 2px solid #2787be; outline-offset: 3px; }
+.hp-contract-workspace .hp-contract-modal { width: min(580px,calc(100vw - 32px)); max-height: calc(100dvh - 40px); padding: 24px; border: 1px solid #dce5ed; border-radius: 16px; color: #304b60; box-shadow: 0 20px 80px #183e5233; overflow-y: auto; }
+.hp-contract-workspace .hp-contract-modal::backdrop { background: #18374b66; }
+.hp-contract-workspace .hp-contract-modal .hp-contract-form > button { justify-self: end; }
+@media (max-width: 1100px) {
+  .hp-finance-content .hp-payment-metric { padding: 14px; gap: 10px; }
+  .hp-finance-content .hp-finance-icon { width: 34px; height: 34px; }
+  .hp-finance-content .hp-payment-stage { padding: 13px; }
+}
+@media (max-width: 767px) {
+  .hp-finance-content .hp-payment-metrics, .hp-finance-content .hp-payment-stages, .hp-contract-workspace .hp-contract-files { grid-template-columns: 1fr; }
+  .hp-finance-content .hp-payment-metrics { gap: 8px; }
+  .hp-finance-content .hp-payment-metric { padding: 12px 14px; }
+  .hp-finance-content .hp-payment-metric > div { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: 10px; }
+  .hp-finance-content .hp-payment-metric dt { margin: 0; max-width: 45%; font-size: 12px; }
+  .hp-finance-content .hp-payment-metric dd { font-size: 22px; }
+  .hp-contract-workspace .hp-contract-section, .hp-finance-content > .hp-payments { padding: 16px; }
+  .hp-contract-workspace .hp-contract-files h4 { min-height: auto; }
+  .hp-finance-content .hp-payment-condition { min-height: auto; }
+  .hp-finance-content .hp-payment-progress small { display: block; }
+  .hp-contract-workspace .hp-contract-modal { padding: 18px; }
+}

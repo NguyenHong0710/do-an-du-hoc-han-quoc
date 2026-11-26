@@ -41,8 +41,17 @@ class CapNhatTienDoHoSo
             QuyenDangKyTruong::kiemTraGhi($user, $file);
             $row = $file->tienDoHoSo()->whereKey($tienDo)->lockForUpdate()->firstOrFail();
             $stage = $catalog->firstWhere('id', $row->giai_doan_ho_so_id);
+            if (QuyTrinhTruong::ready() && in_array($stage?->ma_giai_doan, QuyTrinhTruong::CODES, true)) {
+                self::invalid('trang_thai', 'Cập nhật sự kiện tại công đoạn tương ứng; tiến độ được tính tự động.');
+            }
+            if ($stage?->ma_giai_doan === 'TIEP_NHAN_HO_SO' && ThanhToanHp::receptionCompletedAt($file)) {
+                self::invalid('trang_thai', 'Bước 01 đã được tiếp nhận từ hợp đồng và thanh toán đợt 1 đã xác nhận. Hãy tải lại tiến độ.');
+            }
             if ($stage?->ma_giai_doan === Buoc02::CODE && Buoc02::ready()) {
                 self::invalid('trang_thai', 'Bước 02 được tính từ phê duyệt lựa chọn; không cập nhật thủ công.');
+            }
+            if ($stage?->ma_giai_doan === 'HOAN_THIEN_HO_SO') {
+                self::invalid('trang_thai', 'Hoàn thiện hồ sơ được xác định tự động từ giấy tờ và kết quả tem; không cập nhật thủ công.');
             }
             if ($stage?->ma_giai_doan === 'DICH_THUAT_HO_SO' && QuyTrinhBuoc03::ready()) {
                 self::invalid('trang_thai', 'Dịch thuật và công chứng được tổng hợp từ từng giấy tờ; hãy cập nhật tại mục Giấy tờ.');

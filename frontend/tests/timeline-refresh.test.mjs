@@ -29,15 +29,15 @@ test('Timeline preserves open steps and refreshes history without using a real A
         return `
           import React, { useState } from 'react';
           import { createRoot } from 'react-dom/client';
-          import { MemoryRouter } from 'react-router-dom';
+          import { BrowserRouter } from 'react-router-dom';
           import { AuthContext } from '/src/components/AuthContext.js';
           import api from '/src/api/client.js';
           import Panel from '/src/pages/timeline/TienDoHoSoPanel.jsx';
           api.defaults.baseURL = '/api';
           function Fixture() {
             const [id, setId] = useState(2);
-            return React.createElement(MemoryRouter, null,
-              React.createElement(AuthContext.Provider, { value: { user: { role: 'ADMIN' } } },
+            return React.createElement(BrowserRouter, null,
+              React.createElement(AuthContext.Provider, { value: { user: { role: new URLSearchParams(location.search).get('role') || 'ADMIN' } } },
                 React.createElement('button', { onClick: () => setId(3) }, 'Switch dossier'),
                 React.createElement(Panel, { hoSoId: id })));
           }
@@ -49,7 +49,7 @@ test('Timeline preserves open steps and refreshes history without using a real A
           try {
             res.setHeader('Content-Type', 'text/html')
             res.end(await vite.transformIndexHtml('/__timeline_test__',
-              `<html><body><div id="root"></div><script type="module" src="/@id/${entry}"></script></body></html>`))
+              `<html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><div id="root"></div><script type="module" src="/@id/${entry}"></script></body></html>`))
           } catch (error) { next(error) }
         })
       },
@@ -170,7 +170,7 @@ test('Timeline preserves open steps and refreshes history without using a real A
 
     // A failed refresh hides stale controls, then restores the same open steps/history selection.
     failTree = true
-    await page.getByRole('button', { name: 'Tải lại tiến độ', exact: true }).click()
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
     await page.getByRole('alert').waitFor()
     assert.equal(await page.locator('.timeline-stage').count(), 0)
     failTree = false
@@ -184,20 +184,34 @@ test('Timeline preserves open steps and refreshes history without using a real A
 
     // Nested toggles are independent and survive refresh; switching dossiers clears view state.
     await detail.locator(':scope > summary').click()
-    await page.getByRole('button', { name: 'Tải lại tiến độ', exact: true }).click()
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
     await page.getByText('MOCK-2', { exact: true }).waitFor()
     assert.equal(await parent.getAttribute('open'), '')
     assert.equal(await detail.getAttribute('open'), null)
     // Keyboard tabs support Arrow keys, Home and End.
     await page.getByRole('tab', { name: 'Tiến độ', exact: true }).focus()
     await page.keyboard.press('End')
-    assert.equal(await page.getByRole('tab', { name: 'Giấy tờ & trường', exact: true }).getAttribute('aria-selected'), 'true')
+    assert.equal(await page.getByRole('tab', { name: 'Nhật ký hồ sơ', exact: true }).getAttribute('aria-selected'), 'true')
     await page.keyboard.press('Home')
     assert.equal(await page.getByRole('tab', { name: 'Tiến độ', exact: true }).getAttribute('aria-selected'), 'true')
     await page.getByRole('button', { name: 'Switch dossier', exact: true }).click()
     await page.getByText('MOCK-3', { exact: true }).waitFor()
     assert.equal(await page.locator('.timeline-stage > details[open]').count(), 0)
     assert.equal(await page.locator('.timeline-history').count(), 0)
+    for (const role of ['ADMIN','STAFF','STUDENT']) {
+      for (const width of [1440,390]) {
+        await page.setViewportSize({width,height:1000})
+        await page.goto(origin + '/__timeline_test__?role='+role+'&tab=sources#sources')
+        await page.getByRole('tabpanel',{name:'Tiến độ',exact:true}).waitFor()
+        assert.equal(await page.getByRole('tab',{name:'Giấy tờ & trường',exact:true}).count(),0)
+        assert.equal(await page.locator('.timeline-sources,.timeline-current-note,.timeline-registration').count(),0)
+        assert.equal(await page.getByRole('tab',{name:'Tiến độ',exact:true}).getAttribute('aria-selected'),'true')
+        await page.getByRole('tab',{name:'Nhật ký hồ sơ',exact:true}).click()
+        await page.evaluate(()=>{location.hash='#giay-to-truong'})
+        await page.getByRole('tabpanel',{name:'Tiến độ',exact:true}).waitFor()
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
+      }
+    }
     assert.deepEqual(unexpected, [])
     assert.deepEqual(errors, [])
   } finally {

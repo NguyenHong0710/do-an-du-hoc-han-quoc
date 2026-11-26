@@ -10,7 +10,7 @@ class QuyTrinhBuoc03
 {
     // Stored catalog IDs/order remain intact. The effective workflow orders yellow before purple.
     public const ORDER = ['CHUAN_BI_GIAY_TO', 'DICH_THUAT_HO_SO', 'XIN_TEM_VANG', 'XIN_TEM_TIM', 'HOAN_THIEN_HO_SO'];
-    public const MANUAL = ['XIN_TEM_VANG', 'XIN_TEM_TIM', 'HOAN_THIEN_HO_SO'];
+    public const MANUAL = ['XIN_TEM_VANG', 'XIN_TEM_TIM'];
 
     public static function ready(): bool
     {
@@ -49,22 +49,13 @@ class QuyTrinhBuoc03
         }
         // Submission can wait on the dossier lock after InnoDB has established a
         // snapshot. Re-read the evidence currently committed, not that older view.
-        $docs = $file->giayToHoSo()->with(['loaiGiayTo','phienBanHienTai'=>fn($q)=>$q->sharedLock(),'banGiay'=>fn($q)=>$q->sharedLock()])->withMax('lichSu','id')->orderBy('id')->sharedLock()->get();
-        // The existing HOC_BA/BANG_TOT_NGHIEP slots also hold university replacements
-        // described in the student's instructions. New dossiers need no stamp picker.
-        // Keep any explicit legacy selection and its evidence unchanged.
-        $defaultStampIds = [];
-        $selectedDocs = $docs->filter(fn ($doc) => $doc->yeu_cau_nop === true);
-        if (!$selectedDocs->contains(fn ($doc) => $doc->thuoc_bo_tem === true)) {
-            $pair = ['HOC_BA', 'BANG_TOT_NGHIEP'];
-            $matches = $selectedDocs->filter(fn ($doc) => in_array($doc->loaiGiayTo->ma_loai, $pair, true));
-            if ($matches->count() === 2 && $matches->pluck('loaiGiayTo.ma_loai')->unique()->count() === 2) {
-                $defaultStampIds = $matches->pluck('id')->all();
-            }
-        }
+        $docs = $file->giayToHoSo()->with(['loaiGiayTo','phienBanHienTai'=>fn($q)=>$q->sharedLock(),'banGiay'=>fn($q)=>$q->sharedLock()])->withMax('lichSu','id')
+            ->withMax(['lichSu as hoan_tat_giay_to_luc' => fn ($q) => $q->whereIn('su_kien', ['DUYET', 'NHAN_BAN', 'DICH_CONG_CHUNG', 'DICH_THUAT', 'CONG_CHUNG', 'LUU_DANH_SACH', 'CHON_YEU_CAU'])], 'created_at')->orderBy('id')->sharedLock()->get();
+        $stampSet = BoTemHoSo::resolve($docs);
+        $stampIds = array_values(array_filter(array_column($stampSet['tai_lieu'], 'id')));
         $progress = $file->tienDoHoSo()->with('giaiDoanHoSo')->sharedLock()->get()->keyBy(fn ($row) => $row->giaiDoanHoSo->ma_giai_doan);
         $items=[];$allEvidence=[];$stampEvidence=[];$paperMissing=[];$processMissing=[];$stampMissing=[];
-        $membershipKnown=true;$stampCount=0;$processingCount=0;$received=false;$selectedCount=0;$stampDocs=[];
+        $membershipKnown=!$stampSet['thieu'];$processingCount=0;$received=false;$selectedCount=0;
         foreach($docs as $doc){
             $view=TiepNhanGiayTo::view($doc);$selected=$doc->yeu_cau_nop===true;$name=$doc->loaiGiayTo->ten_loai;
             $source=self::documentSource($doc);$missing=[];$processing=[];$effective=[];$stale=[];
@@ -86,14 +77,12 @@ class QuyTrinhBuoc03
                 $received=$received||$doc->phien_ban_hien_tai_id||($view['so_ban_da_nhan']??0)>0;
             }
             $eligible=TiepNhanGiayTo::stampGroup($doc)!==null;
-            $inStampSet=$doc->thuoc_bo_tem===true||in_array($doc->id,$defaultStampIds,true);
+            $inStampSet=in_array($doc->id,$stampIds,true);
             $invalidStamp=$doc->thuoc_bo_tem===true&&!$eligible;
-            if($selected&&$eligible&&!$inStampSet&&$doc->thuoc_bo_tem===null){$membershipKnown=false;$stampMissing[]='HP chưa xác định bộ giấy tờ học tập xin tem.';}
-            if($selected&&$invalidStamp)$stampMissing[]=$name.': bộ tem cũ không phù hợp; cần rà soát riêng.';
             $evidence=[$doc->id,$selected,$source,$doc->only(['trang_thai','noi_dung_yeu_cau_bo_sung','dich_thuat','cong_chung','dich_thuat_nguon','cong_chung_nguon','thuoc_bo_tem']),$doc->phienBanHienTai?->only(['id','sha256','trang_thai_duyet','duyet_luc']),$doc->lichSu()->where('su_kien','CHON_BO_TEM')->sharedLock()->max('id')];
             if($selected)$allEvidence[]=$evidence;
             if($selected&&$inStampSet&&$eligible){
-                $stampCount++;$stampDocs[]=$doc;$stampEvidence[]=$evidence;
+                $stampEvidence[]=$evidence;
                 foreach([...$missing,...$processing] as $reason)$stampMissing[]=$name.': '.$reason;
             }
             foreach($missing as $reason)$paperMissing[]=$name.': '.$reason;
@@ -101,39 +90,45 @@ class QuyTrinhBuoc03
             $items[]=['id'=>$doc->id,'ten_loai'=>$name,'phien_ban_cap_nhat'=>(int)($doc->lich_su_max_id??0),'yeu_cau_nop'=>$doc->yeu_cau_nop,
                 ...$view,'da_cau_hinh'=>$view['so_ban_can_nop']!==null,'thuoc_bo_tem'=>$selected&&$eligible&&$inStampSet,
                 'canh_bao_tem_cu'=>$invalidStamp,'dich_thuat'=>$effective['dich_thuat'],'cong_chung'=>$effective['cong_chung'],
-                'can_ra_soat_xu_ly'=>in_array(true,$stale,true),'trang_thai_nhan'=>!$selected?'KHONG_AP_DUNG':($view['du_ban']?'DA_NHAN_DU':(($view['so_ban_da_nhan']??0)>0?'MOT_PHAN':'CHUA_NOP')),
+                'can_ra_soat_xu_ly'=>in_array(true,$stale,true),'trang_thai_nhan'=>$view['trang_thai_ban_giay_hieu_luc'],
                 'thieu'=>array_values(array_unique([...$missing,...$processing]))];
         }
         if(!$selectedCount)$paperMissing[]='Chưa có giấy tờ trong danh sách đã lưu.';
-        if (!$stampDocs && collect($items)->contains(fn($i) => $i['yeu_cau_nop'] === true && $i['nhom_tem'] !== null)) {
-            $membershipKnown = false; $stampMissing[] = 'HP cần chọn bộ giấy tờ học tập xin tem.';
-        }
-        if($stampDocs){
-            $groups=array_unique(array_map(fn($d)=>TiepNhanGiayTo::stampGroup($d),$stampDocs));
-            $validPair=count($groups)===1&&count($stampDocs)===2;
-            if($validPair)foreach(config('buoc03.bo_tem.'.reset($groups)) as $codes)if(count(array_filter($stampDocs,fn($d)=>in_array($d->loaiGiayTo->ma_loai,$codes,true)))!==1)$validPair=false;
-            if(!$validPair)$stampMissing[]='Chọn đúng một cặp giấy tờ THPT hoặc đại học trong khu vực bộ tem.';
-        }
+        $stampSet = BoTemHoSo::completeView($stampSet, $items);
+        $stampMissing = $stampSet['thieu'];
         $paperHash = self::digest([$file->id, $stampEvidence]);
-        $noStamps = $membershipKnown && $stampCount === 0;
+        // Missing default documents must never waive either stamp.
+        $noStamps = false;
         $yellow = $progress->get('XIN_TEM_VANG');
         $purple = $progress->get('XIN_TEM_TIM');
         $final = $progress->get('HOAN_THIEN_HO_SO');
-        $yellowValid = $noStamps || ($yellow?->trang_thai === 'COMPLETED' && $yellow->bang_chung_buoc03 === $paperHash && ! $stampMissing);
+        $yellowValid = $noStamps || ($yellow?->trang_thai === 'COMPLETED' && $yellow->ngay_bat_dau && $yellow->ngay_hoan_thanh && $yellow->ngay_bat_dau->lte($yellow->ngay_hoan_thanh) && ! $yellow->ngay_hoan_thanh->isFuture() && $yellow->bang_chung_buoc03 === $paperHash && ! $stampMissing);
         $purpleHash = self::digest([$paperHash, $yellow?->phien_ban, $yellow?->bang_chung_buoc03]);
-        $purpleValid = $noStamps || ($purple?->trang_thai === 'COMPLETED' && $purple->bang_chung_buoc03 === $purpleHash && $yellowValid);
+        $purpleValid = $noStamps || ($purple?->trang_thai === 'COMPLETED' && $purple->ngay_bat_dau && $purple->ngay_hoan_thanh && $purple->ngay_bat_dau->lte($purple->ngay_hoan_thanh) && ! $purple->ngay_hoan_thanh->isFuture() && $yellow?->ngay_hoan_thanh && $purple->ngay_bat_dau->gte($yellow->ngay_hoan_thanh) && $purple->bang_chung_buoc03 === $purpleHash && $yellowValid);
         $finalHash = self::digest([$file->id, $allEvidence, $yellow?->phien_ban, $purple?->phien_ban, $yellowValid, $purpleValid]);
         $finalMissing = [...$paperMissing, ...$processMissing, ...$stampMissing];
         if (! $yellowValid) $finalMissing[] = 'Bộ hồ sơ chưa hoàn thành tem vàng hợp lệ.';
         if (! $purpleValid) $finalMissing[] = 'Bộ hồ sơ chưa hoàn thành tem tím hợp lệ.';
-        $finalValid = $final?->trang_thai === 'COMPLETED' && $final->bang_chung_buoc03 === $finalHash && ! $finalMissing;
+        // Derived from current evidence for every role and every submission gate.
+        // GET never rewrites the old manual row or any downstream records/history.
+        $finalValid = ! $finalMissing;
+        $completedAt = null;
+        if ($finalValid) {
+            $dates = [$purple->ngay_hoan_thanh->toISOString()];
+            foreach ($docs->where('yeu_cau_nop', true) as $doc) {
+                foreach ([$doc->hoan_tat_giay_to_luc, $doc->phienBanHienTai?->duyet_luc] as $date) {
+                    if ($date) $dates[] = \Carbon\CarbonImmutable::parse($date)->toISOString();
+                }
+            }
+            $completedAt = max($dates);
+        }
         foreach ($items as &$item) {
             $item['hoan_thanh'] = $item['yeu_cau_nop'] === true && !$item['thieu'] && !$item['canh_bao_tem_cu']
                 && ($item['nhom_tem'] === null || $membershipKnown)
                 && (!$item['thuoc_bo_tem'] || $purpleValid);
             $required=[];foreach(['dich_thuat','cong_chung'] as $field)if($item['can_'.$field]===true)$required[]=$item[$field];
             $item['dich_thuat_cong_chung']=!$required?'NOT_APPLICABLE':(count(array_filter($required,fn($s)=>$s==='COMPLETED'))===count($required)?'COMPLETED':(array_intersect($required,['PROCESSING','COMPLETED'])?'PROCESSING':'NOT_STARTED'));
-            $item['co_the_dich_cong_chung']=$item['yeu_cau_nop']===true && (bool)$required && $item['scan_da_duyet'] && $item['du_ban'] && $item['so_ban_can_nop']>0 && $item['ban_giay_hop_le']===true;
+            $item['co_the_dich_cong_chung']=$item['yeu_cau_nop']===true && (bool)$required && $item['scan_da_duyet'] && $item['du_ban'] && $item['so_ban_can_nop']>0 && $item['ban_giay_hop_le']===true && $item['dung_loai_xu_ly'];
             if ($item['hoan_thanh']) $item['hanh_dong_chinh'] = null;
         }
         unset($item);
@@ -150,9 +145,15 @@ class QuyTrinhBuoc03
             'DICH_THUAT_HO_SO' => ['trang_thai' => $docs->isEmpty() || collect($items)->contains(fn ($i) => $i['dich_thuat'] === null || $i['cong_chung'] === null) ? null : ($processMissing ? (collect($items)->contains(fn ($i) => $i['dich_thuat'] === 'NEEDS_SUPPLEMENT' || $i['cong_chung'] === 'NEEDS_SUPPLEMENT') ? 'NEEDS_SUPPLEMENT' : (collect($items)->contains(fn ($i) => in_array($i['dich_thuat'], ['PROCESSING', 'COMPLETED'], true) || in_array($i['cong_chung'], ['PROCESSING', 'COMPLETED'], true)) ? 'PROCESSING' : 'NOT_STARTED')) : ($processingCount ? 'COMPLETED' : 'NOT_APPLICABLE')), 'thieu' => $processMissing],
             'XIN_TEM_VANG' => $step($yellow, $paperHash, $stampMissing, $noStamps),
             'XIN_TEM_TIM' => $step($purple, $purpleHash, [...$stampMissing, ...($yellowValid ? [] : ['Phải hoàn thành tem vàng hợp lệ trước.'])], $noStamps),
-            'HOAN_THIEN_HO_SO' => $step($final, $finalHash, $finalMissing),
+            'HOAN_THIEN_HO_SO' => [
+                'id' => $final?->id,
+                'trang_thai' => $finalValid ? 'COMPLETED' : ($final?->trang_thai === 'COMPLETED' || ($yellow?->trang_thai === 'COMPLETED' && ! $yellowValid) || ($purple?->trang_thai === 'COMPLETED' && ! $purpleValid) ? 'NEEDS_SUPPLEMENT' : ($received ? 'PROCESSING' : 'NOT_STARTED')),
+                'ngay_hoan_thanh' => $completedAt,
+                'can_ra_soat_lai' => false,
+                'thieu' => array_values(array_unique($finalMissing)),
+            ],
         ];
-        return ['san_sang' => true, 'hoan_thanh' => $finalValid, 'items' => $items, 'buoc' => $steps,
+        return ['hoan_thien_tu_dong' => ['giay_to_day_du' => ! $paperMissing && ! $processMissing, 'tem_vang_hop_le' => $yellowValid, 'tem_tim_hop_le' => $purpleValid], 'bo_tem' => $stampSet, 'san_sang' => true, 'hoan_thanh' => $finalValid, 'items' => $items, 'buoc' => $steps,
             'thieu' => array_values(array_unique($finalMissing)),
             // Only used inside backend transactions; never include hashes in the public projection.
             '_hash' => ['XIN_TEM_VANG' => $paperHash, 'XIN_TEM_TIM' => $purpleHash, 'HOAN_THIEN_HO_SO' => $finalHash]];
@@ -171,6 +172,7 @@ class QuyTrinhBuoc03
     public static function evidenceFor(HoSoDuHoc $file, string $code, string $state): ?string
     {
         self::requireReady();
+        if (! in_array($code, self::MANUAL, true)) self::invalid('Hoàn thiện hồ sơ được xác định tự động từ giấy tờ và kết quả tem; không cập nhật thủ công.');
         if ($state === 'NOT_APPLICABLE') self::invalid('Không miễn thủ công công đoạn Bước 03. Hãy cấu hình yêu cầu giấy tờ; hệ thống tự xác định công đoạn không áp dụng.');
         if (! in_array($state, ['PROCESSING', 'COMPLETED'], true)) return null;
         $review = self::review($file);

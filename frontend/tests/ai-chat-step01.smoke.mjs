@@ -1,0 +1,53 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import crypto from 'node:crypto';
+import {fileURLToPath} from 'node:url';
+import {chromium,expect as baseExpect} from 'playwright/test';
+const expect=baseExpect.configure({timeout:12000});
+const origin='http://127.0.0.1:5173';
+test('Chat AI Bước 01: khung offline, riêng tư, responsive và tránh thanh so sánh',{timeout:120000},async t=>{
+ const browser=await chromium.launch({channel:'msedge',headless:true});t.after(()=>browser.close());
+ const context=await browser.newContext({viewport:{width:1440,height:1000}});
+ const network=[];await context.route('**/*',r=>{const request=r.request();if(['fetch','xhr'].includes(request.resourceType()))network.push({url:request.url(),method:request.method(),body:request.postData()});return new URL(request.url()).origin===origin&&request.method()==='GET'?r.continue():r.abort()});
+ const page=await context.newPage(),errors=[],responsive=[];page.on('pageerror',e=>errors.push(e.message));
+ const output=new URL('../../work/ai-chat-step01/',import.meta.url);await fs.mkdir(output,{recursive:true});
+ const launcher=page.getByRole('button',{name:'Mở Trợ lý AI Du học HP',exact:true});
+ const input=page.getByRole('textbox',{name:'Câu hỏi của bạn',exact:true});
+ const dialog=page.getByRole('dialog',{name:'Trợ lý AI Du học HP',exact:true});
+ await page.goto(origin);await launcher.click();await expect(dialog).toBeVisible();await expect(dialog.getByText('Chưa kết nối AI',{exact:true})).toBeVisible();
+ const send=page.getByRole('button',{name:'Gửi câu hỏi',exact:true});await expect(send).toBeDisabled();
+ await page.getByRole('button',{name:'HP hiện có những trường nào?',exact:true}).click();await expect(input).toHaveValue('HP hiện có những trường nào?');await expect(page.locator('.hp-ai-message--user')).toHaveCount(0);
+ const question='Câu hỏi kiểm tra riêng tư HP 01';await input.fill(question);const start=network.length;
+ await send.click();await expect(page.locator('.hp-ai-message--user')).toContainText(question);await expect(page.locator('.hp-ai-unsent')).toContainText('chưa được gửi đến HP hay dịch vụ AI');await expect(input).toHaveValue(question);
+ assert.equal(network.slice(start).length,0,'Submitting offline must not issue API calls');
+ assert.equal(await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}).includes('Câu hỏi kiểm tra riêng tư HP 01')),false);
+ await expect(page.locator('.hp-ai-status--replying')).toHaveCount(0);await expect(page.locator('.hp-ai-message--assistant')).toHaveCount(1);
+ await page.getByRole('button',{name:'Thu nhỏ chat',exact:true}).click();await expect(dialog).toHaveCount(0);await expect(launcher).toBeFocused();await launcher.click();await expect(input).toHaveValue(question);
+ await input.fill('  ');await expect(send).toBeDisabled();
+ await input.fill('A'.repeat(1100));assert.equal((await input.inputValue()).length,1000);
+ await input.fill('<img src=x onerror=alert(1)>');await send.click();await expect(page.locator('.hp-ai-message--user img')).toHaveCount(0);await expect(page.locator('.hp-ai-message--user')).toContainText('<img src=x onerror=alert(1)>');
+ await input.fill('Dòng đầu');await input.press('Shift+Enter');await input.pressSequentially('Dong hai');assert.ok((await input.inputValue()).includes('\n'));
+ await page.getByRole('button',{name:'Đóng và xóa nội dung chat',exact:true}).click();await launcher.click();await expect(input).toHaveValue('');await expect(page.locator('.hp-ai-message--user')).toHaveCount(0);
+ for(const [width,height] of [[1440,1000],[768,1024],[390,844],[320,568],[844,390],[390,400]]){
+  await page.setViewportSize({width,height});await expect(dialog).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>{const r=document.querySelector('.hp-ai-panel').getBoundingClientRect();return r.left>=0&&r.top>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1})).toBe(true);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+  const measured=await page.evaluate(()=>{const r=document.querySelector('.hp-ai-panel').getBoundingClientRect(),i=document.querySelector('.hp-ai-composer').getBoundingClientRect();return {width:r.width,height:r.height,inputInPanel:i.top>=r.top&&i.bottom<=r.bottom}});assert.equal(measured.inputInPanel,true);
+  await page.screenshot({path:fileURLToPath(new URL('chat-'+width+'x'+height+'.png',output))});responsive.push({viewport:{width,height},panel:measured});
+ }
+ await page.setViewportSize({width:390,height:844});
+ await page.locator('.hp-ai-handoff summary').click();await expect(page.locator('.hp-ai-handoff details')).toContainText('tự nguyện');await expect(page.locator('.hp-ai-handoff input')).toHaveCount(0);
+ await page.getByRole('link',{name:'Liên hệ nhân viên HP',exact:true}).click();await expect(page).toHaveURL(origin+'/lien-he');await expect(dialog).toHaveCount(0);await expect(launcher).toBeVisible();
+ await launcher.click();await expect(input).toHaveValue('');await input.fill(question);await page.reload();await launcher.click();await expect(input).toHaveValue('');
+ await page.keyboard.press('Escape');await expect(dialog).toHaveCount(0);await expect(launcher).toBeFocused();
+ await page.goto(origin+'/truong-hoc?schools=6');await expect(page.locator('.school-compare-bar')).toBeVisible();await expect(launcher).toBeVisible();
+ await expect.poll(()=>page.evaluate(()=>document.querySelector('.hp-ai-launcher').getBoundingClientRect().bottom<=document.querySelector('.school-compare-bar').getBoundingClientRect().top)).toBe(true);
+ await launcher.click();await expect.poll(()=>page.evaluate(()=>{const p=document.querySelector('.hp-ai-panel').getBoundingClientRect(),b=document.querySelector('.school-compare-bar').getBoundingClientRect();return p.top>=0&&p.bottom<=b.top})).toBe(true);
+ await page.screenshot({path:fileURLToPath(new URL('chat-school-comparison.png',output))});
+ for(const route of ['/dang-nhap','/dang-ky','/staff','/hoc-sinh','/admin']){await page.goto(origin+route);await expect(page.locator('.hp-ai-widget')).toHaveCount(0);}
+ assert.deepEqual(errors,[]);assert.equal(network.filter(r=>r.method!=='GET').length,0);assert.equal(network.some(r=>r.body?.includes(question)),false);
+ const baseline=JSON.parse(await fs.readFile(new URL('protected-files.json',output),'utf8'));for(const [path,hash] of Object.entries(baseline))assert.equal(crypto.createHash('sha256').update(await fs.readFile(new URL('../../'+path,import.meta.url))).digest('hex'),hash,path+' must remain unchanged');
+ await fs.writeFile(new URL('verification.json',output),JSON.stringify({responsive,offlineNoRequests:true,noPersistentChat:true,noFakeResponses:true,closeClears:true,comparisonNotCovered:true,privateRoutesHidden:true,protectedFilesUnchanged:true,errors},null,2));
+ console.log(JSON.stringify({responsive,offlineNoRequests:true,protectedFilesUnchanged:true}));
+});

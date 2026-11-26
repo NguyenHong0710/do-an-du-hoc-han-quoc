@@ -48,7 +48,7 @@ while (($line = fgets(STDIN)) !== false) {
     $input = json_decode($line, true, 512, JSON_THROW_ON_ERROR);
     if (isset($input['image'])) {
         $path = $input['image'];
-        $allowed = preg_match('~^noi-dung/gioi-thieu/[a-zA-Z0-9]+\.(jpg|jpeg|png|webp)$~', $path) && Storage::disk('public')->exists($path);
+        $allowed = preg_match('~^(?:noi-dung/gioi-thieu|dich-vu(?:/noi-dung)?|tin-tuc(?:/noi-dung)?)/[a-zA-Z0-9]+\.(jpg|jpeg|png|webp)$~', $path) && Storage::disk('public')->exists($path);
         echo json_encode(['status' => $allowed ? 200 : 404, 'mime' => $allowed ? Storage::disk('public')->mimeType($path) : 'text/plain', 'body' => $allowed ? base64_encode(Storage::disk('public')->get($path)) : '']).PHP_EOL;
         continue;
     }
@@ -61,6 +61,20 @@ while (($line = fgets(STDIN)) !== false) {
         file_put_contents($path, base64_decode($file['data'], true));
         $temporary[] = $path;
         $files['tep_anh'][$id] = new UploadedFile($path, $file['name'], $file['mime'], null, true);
+    }
+    if (isset($input['newsCover'])) {
+        $file = $input['newsCover'];
+        $path = tempnam($storage.'/uploads', 'image-');
+        file_put_contents($path, base64_decode($file['data'], true));
+        $temporary[] = $path;
+        $files['tep_dai_dien'] = new UploadedFile($path, $file['name'], $file['mime'], null, true);
+    }
+    if (isset($input['serviceImage'])) {
+        $file = $input['serviceImage'];
+        $path = tempnam($storage.'/uploads', 'image-');
+        file_put_contents($path, base64_decode($file['data'], true));
+        $temporary[] = $path;
+        $files['hinh_anh'] = new UploadedFile($path, $file['name'], $file['mime'], null, true);
     }
     Request::enableHttpMethodParameterOverride();
     $request = Request::create($input['url'], $input['method'], $input['parameters'] ?? [], [], $files, [

@@ -164,6 +164,9 @@ Route::prefix('ho-so-du-hoc/{hoSo}/giay-to')->whereNumber('hoSo')
     ->middleware(['auth:api', 'jwt.hoat_dong', 'vai_tro:ADMIN,STAFF,STUDENT'])->group(function () {
         Route::get('/quy-trinh-buoc-03', [GiayToHoSoController::class, 'workflow']);
         Route::patch('/checklist', [GiayToHoSoController::class, 'checklist'])->middleware('vai_tro:ADMIN,STAFF');
+        Route::post('/tai-scan-theo-lo', [GiayToHoSoController::class, 'uploadBatch']);
+        Route::patch('/duyet-theo-lo', [GiayToHoSoController::class, 'reviewBatch'])->middleware('vai_tro:ADMIN,STAFF');
+        Route::patch('/nhan-ban-theo-lo', [GiayToHoSoController::class, 'receiveBatch'])->middleware('vai_tro:ADMIN,STAFF');
         Route::patch('/dich-thuat-cong-chung', [GiayToHoSoController::class, 'processBatch'])->middleware('vai_tro:ADMIN,STAFF');
         Route::patch('/bo-tem', [GiayToHoSoController::class, 'stampSet'])->middleware('vai_tro:ADMIN,STAFF');
         Route::post('/{giayTo}/yeu-cau-nop', [GiayToHoSoController::class, 'requestSubmission'])->whereNumber('giayTo')->middleware('vai_tro:ADMIN,STAFF');
@@ -190,8 +193,14 @@ Route::middleware(['auth:api', 'jwt.hoat_dong', 'vai_tro:ADMIN,STAFF,STUDENT'])-
     Route::prefix('ho-so-du-hoc/{hoSo}/dang-ky-truong')->whereNumber('hoSo')->group(function () {
         Route::get('/', [DangKyTruongController::class, 'index']);
         Route::get('/chuong-trinh', [DangKyTruongController::class, 'chuongTrinh'])->middleware('vai_tro:ADMIN,STAFF');
+        Route::get('/quy-trinh', [\App\Http\Controllers\QuyTrinhTruongController::class, 'show']);
+        Route::post('/nop-theo-lo', [\App\Http\Controllers\QuyTrinhTruongController::class, 'submitBatch'])->middleware('vai_tro:ADMIN,STAFF');
+        Route::patch('/{dangKy}/quy-trinh', [\App\Http\Controllers\QuyTrinhTruongController::class, 'update'])->whereNumber('dangKy')->middleware('vai_tro:ADMIN,STAFF');
+        Route::post('/{dangKy}/quy-trinh/tep', [\App\Http\Controllers\QuyTrinhTruongController::class, 'upload'])->whereNumber('dangKy');
+        Route::get('/{dangKy}/quy-trinh/tep/{tep}', [\App\Http\Controllers\QuyTrinhTruongController::class, 'download'])->whereNumber('dangKy')->whereUuid('tep');
+        Route::get('/{dangKy}/quy-trinh/lich-su', [\App\Http\Controllers\QuyTrinhTruongController::class, 'history'])->whereNumber('dangKy');
         Route::get('/lua-chon-chinh-thuc', [LuaChonTruongController::class, 'show']);
-        Route::patch('/lua-chon-chinh-thuc', [LuaChonTruongController::class, 'update'])->middleware('vai_tro:ADMIN');
+        Route::patch('/lua-chon-chinh-thuc', [LuaChonTruongController::class, 'update'])->middleware('vai_tro:ADMIN,STAFF,STUDENT');
         Route::post('/', [DangKyTruongController::class, 'store'])->middleware('vai_tro:ADMIN,STAFF');
         Route::get('/{dangKy}', [DangKyTruongController::class, 'show'])->whereNumber('dangKy');
         Route::get('/{dangKy}/lich-su', [DangKyTruongController::class, 'lichSu'])->whereNumber('dangKy');
@@ -266,3 +275,14 @@ Route::middleware(['auth:api','jwt.hoat_dong'])->group(function () {
     // Existing intake records remain available to authorized staff; the public form is retired.
     Route::get('/hp-ai/consultations', [\App\Http\Controllers\HpAiController::class, 'requests'])->middleware('vai_tro:ADMIN,STAFF');
 });
+
+// Contact intake is independent of authenticated HP chat.
+Route::post('/public/yeu-cau-tu-van', [\App\Http\Controllers\ConsultationRequestController::class, 'store'])->middleware('throttle:20,1,hp-contact:');
+Route::prefix('yeu-cau-tu-van')->middleware(['auth:api','jwt.hoat_dong','vai_tro:ADMIN,STAFF'])->group(function () {
+    Route::get('/', [\App\Http\Controllers\ConsultationRequestController::class, 'index']);
+    Route::patch('/{id}', [\App\Http\Controllers\ConsultationRequestController::class, 'update'])->whereNumber('id');
+});
+
+// Read-only aggregate statistics; available to active administrators only.
+Route::get('/admin/dashboard', \App\Http\Controllers\Admin\DashboardController::class)
+    ->middleware(['auth:api', 'jwt.hoat_dong', 'vai_tro:ADMIN']);

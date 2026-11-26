@@ -1,0 +1,40 @@
+.home-banners { padding-top: 28px; padding-bottom: 28px; }
+.home-banner-viewport, .home-banner-placeholder { aspect-ratio: 1640 / 624; }
+.home-banner-viewport { position: relative; overflow: hidden; border-radius: 8px; touch-action: pan-y pinch-zoom; isolation: isolate; }
+.home-banner-track { display: flex; height: 100%; transition: transform 600ms cubic-bezier(.22, .61, .36, 1); will-change: transform; }
+.home-banner { position: relative; flex: 0 0 100%; height: 100%; min-width: 0; margin: 0; }
+.home-banner-media, .home-banner-media a { display: block; width: 100%; height: 100%; }
+/* All three approved images are 1640x624, matching banner 1. Keep the entire image visible without distortion or letterboxing. */
+.home-banner-media img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center; user-select: none; }
+.home-banner-controls { position: absolute; inset: 0; z-index: 1; pointer-events: none; --arrow-size: clamp(12px, 2.1vw, 28px); }
+.home-banner-controls button { position: relative; display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: var(--brand-primary); cursor: pointer; pointer-events: auto; }
+.home-banner-controls button:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: -2px; border-radius: 8px; background: rgb(255 255 255 / .65); }
+.home-banner-controls .home-banner-arrow { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; }
+.home-banner-prev { left: 0; }
+.home-banner-next { right: 0; }
+.home-banner-arrow::before, .home-banner-pause::before { content: ''; position: absolute; border-radius: 50%; background: rgb(255 255 255 / .82); box-shadow: 0 1px 4px rgb(0 45 80 / .14); transition: background-color 180ms, scale 180ms; }
+.home-banner-arrow::before { width: var(--arrow-size); height: var(--arrow-size); }
+.home-banner-arrow span { position: absolute; display: grid; place-items: center; width: var(--arrow-size); height: var(--arrow-size); font-size: calc(var(--arrow-size) * .75); line-height: 1; transition: scale 180ms; }
+.home-banner-prev::before, .home-banner-prev span { left: 2px; }
+.home-banner-next::before, .home-banner-next span { right: 2px; }
+.home-banner-dots { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); display: flex; padding: 0 3px; }
+.home-banner-dots::before { content: ''; position: absolute; inset: auto 0 1px; height: clamp(6px, .7vw, 9px); border-radius: 20px; background: rgb(255 255 255 / .86); }
+.home-banner-dot { width: 24px; height: 28px; }
+.home-banner-dot span { position: absolute; bottom: 3px; width: clamp(3px, .4vw, 5px); height: clamp(3px, .4vw, 5px); border-radius: 50%; background: #698493; transition: background-color 180ms, scale 180ms; }
+.home-banner-dot[aria-current="true"] span { background: #006799; scale: 1.25; }
+.home-banner-controls .home-banner-pause { position: absolute; bottom: 0; right: 0; width: 32px; height: 32px; --pause-size: clamp(10px, 1.2vw, 16px); }
+.home-banner-pause::before, .home-banner-pause span { position: absolute; right: 2px; bottom: 2px; width: var(--pause-size); height: var(--pause-size); }
+.home-banner-pause span { display: grid; place-items: center; font-size: calc(var(--pause-size) * .65); line-height: 1; }
+.home-banner-placeholder { display: grid; place-items: center; text-align: center; padding: 12px; color: var(--muted); background: var(--surface-soft); border-radius: 8px; }
+@media (hover: hover) {
+  .home-banner-arrow:hover::before, .home-banner-pause:hover::before { background: #fff; scale: 1.08; }
+  .home-banner-arrow:hover span { scale: 1.08; }
+  .home-banner-dot:hover span { background: #006799; scale: 1.4; }
+}
+@media (max-width: 575px) {
+  .home-banners { padding: 16px 8px; }
+  .home-banner-viewport { border-radius: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-banner-track, .home-banner-dot span, .home-banner-arrow::before, .home-banner-arrow span, .home-banner-pause::before { transition: none; }
+}

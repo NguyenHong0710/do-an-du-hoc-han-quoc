@@ -43,8 +43,24 @@ class CongNoThanhToanController extends Controller
                 ->where(function ($q) use ($count) {
                     $q->whereRaw("$count = 0");
                     foreach ([1 => 'NHAN_INVOICE', 2 => 'NHAN_VISA'] as $receipts => $milestone) {
-                        $q->orWhere(fn ($x) => $x->whereRaw("$count = ?", [$receipts])->whereIn('ho_so_du_hoc_id', DB::table('tien_do_ho_so as t')->join('giai_doan_ho_so as g', 'g.id', '=', 't.giai_doan_ho_so_id')
-                            ->where('g.ma_giai_doan', $milestone)->where('t.trang_thai', 'COMPLETED')->whereNotNull('t.nguoi_cap_nhat_id')->where('t.ngay_hoan_thanh', '<=', now())->select('t.ho_so_du_hoc_id')));
+                        $q->orWhere(function ($x) use ($count,$receipts,$milestone) {
+                            $x->whereRaw("$count = ?",[$receipts])->where(function ($eligible) use ($receipts,$milestone) {
+                                $eligible->whereIn('ho_so_du_hoc_id', DB::table('tien_do_ho_so as t')->join('giai_doan_ho_so as g','g.id','=','t.giai_doan_ho_so_id')
+                                    ->where('g.ma_giai_doan',$milestone)->where('t.trang_thai','COMPLETED')->whereNotNull('t.nguoi_cap_nhat_id')->where('t.ngay_hoan_thanh','<=',now())->select('t.ho_so_du_hoc_id'));
+                                if ($receipts === 2 && \App\Support\QuyTrinhTruong::ready()) {
+                                    // The explicit visa-pass event also releases the existing installment 3.
+                                    $eligible->orWhereIn('ho_so_du_hoc_id', DB::table('dang_ky_truong as d')
+                                        ->join('ho_so_du_hoc as f','f.id','=','d.ho_so_du_hoc_id')
+                                        ->join('lich_su_chon_truong as c','c.dang_ky_truong_id','=','d.id')
+                                        ->whereColumn('f.chuong_trinh_truong_id','d.chuong_trinh_truong_id')
+                                        ->whereColumn('c.chuong_trinh_sau_id','f.chuong_trinh_truong_id')
+                                        ->whereRaw('c.id = (select max(c2.id) from lich_su_chon_truong c2 where c2.ho_so_du_hoc_id = f.id)')
+                                        ->where('d.quy_trinh->ket_qua_visa->trang_thai','DAU')
+                                        ->whereNotNull('d.ngay_nop')->whereNull('d.ket_thuc_theo_duoi_luc')->whereNotIn('d.trang_thai',['TRUOT','RUT'])
+                                        ->select('d.ho_so_du_hoc_id'));
+                                }
+                            });
+                        });
                     }
                 });
         }

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import api from '../../api/client.js'
 import './schools.css'
+import { SchoolStatistics, SchoolResults } from './SchoolListPresentation.jsx'
+import './school-admin-list.css'
 
 const basePath = '/admin/truong-chuong-trinh'
 const statuses = { NHAP: 'Nháp', CONG_KHAI: 'Công khai', AN: 'Ẩn' }
@@ -49,11 +51,12 @@ export default function SchoolList() {
   }
 
   const pagination = result?.pagination
-  return <section className="school-admin">
-    <div className="admin-page-heading school-heading">
-      <div><p className="eyebrow">TRƯỜNG & CHƯƠNG TRÌNH</p><h1>Danh sách trường</h1><p className="text-muted mb-0">Quản lý thông tin, hình ảnh và trạng thái công bố của trường.</p></div>
-      <div className="d-flex flex-wrap align-items-center gap-2"><Link to={`${basePath}/nganh-hoc`} className="btn btn-outline-primary btn-sm">Quản lý ngành học</Link><Link to={`${basePath}/khu-vuc`} className="btn btn-outline-primary btn-sm">Quản lý khu vực</Link><Link to={`${basePath}/them`} className="btn btn-primary">Thêm trường</Link></div>
+  return <section className="school-admin hp-school-list-page">
+    <div className="admin-page-heading school-heading hp-school-heading">
+      <div><p className="hp-school-eyebrow">HP · DU HỌC HÀN QUỐC</p><h1>Trường & chương trình</h1><p className="hp-school-heading-note">Quản lý thông tin, hình ảnh và trạng thái công bố của trường.</p></div>
+      <div className="hp-school-heading-actions"><Link to={`${basePath}/nganh-hoc`} className="btn hp-school-manage">Quản lý ngành học</Link><Link to={`${basePath}/khu-vuc`} className="btn hp-school-manage">Quản lý khu vực</Link><Link to={`${basePath}/them`} className="btn hp-school-add"><span aria-hidden="true">+</span> Thêm trường</Link></div>
     </div>
+    <SchoolStatistics key={revision} onRetry={retry} />
     {state?.notice && <div className="alert alert-success" role="status">{state.notice}</div>}
     <form className="school-filters" onSubmit={(event) => { event.preventDefault(); load({ ...filters, search: filters.search.trim(), page: 1 }) }}>
       <div><label className="form-label" htmlFor="school-search">Tìm kiếm</label><input id="school-search" className="form-control" name="search" value={filters.search} onChange={filter} maxLength={255} placeholder="Mã, tên trường hoặc tên tiếng Hàn" type="search" /></div>
@@ -64,12 +67,7 @@ export default function SchoolList() {
     {error ? <div className="alert alert-danger" role="alert">{error} <button type="button" className="btn btn-link btn-sm" onClick={retry}>Thử lại</button></div>
       : loading ? <p className="py-4 text-muted" role="status">Đang tải danh sách trường…</p>
         : result?.items.length ? <>
-          <p className="text-muted small" role="status">{pagination.total} trường · Trang {pagination.current_page} / {pagination.last_page}</p>
-          <div className="school-list">{result.items.map((school) => <article className="school-card" key={school.id}>
-            {school.hinh_anh_url ? <img className="school-thumbnail" src={school.hinh_anh_url} alt={`Ảnh ${school.ten_truong}`} /> : <div className="school-image-empty">Chưa có ảnh</div>}
-            <div className="school-card-info"><p className="school-code">{school.ma_truong}</p><h2>{school.ten_truong}</h2>{school.ten_tieng_han && <p className="school-korean" lang="ko">{school.ten_tieng_han}</p>}<p className="text-muted mb-0">Khu vực: {school.khu_vuc?.ten_khu_vuc || 'Chưa có thông tin'}</p></div>
-            <div className="school-card-actions"><span className={`school-status school-status-${school.trang_thai.toLowerCase()}`}>{statuses[school.trang_thai]}</span><Link className="btn btn-outline-primary btn-sm" to={`${basePath}/${school.id}/chuong-trinh`}>Chương trình<span className="visually-hidden"> {school.ten_truong}</span></Link><Link className="btn btn-outline-primary btn-sm" to={`${basePath}/${school.id}/sua`}>Sửa<span className="visually-hidden"> {school.ten_truong}</span></Link></div>
-          </article>)}</div>
+          <SchoolResults result={result} query={query} />
           {pagination.last_page > 1 && <nav className="school-pagination" aria-label="Phân trang trường"><button type="button" className="btn btn-outline-primary btn-sm" disabled={query.page <= 1} onClick={() => load({ ...query, page: query.page - 1 })}>Trang trước</button><span>{pagination.current_page} / {pagination.last_page}</span><button type="button" className="btn btn-outline-primary btn-sm" disabled={query.page >= pagination.last_page} onClick={() => load({ ...query, page: query.page + 1 })}>Trang sau</button></nav>}
         </> : <div className="admin-placeholder"><h2>{query.search || query.khu_vuc_id || query.trang_thai ? 'Không có trường phù hợp' : 'Chưa có trường'}</h2><p className="text-muted mb-0">Thử thay đổi bộ lọc hoặc chọn “Thêm trường” để nhập thông tin.</p></div>}
   </section>

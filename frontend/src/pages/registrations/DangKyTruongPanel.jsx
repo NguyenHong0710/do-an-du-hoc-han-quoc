@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useEffect, useRef, useState } from 'react'
 import api from '../../api/client.js'
 import { useAuth } from '../../components/AuthContext.js'
@@ -18,7 +19,7 @@ export function RegistrationPagination({ pagination, onPage, disabled = false })
   </nav>
 }
 
-export default function DangKyTruongPanel({ hoSoId, onOfficialChanged, embedded = false, workflow = false }) {
+export default function DangKyTruongPanel({ hoSoId, onOfficialChanged, embedded = false, workflow = false, legacyIds = null, readOnlyIds = [], onSaved: onExternalSaved }) {
   const { user } = useAuth()
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
@@ -46,18 +47,19 @@ export default function DangKyTruongPanel({ hoSoId, onOfficialChanged, embedded 
   }
   const editable = ['ADMIN', 'STAFF'].includes(user.role) && result?.ho_so.trang_thai === 'DANG_XU_LY'
   function open(item, mode) { setSelected({ id: item.id, mode }); setAdding(false) }
-  function saved(message) { setNotice(message); refresh() }
+  function saved(message) { setNotice(message); refresh(); onExternalSaved?.() }
   function officialSaved(message) { saved(message); onOfficialChanged?.() }
+  if (result?.quy_trinh_truong_san_sang && !legacyIds) return <section className="dk-panel"><p>Nộp hồ sơ, phỏng vấn, Invoice và xác nhận trường được xử lý tại các bước tương ứng trong Tiến độ hồ sơ.</p><Link className="btn btn-primary" to={user.role === 'ADMIN' ? `/admin/ho-so/${hoSoId}#buoc-04` : `/${user.role === 'STAFF'?'staff':'hoc-sinh'}/ho-so/${hoSoId}/tien-do#buoc-04`}>Mở Bước 04–13</Link></section>
   return <section className="dk-panel" id={workflow ? 'nop-ho-so-truong' : 'dang-ky-truong'} aria-labelledby="dk-title">
-    <div className="dk-actions dk-heading"><div><h2 id="dk-title">{workflow ? 'Bước 04 – Nộp hồ sơ cho trường' : 'Đăng ký trường'}</h2>{result && !embedded && <p className="text-muted mb-0">{result.ho_so.ma_ho_so} · {result.ho_so.ho_ten}</p>}</div>
-      <div className="dk-actions">{editable && !workflow && <button type="button" className="btn btn-primary" onClick={() => { setAdding(!adding); setSelected(null) }}>{adding ? 'Đóng form' : 'Thêm đăng ký'}</button>}<button type="button" className="btn btn-outline-primary" onClick={() => refresh()}>Tải lại</button></div>
+    <div className="dk-actions dk-heading"><div><h2 id="dk-title">{legacyIds ? 'Thông tin trường đã nộp trước đây' : workflow ? 'Bước 04 – Nộp hồ sơ cho trường' : 'Đăng ký trường'}</h2>{result && !embedded && <p className="text-muted mb-0">{result.ho_so.ma_ho_so} · {result.ho_so.ho_ten}</p>}</div>
+      <div className="dk-actions">{editable && !workflow && <button type="button" className="btn btn-primary" onClick={() => { setAdding(!adding); setSelected(null) }}>{adding ? 'Đóng form' : 'Thêm đăng ký'}</button>}{(!workflow || error) && <button type="button" className="btn btn-outline-primary" onClick={() => refresh()}>Tải lại</button>}</div>
     </div>
     {notice && <div className="alert alert-success" role="status">{notice}</div>}
     {error ? <div className="alert alert-danger" role="alert">{error}</div> : !result ? <p role="status">Đang tải đăng ký…</p> : <>
       {!editable && user.role !== 'STUDENT' && <p className="alert alert-info">Chỉ hồ sơ đang xử lý mới được thay đổi đăng ký hoặc lựa chọn trường.</p>}
       {!workflow && <LuaChonTruong key={result.selection.phien_ban_lua_chon} hoSoId={hoSoId} selection={result.selection} canChoose={editable && user.role === 'ADMIN'} onSaved={officialSaved} />}
       {adding && editable && <AddRegistration hoSoId={hoSoId} onSaved={(message) => { setNotice(message); refresh(1) }} />}
-      {workflow ? <SchoolSubmissionTable hoSoId={hoSoId} result={result} editable={editable} onSaved={saved}/> : !result.items.length ? <p className="text-muted">Chưa có đăng ký trường.</p> : <div className="dk-table-wrap"><table className="table dk-table"><thead><tr><th>Trường / Chương trình</th><th>Hệ / Kỳ</th><th>Tình trạng</th><th>Phỏng vấn / Kết quả</th><th>Thao tác</th></tr></thead><tbody>
+      {workflow ? <SchoolSubmissionTable hoSoId={hoSoId} result={legacyIds ? {...result,items:result.items.filter(row=>legacyIds.includes(row.id))} : result} editable={editable} readOnlyIds={readOnlyIds} onSaved={saved} onReload={()=>refresh()}/> : !result.items.length ? <p className="text-muted">Chưa có đăng ký trường.</p> : <div className="dk-table-wrap"><table className="table dk-table"><thead><tr><th>Trường / Chương trình</th><th>Hệ / Kỳ</th><th>Tình trạng</th><th>Phỏng vấn / Kết quả</th><th>Thao tác</th></tr></thead><tbody>
         {result.items.map((item) => <tr key={item.id}>
           <td><strong>{item.chuong_trinh.truong.ten_truong}</strong><small className="d-block text-muted">{item.chuong_trinh.ten_chuong_trinh}</small>{result.selection.dang_ky_chinh_thuc_id === item.id && <small className="d-block text-success fw-bold">Trường chính thức</small>}</td>
           <td>{item.chuong_trinh.he_du_hoc.ma_he}<small className="d-block">Tháng {item.chuong_trinh.thang_nhap_hoc}/{item.chuong_trinh.nam_tuyen_sinh}</small></td>
@@ -65,7 +67,7 @@ export default function DangKyTruongPanel({ hoSoId, onOfficialChanged, embedded 
           <td>{item.ngay_phong_van && <small className="d-block">Phỏng vấn: {thoiDiem(item.ngay_phong_van)}</small>}{item.ngay_ket_qua && <small className="d-block">Kết quả: {thoiDiem(item.ngay_ket_qua)}</small>}{item.noi_dung_ket_qua ? <p className="dk-result-summary mb-0">{item.noi_dung_ket_qua}</p> : !item.ngay_phong_van && <span className="text-muted">Chưa có</span>}</td>
           <td><div className="dk-actions">
             {editable && ['CHUAN_BI', 'DA_NOP', 'CHO_PHONG_VAN'].includes(item.trang_thai) && (!workflow || item.trang_thai !== 'CHUAN_BI' || item.trang_thai_phe_duyet === 'DA_DUYET') && <button type="button" className="btn btn-primary btn-sm" onClick={() => open(item, 'edit')}>Cập nhật thông tin</button>}
-            {editable && user.role === 'ADMIN' && item.trang_thai === 'DAU' && result.selection.dang_ky_chinh_thuc_id !== item.id && <button type="button" className="btn btn-outline-primary btn-sm" onClick={() => open(item, 'choose')}>Chọn chính thức</button>}
+            {!result.selection.quy_trinh_truong && editable && user.role === 'ADMIN' && item.trang_thai === 'DAU' && result.selection.dang_ky_chinh_thuc_id !== item.id && <button type="button" className="btn btn-outline-primary btn-sm" onClick={() => open(item, 'choose')}>Chọn chính thức</button>}
             <button type="button" className="btn btn-outline-secondary btn-sm" aria-expanded={selected?.id === item.id && selected.mode === 'history'} onClick={() => selected?.id === item.id && selected.mode === 'history' ? setSelected(null) : open(item, 'history')}>{selected?.id === item.id && selected.mode === 'history' ? 'Ẩn lịch sử' : 'Chi tiết & lịch sử'}</button>
             {editable && !workflow && item.trang_thai === 'CHUAN_BI' && result.selection.chuong_trinh_hien_tai_id !== item.chuong_trinh_truong_id && <button type="button" className="btn btn-outline-danger btn-sm" onClick={() => open(item, 'withdraw')}>Rút đăng ký</button>}
           </div></td>

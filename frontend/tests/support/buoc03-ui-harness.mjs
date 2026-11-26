@@ -5,7 +5,7 @@ import { createServer } from 'vite'
 import react from '@vitejs/plugin-react'
 import { chromium } from 'playwright'
 
-export async function buoc03UiHarness() {
+export async function buoc03UiHarness({ adminPresentation = false } = {}) {
   const root = fileURLToPath(new URL('../../', import.meta.url))
   const entry = 'virtual:buoc03-ui-test.jsx'
   const server = await createServer({ root, configFile: false, cacheDir: root + 'node_modules/.vite-buoc03-ui',
@@ -23,7 +23,7 @@ export async function buoc03UiHarness() {
           createRoot(document.getElementById('root')).render(h(React.StrictMode,null,h(MemoryRouter,null,
             h(AuthContext.Provider,{value:{user:{role}}},h('main',{style:{maxWidth:1200,margin:'auto',padding:16},className:role==='ADMIN'?'dossier-dashboard':''},
               h('h1',{style:{fontSize:26,margin:'16px 0'}},'Hồ sơ thử nghiệm · '+(role==='ADMIN'?'Admin':role==='STAFF'?'Nhân viên':'Học sinh')),
-              h(Notifications), h(Routes,null,h(Route,{path:'/:role/thong-bao',element:h(NotificationsPage)}),h(Route,{path:'*',element:h(Panel,{hoSoId:2,embedded:role==='ADMIN'})})))))));`
+              h(Notifications), h(Routes,null,h(Route,{path:'/:role/thong-bao',element:h(NotificationsPage)}),h(Route,{path:'*',element:h(Panel,{hoSoId:2,embedded:role==='ADMIN',adminPresentation:role==='ADMIN'&&${JSON.stringify(adminPresentation)}})})))))));`
       },
       configureServer(vite) {
         vite.middlewares.use('/__b03_ui__', async (_req, res, next) => {
@@ -45,14 +45,14 @@ export async function buoc03UiHarness() {
       const names = [['CCCD', 'CCCD'], ['HO_CHIEU', 'Hộ chiếu'], ['HOC_BA', 'Học bạ THPT'], ['BANG_TOT_NGHIEP', 'Bằng tốt nghiệp THPT'], ['KHAI_SINH', 'Giấy khai sinh'], ['TOPIK', 'Chứng chỉ TOPIK'], ['TAI_CHINH', 'Chứng minh tài chính'], ['NGHE_NGHIEP', 'Nghề nghiệp bố mẹ'], ['LUU_TRU', 'Thông tin lưu trú'], ['GIAI_TRINH', 'Đơn giải trình']]
       const status = ['COMPLETED', 'NOT_SUBMITTED', 'NEEDS_SUPPLEMENT', 'SUBMITTED', 'PROCESSING', 'NOT_REQUIRED', 'NOT_SUBMITTED', 'NOT_SUBMITTED', 'COMPLETED', 'NOT_SUBMITTED']
       const docs = names.map(([code, name], i) => ({ id: 11 + i, ho_so_du_hoc_id: 2, checklist_san_sang: true, yeu_cau_nop: i === 5 ? false : i === 7 ? null : true, loai_giay_to: { id: i + 1, ma_loai: code, ten_loai: name, mo_ta: 'Giấy tờ của hồ sơ thử nghiệm.' }, trang_thai: status[i], phien_ban_cap_nhat: 1,
-        trang_thai_ban_giay: 'CHUA_XAC_NHAN', can_ra_soat_file_cu: false, noi_dung_yeu_cau_bo_sung: i === 2 ? 'Vui lòng tải lại trang cuối rõ nét, đủ chữ ký.' : null,
+        can_tai_file: role !== 'STUDENT', trang_thai_ban_giay: 'CHUA_XAC_NHAN', can_ra_soat_file_cu: false, noi_dung_yeu_cau_bo_sung: i === 2 ? 'Vui lòng tải lại trang cuối rõ nét, đủ chữ ký.' : null,
         ly_do_khong_yeu_cau: i === 5 ? 'Chương trình không yêu cầu.' : null,
         phien_ban_hien_tai: ['NOT_SUBMITTED', 'NOT_REQUIRED'].includes(status[i]) ? null : { id: 100 + i, so_phien_ban: 1, ten_file_goc: 'ho-so-thu-nghiem.pdf', mime_type: 'application/pdf', kich_thuoc: 100, trang_thai_duyet: status[i] === 'COMPLETED' ? 'CHAP_NHAN' : 'CHO_DUYET' },
       }))
       const workflows = docs.map((doc, i) => ({ id: doc.id, ten_loai: doc.loai_giay_to.ten_loai, phien_ban_cap_nhat: 1, da_cau_hinh: [0, 2, 3].includes(i),
         can_dich_thuat: [0, 2, 3].includes(i) ? true : null, can_cong_chung: [0, 2, 3].includes(i) ? true : null,
         thuoc_bo_tem: [0, 2].includes(i) ? true : null, dich_thuat: [0, 2, 3].includes(i) ? 'PROCESSING' : null, cong_chung: [0, 2, 3].includes(i) ? 'NOT_STARTED' : null,
-        ban_giay: [0, 2, 3].includes(i) ? [{ id: i * 2 + 1, loai_ban: 'Bản công chứng', so_can_nop: 3, so_da_nhan: 2, ap_dung: true }, { id: i * 2 + 2, loai_ban: 'Bản dịch thuật', so_can_nop: 3, so_da_nhan: null, ap_dung: true }] : [],
+        ban_giay: [0, 2, 3].includes(i) ? [{ id: i * 2 + 1, loai_ban: 'BAN_SAO_CONG_CHUNG', so_can_nop: 3, so_da_nhan: 2, ap_dung: true }, { id: i * 2 + 2, loai_ban: 'Bản dịch thuật', so_can_nop: 3, so_da_nhan: null, ap_dung: true }] : [],
         trang_thai_nhan: i === 5 ? 'KHONG_AP_DUNG' : 'CHUA_XAC_DINH', thieu: ['Chưa xác định đầy đủ số bản hoặc yêu cầu xử lý.'],
       }))
       workflows.forEach((wf,i) => {
@@ -66,6 +66,7 @@ export async function buoc03UiHarness() {
         workflows.forEach((wf,i) => {
           const doc=docs[i], selected=doc.yeu_cau_nop===true;
           wf.scan_da_duyet=doc.trang_thai==='COMPLETED';
+          doc.can_tai_file=role!=='STUDENT'&&selected&&!state.closed;
           const paperDone=wf.du_ban&&wf.ban_giay_hop_le;
           wf.hoan_thanh=selected&&wf.scan_da_duyet&&paperDone&&(!wf.can_dich_thuat||wf.dich_thuat==='COMPLETED')&&(!wf.can_cong_chung||wf.cong_chung==='COMPLETED')&&!wf.nhom_tem;
           wf.hanh_dong_chinh=!selected||wf.hoan_thanh?null:wf.scan_da_duyet?(paperDone?'XU_LY':wf.da_yeu_cau_ban_giay?'NHAN_BAN':'YEU_CAU_BAN_GIAY'):['SUBMITTED','PROCESSING'].includes(doc.trang_thai)?'DUYET':wf.da_yeu_cau_nop?'CHO_FILE':'YEU_CAU_FILE';
@@ -74,6 +75,7 @@ export async function buoc03UiHarness() {
       const workflow = () => ({ checklist_san_sang: true, san_sang: state.ready, hoan_thanh: state.completed, can_cap_nhat: role !== 'STUDENT' && !state.closed,
         thieu: ['File scan và bản giấy cần được kiểm tra.'], items: workflows.filter(wf => role !== 'STUDENT' || docs.find(d => d.id === wf.id).yeu_cau_nop === true), buoc: Object.fromEntries(stages.map(node => [node.ma_giai_doan, { id: node.id, trang_thai: node.trang_thai_hieu_luc, thieu: state.completed ? [] : ['Chưa hoàn tất điều kiện của công đoạn.'] }])) })
       const file = () => ({ id: 2, ma_ho_so: 'HP-TEST-002', ho_ten: 'Học sinh thử nghiệm', trang_thai: state.closed ? 'DA_DONG' : 'DANG_XU_LY' })
+      const versions = new Map(docs.map(doc=>[doc.id,doc.phien_ban_hien_tai?[structuredClone(doc.phien_ban_hien_tai)]:[]]))
       const history = new Map(docs.map(doc => [doc.id, []]))
       await context.route('**/*', async route => {
         const request = route.request(), url = new URL(request.url()), path = url.pathname
@@ -99,7 +101,7 @@ export async function buoc03UiHarness() {
           if (match) {
             const doc = docs.find(row => row.id === Number(match[1])); if (!doc) return send({ message: 'Not found' }, 404)
             const pagination = { current_page: 1, last_page: 1, per_page: 15, total: 0 }
-            if (match[2] === 'phien-ban') return send({ data: { items: doc.phien_ban_hien_tai ? [doc.phien_ban_hien_tai] : [], pagination } })
+            if (match[2] === 'phien-ban') return send({ data: { items: versions.get(doc.id), pagination } })
             if (match[2] === 'lich-su') return send({ data: { items: history.get(doc.id), pagination } })
             return send({ data: { ...doc, ...(role !== 'STUDENT' ? { ghi_chu: 'Ghi chú nội bộ thử nghiệm.' } : {}) } })
           }
@@ -107,6 +109,48 @@ export async function buoc03UiHarness() {
           if (state.failWrite === 'network') { record.status = 'network'; return route.abort('failed') }
           if (state.failWrite) return send({ message: state.failWrite === 422 ? 'Số bản chưa hợp lệ, hãy kiểm tra lại.' : 'Không xác nhận được kết quả lưu. Hãy tải lại.' }, state.failWrite)
           if (state.closed || role === 'STUDENT' && request.method() !== 'POST') return send({ message: 'Không có quyền cập nhật.' }, 403)
+          if(path.endsWith('/tai-scan-theo-lo') || /\/giay-to\/\d+\/phien-ban$/.test(path)) {
+            record.multipart=request.postDataBuffer().toString()
+            const form=await new Response(request.postDataBuffer(),{headers:{'Content-Type':request.headers()['content-type']}}).formData()
+            const items=[]
+            if(path.endsWith('/tai-scan-theo-lo')) {
+              for(let i=0;form.has('items['+i+'][id]');i++)items.push({id:Number(form.get('items['+i+'][id]')),revision:Number(form.get('items['+i+'][phien_ban_cap_nhat]')),files:form.getAll('items['+i+'][files][]')})
+            } else items.push({id:Number(path.split('/').at(-2)),revision:Number(form.get('phien_ban_cap_nhat')),files:form.getAll('files[]').length?form.getAll('files[]'):form.getAll('file')})
+            for(const item of items) {
+              const doc=docs.find(d=>d.id===item.id)
+              if(!doc||doc.phien_ban_cap_nhat!==item.revision)return send({message:'Giấy tờ đã thay đổi.'},409)
+              if(!item.files.length||item.files.some(f=>!f.size||! /\.(pdf|png|jpe?g)$/i.test(f.name)))return send({message:'Chọn JPG/JPEG, PNG hoặc PDF.'},422)
+            }
+            for(const item of items) {
+              const doc=docs.find(d=>d.id===item.id),wf=workflows.find(w=>w.id===item.id),old=versions.get(item.id)
+              const version={id:1000+item.id+old.length,so_phien_ban:old.length+1,ten_file_goc:item.files[0].name,mime_type:item.files[0].type,trang_thai_duyet:'CHO_DUYET',files:item.files.map((f,i)=>({index:i,id:i+1,ten_file_goc:f.name,mime_type:f.type,kich_thuoc:f.size}))}
+              old.unshift(version);doc.phien_ban_hien_tai=version;doc.trang_thai='SUBMITTED';doc.phien_ban_cap_nhat++;wf.phien_ban_cap_nhat=doc.phien_ban_cap_nhat
+            }
+            return send({message:'Đã tải file thử nghiệm.',data:docs.find(d=>d.id===items[0].id)},201)
+          }
+          if(path.endsWith('/nhan-ban-theo-lo')||path.endsWith('/duyet-theo-lo')) {
+            record.payload=request.postDataJSON()
+            if(role==='STUDENT')return send({message:'Forbidden'},403)
+            for(const item of record.payload.items) {
+              const doc=docs.find(d=>d.id===item.id)
+              if(!doc||doc.phien_ban_cap_nhat!==item.phien_ban_cap_nhat)return send({message:'Giấy tờ đã thay đổi.'},409)
+              if(path.endsWith('/duyet-theo-lo')&&doc.phien_ban_hien_tai?.id!==item.phien_ban_giay_to_id)return send({message:'Phiên bản đã thay đổi.'},409)
+            }
+            for(const item of record.payload.items) {
+              const doc=docs.find(d=>d.id===item.id),wf=workflows.find(w=>w.id===item.id)
+              if(path.endsWith('/nhan-ban-theo-lo')) {
+                wf.ban_giay=item.ban_giay;wf.so_ban_da_nhan=item.ban_giay.reduce((n,c)=>n+c.so_da_nhan,0)
+                wf.ban_giay_hop_le=item.ban_giay_hop_le;wf.du_ban=wf.so_ban_da_nhan>=wf.so_ban_can_nop&&item.ban_giay.every(c=>c.so_can_nop==null||c.so_da_nhan>=c.so_can_nop)
+              } else {
+                doc.trang_thai=item.thao_tac==='DUYET'?'COMPLETED':'NEEDS_SUPPLEMENT'
+                doc.phien_ban_hien_tai.trang_thai_duyet=item.thao_tac==='DUYET'?'CHAP_NHAN':'TU_CHOI'
+                if(item.thao_tac==='DUYET'){wf.da_yeu_cau_ban_giay=true;if(item.so_ban_can_nop!=null){wf.so_ban_can_nop=item.so_ban_can_nop;wf.huong_dan_nop=item.huong_dan_nop}}
+                else doc.noi_dung_yeu_cau_bo_sung=item.noi_dung
+              }
+              doc.phien_ban_cap_nhat++;wf.phien_ban_cap_nhat=doc.phien_ban_cap_nhat
+            }
+            return send({message:'Đã lưu xử lý thử nghiệm.'})
+          }
           if (path.endsWith('/checklist')) {
             record.payload = request.postDataJSON()
             if (role === 'STUDENT') return send({message:'Forbidden'},403)

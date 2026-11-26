@@ -20,6 +20,7 @@ class LuuTruongRequest extends FormRequest
 
         return [
             'ma_truong' => [...$required, 'string', 'max:30', Rule::unique('truong', 'ma_truong')->ignore($truong?->id)],
+            'phan_loai_top' => ['nullable', 'integer', Rule::in([1,2,3])],
             'ten_truong' => [...$required, 'string', 'max:255'],
             'ten_tieng_han' => ['nullable', 'string', 'max:255'],
             'ten_tieng_anh' => ['nullable', 'string', 'max:255'],
@@ -36,6 +37,7 @@ class LuuTruongRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'phan_loai_top.in' => 'Chọn Top 1, Top 2, Top 3 hoặc chưa cập nhật.',
             'hinh_anh.image' => 'Tệp tải lên phải là ảnh.',
             'hinh_anh.mimes' => 'Chỉ chấp nhận ảnh JPG, PNG hoặc WebP.',
             'hinh_anh.max' => 'Ảnh không được lớn hơn 4 MB.',

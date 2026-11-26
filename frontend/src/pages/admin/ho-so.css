@@ -23,3 +23,112 @@
   .ho-so-admin .ho-so-grid, .ho-so-admin .ho-so-filters { grid-template-columns: minmax(0, 1fr); }
   .ho-so-admin .ho-so-panel { padding: 18px; }
 }
+
+/* Dossier list only: shared detail and editor styles remain unchanged. */
+.ho-so-admin.hp-admin-dossier-list { color: #304b60; font-size: 15px; line-height: 1.5; }
+.hp-admin-dossier-list.ho-so-admin .ho-so-heading { align-items: flex-start; gap: 14px; margin-bottom: 20px; }
+.hp-admin-dossier-list .ho-so-heading h1 { color: var(--brand-navy); font-size: 28px; font-weight: 700; line-height: 1.25; letter-spacing: -.4px; margin: 0 0 6px; }
+.hp-admin-dossier-list .ho-so-heading p { margin: 0; color: #536b7e; font-size: 15px; line-height: 1.5; }
+.hp-admin-dossier-list .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; border-radius: 8px; padding: 8px 13px; font-size: 15px; line-height: 1.5; font-weight: 600; }
+.hp-admin-dossier-list .hp-dossier-create { border-radius: 10px; flex-shrink: 0; }
+.hp-admin-dossier-list .hp-dossier-create span { font-size: 20px; line-height: 1; font-weight: 400; }
+.hp-admin-dossier-list .btn-primary { --bs-btn-bg: #1c719f; --bs-btn-border-color: #1c719f; --bs-btn-hover-bg: #155b82; --bs-btn-hover-border-color: #155b82; }
+.hp-admin-dossier-list .btn-outline-primary { color: #21658f; border-color: #b9d0df; background: #fff; }
+.hp-admin-dossier-list .btn-outline-primary:hover { color: #18557b; background: #edf6fc; border-color: #82b0cc; }
+.hp-admin-dossier-list.ho-so-admin .ho-so-filters { grid-template-columns: minmax(200px, 1fr) 210px max-content; gap: 12px; align-items: end; margin: 0; padding: 0 18px 18px; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+.hp-admin-dossier-list .form-label { font-size: 14px; color: #425d72; font-weight: 600; margin-bottom: 6px; }
+.hp-admin-dossier-list.ho-so-admin .form-control, .hp-admin-dossier-list.ho-so-admin .form-select { height: 42px; min-height: 42px; padding: 8px 11px; border: 1px solid #becfdb; border-radius: 8px; font-size: 15px; line-height: 1.5; color: #304b60; background-color: #fff; }
+.hp-admin-dossier-list.ho-so-admin .form-select { padding-right: 34px; }
+.hp-admin-dossier-list .form-control::placeholder { color: #677c8b; }
+.hp-admin-dossier-list.ho-so-admin .ho-so-filters .ho-so-actions { flex-wrap: nowrap; gap: 8px; }
+.hp-admin-dossier-list .ho-so-filters .btn { white-space: nowrap; flex-shrink: 0; }
+.hp-admin-dossier-list .hp-dossier-refresh { width: 42px; padding: 8px; flex-shrink: 0; }
+.hp-admin-dossier-list .hp-dossier-refresh .admin-icon { width: 18px; height: 18px; }
+.hp-admin-dossier-list .hp-dossier-results { background: #fff; border: 1px solid #d5e2ec; border-radius: 14px; box-shadow: 0 2px 8px #244d7005; overflow: hidden; }
+.hp-admin-dossier-list .hp-dossier-results-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; padding: 16px 18px; }
+.hp-admin-dossier-list .hp-dossier-results-heading h2 { display: flex; align-items: center; gap: 9px; margin: 0; color: #294e68; font-size: 19px; line-height: 1.4; font-weight: 650; }
+.hp-admin-dossier-list .hp-dossier-results-heading h2 span { padding: 3px 9px; border-radius: 20px; background: #edf5fc; color: #21658f; font-size: 14px; font-weight: 600; }
+.hp-admin-dossier-list .hp-dossier-results-heading p { margin: 0; color: #536b7e; font-size: 14px; }
+.hp-admin-dossier-list.ho-so-admin .ho-so-table-wrap { border: 0; border-top: 1px solid #e2ebf2; border-radius: 0; background: #fff; }
+.hp-admin-dossier-list.ho-so-admin .ho-so-table { min-width: 1000px; table-layout: fixed; font-size: 15px; line-height: 1.45; --bs-table-bg: #fff; --bs-table-accent-bg: transparent; }
+.hp-admin-dossier-list .hp-dossier-col-code { width: 16%; }
+.hp-admin-dossier-list .hp-dossier-col-student { width: 26%; }
+.hp-admin-dossier-list .hp-dossier-col-staff { width: 17%; }
+.hp-admin-dossier-list .hp-dossier-col-date { width: 13%; }
+.hp-admin-dossier-list .hp-dossier-col-status { width: 12%; }
+.hp-admin-dossier-list .hp-dossier-col-actions { width: 16%; }
+.hp-admin-dossier-list.ho-so-admin .ho-so-table th { padding: 12px; background: #f3f6f9; color: #36566e; font-size: 14px; font-weight: 600; border-bottom: 1px solid #d8e5ef; }
+.hp-admin-dossier-list.ho-so-admin .ho-so-table td { height: 68px; padding: 10px 12px; vertical-align: middle; color: #3c566b; background: #fff; box-shadow: none; border-color: #edf1f5; }
+.hp-admin-dossier-list .ho-so-table tbody tr:hover td { background: #f6faff; }
+.hp-admin-dossier-list .ho-so-table tbody tr:last-child td { border-bottom: 0; }
+.hp-admin-dossier-list .hp-dossier-code { color: #216b97; font-weight: 600; }
+.hp-admin-dossier-list .hp-dossier-student { display: block; color: #29465b; font-size: 16px; font-weight: 600; }
+.hp-admin-dossier-list .hp-dossier-email { display: block; margin-top: 3px; color: #607486; font-size: 14px; }
+.hp-admin-dossier-list .hp-dossier-staff { font-weight: 500; }
+.hp-admin-dossier-list .hp-dossier-unassigned { color: #607486; font-size: 14px; }
+.hp-admin-dossier-list .hp-dossier-date { font-variant-numeric: tabular-nums; }
+.hp-admin-dossier-list .hp-dossier-status { display: inline-flex; align-items: center; gap: 6px; border-radius: 7px; padding: 4px 8px; font-size: 14px; line-height: 1.4; font-weight: 500; background: #eef2f5; color: #536575; }
+.hp-admin-dossier-list .hp-dossier-status-DANG_XU_LY { background: #DCFCE7; color: #15803D; }
+.hp-admin-dossier-list .hp-dossier-status-TAM_DUNG { background: #FEF3C7; color: #B45309; }
+.hp-admin-dossier-list .hp-dossier-status-DA_DONG { background: #F3F4F6; color: #4B5563; }
+.hp-admin-dossier-list .hp-dossier-status-DA_HUY { background: #FEE2E2; color: #B91C1C; }
+.hp-admin-dossier-list.ho-so-admin .ho-so-table .ho-so-actions { flex-wrap: nowrap; gap: 6px; }
+.hp-admin-dossier-list .ho-so-table .btn { min-height: 36px; padding: 6px 8px; font-size: 14px; font-weight: 500; line-height: 1.5; border-radius: 7px; white-space: nowrap; }
+.hp-admin-dossier-list .hp-dossier-edit { color: #526c7e; border: 1px solid #e1e9ef; background: #f5f8fa; }
+.hp-admin-dossier-list .hp-dossier-edit:hover { color: #21658f; border-color: #b9d0df; background: #edf5fb; }
+.hp-admin-dossier-list.ho-so-admin .hp-dossier-pagination { justify-content: flex-end; padding: 12px 18px; border-top: 1px solid #e2ebf2; gap: 12px; }
+.hp-admin-dossier-list .hp-dossier-empty { margin: 0; padding: 8px 18px 22px; color: #536b7e; }
+.hp-admin-dossier-list :is(a,button,input,select,.ho-so-table-wrap):focus-visible { outline: 2px solid #2787be; outline-offset: 3px; }
+.hp-admin-dossier-list .ho-so-table-wrap:focus-visible { outline-offset: -3px; }
+/* Compact page spacing applies only while this list is mounted. */
+.admin-content:has(> .hp-admin-dossier-list) { padding: 24px 24px 48px; }
+.hp-admin-dossier-list .hp-dossier-statistics { margin-bottom: 20px; }
+.hp-admin-dossier-list .hp-dossier-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.hp-admin-dossier-list .hp-dossier-stat { --stat-ink: #246a95; --stat-tint: #edf5fb; display: flex; align-items: center; gap: 12px; min-width: 0; padding: 16px; border: 1px solid #dce5ed; border-radius: 12px; background: #fff; }
+.hp-admin-dossier-list .hp-dossier-stat-DANG_XU_LY { --stat-ink: #15803D; --stat-tint: #DCFCE7; }
+.hp-admin-dossier-list .hp-dossier-stat-TAM_DUNG { --stat-ink: #B45309; --stat-tint: #FEF3C7; }
+.hp-admin-dossier-list .hp-dossier-stat-DA_DONG { --stat-ink: #4B5563; --stat-tint: #F3F4F6; }
+.hp-admin-dossier-list .hp-dossier-stat-DA_HUY { --stat-ink: #B91C1C; --stat-tint: #FEE2E2; }
+.hp-admin-dossier-list .hp-dossier-stat > div { min-width: 0; }
+.hp-admin-dossier-list .hp-dossier-stat h2 { margin: 0 0 4px; color: #425d72; font-size: 14px; line-height: 1.4; font-weight: 600; }
+.hp-admin-dossier-list .hp-dossier-stat strong { display: block; color: var(--stat-ink); font-size: 26px; line-height: 1.15; font-weight: 700; font-variant-numeric: tabular-nums; }
+.hp-admin-dossier-list .hp-dossier-stat-icon { display: grid; place-items: center; width: 38px; height: 38px; flex-shrink: 0; background: var(--stat-tint); color: var(--stat-ink); border-radius: 10px; }
+.hp-admin-dossier-list .hp-dossier-stat-icon :is(svg,.admin-icon) { width: 20px; height: 20px; stroke-width: 2; }
+.hp-admin-dossier-list .hp-dossier-stat-message { margin: 8px 0 0; font-size: 14px; color: #536b7e; }
+.hp-admin-dossier-list .hp-dossier-stat-message button { min-height: 36px; border: 0; padding: 4px 8px; background: transparent; color: #21658f; font-size: 14px; text-decoration: underline; }
+.hp-admin-dossier-list .hp-dossier-search { position: relative; }
+.hp-admin-dossier-list .hp-dossier-icon { width: 17px; height: 17px; flex-shrink: 0; }
+.hp-admin-dossier-list .hp-dossier-search > svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #698497; pointer-events: none; }
+.hp-admin-dossier-list .hp-dossier-search .form-control { padding-left: 38px; }
+.hp-admin-dossier-list .hp-dossier-person { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.hp-admin-dossier-list .hp-dossier-person > div { min-width: 0; }
+.hp-admin-dossier-list .hp-dossier-avatar { display: grid; place-items: center; width: 34px; height: 34px; flex-shrink: 0; border-radius: 50%; background: #edf5fb; color: #36749c; font-size: 14px; font-weight: 600; }
+.hp-admin-dossier-list .hp-dossier-status > span { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+.hp-admin-dossier-list .hp-dossier-edit { width: 36px; padding: 8px; flex-shrink: 0; }
+.hp-admin-dossier-list .hp-dossier-loading { margin: 0; padding: 8px 18px 20px; color: #536b7e; }
+.hp-admin-dossier-list .hp-dossier-results > .alert { margin: 0 18px 18px; }
+@media (max-width: 1199.98px) {
+  .hp-admin-dossier-list .hp-dossier-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 767.98px) {
+  .admin-content:has(> .hp-admin-dossier-list) { padding: 20px 16px 40px; }
+}
+@media (max-width: 575.98px) {
+  .hp-admin-dossier-list .hp-dossier-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .hp-admin-dossier-list .hp-dossier-stat { padding: 12px; gap: 10px; }
+  .hp-admin-dossier-list .hp-dossier-stat-total { grid-column: 1 / -1; }
+  .hp-admin-dossier-list .hp-dossier-stat-total > div { display: flex; align-items: center; justify-content: space-between; flex: 1; gap: 12px; }
+  .hp-admin-dossier-list .hp-dossier-stat-total h2 { margin: 0; }
+}
+@media (max-width: 1199.98px) {
+  .hp-admin-dossier-list.ho-so-admin .ho-so-filters { grid-template-columns: minmax(0, 1fr) 210px; }
+  .hp-admin-dossier-list .ho-so-filters .ho-so-actions { grid-column: 1 / -1; }
+}
+@media (max-width: 575.98px) {
+  .hp-admin-dossier-list .ho-so-heading h1 { font-size: 26px; }
+  .hp-admin-dossier-list.ho-so-admin .ho-so-filters { grid-template-columns: minmax(0, 1fr); padding: 0 16px 16px; }
+  .hp-admin-dossier-list .ho-so-filters .ho-so-actions > button:not(.hp-dossier-refresh) { flex: 1; padding-inline: 8px; }
+  .hp-admin-dossier-list .hp-dossier-results-heading { padding: 14px 16px; }
+  .hp-admin-dossier-list.ho-so-admin .hp-dossier-pagination { justify-content: center; padding: 12px; gap: 8px; }
+  .hp-admin-dossier-list .hp-dossier-pagination .btn { padding: 8px 10px; }
+}

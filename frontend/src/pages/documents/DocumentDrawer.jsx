@@ -1,8 +1,10 @@
+import { useAdminDocumentUI } from './DocumentPresentationContext.js'
 import { cloneElement, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 // A native modal dialog provides an inert background and keyboard focus containment.
 export default function DocumentDrawer({ title, onClose, onReload, sourceChanged, compact = false, children }) {
+  const admin = useAdminDocumentUI()
   const dialog = useRef(null)
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -44,8 +46,8 @@ export default function DocumentDrawer({ title, onClose, onReload, sourceChanged
     window.addEventListener('beforeunload', unload)
     return () => window.removeEventListener('beforeunload', unload)
   }, [dirty, saving])
-  const controls = { guard, setBusy, stale, blockWrites: () => setStale(true), markDirty: () => setDirty(true), reload: () => guard(onReload) }
-  return createPortal(<dialog ref={dialog} className={'document-drawer' + (compact ? ' document-drawer-compact' : '')} aria-labelledby={titleId}
+  const controls = { guard, setBusy, stale, blockWrites: () => setStale(true), markDirty: () => setDirty(true), clearDirty: () => setDirty(false), reload: () => guard(onReload) }
+  return createPortal(<dialog ref={dialog} className={'document-drawer' + (admin ? ' hp-document-dialog' : '') + (compact ? ' document-drawer-compact' : '')} aria-labelledby={titleId}
     onKeyDown={trapFocus} onCancel={event => { event.preventDefault(); guard(onClose) }}>
     <header className="document-drawer-heading"><div><p>GIẤY TỜ HỒ SƠ</p><h2 id={titleId}>{title}</h2></div>
       <button type="button" data-drawer-close className="btn btn-outline-secondary" disabled={saving} onClick={() => guard(onClose)} aria-label="Đóng chi tiết">Đóng <span aria-hidden="true">×</span></button>

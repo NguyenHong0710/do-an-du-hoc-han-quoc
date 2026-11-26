@@ -55,6 +55,7 @@ class GhiNhanDangKyTruongController extends Controller
             $file = HoSoDuHoc::whereKey($snapshot->id)->lockForUpdate()->firstOrFail();
             QuyenDangKyTruong::kiemTraGhi($request->user(), $file);
             $row = $file->dangKyTruong()->whereKey($dangKy)->lockForUpdate()->firstOrFail();
+            \App\Support\QuyTrinhTruong::guardLegacyWrite($file, $row);
             $latest = $row->lichSu()->orderByDesc('id')->lockForUpdate()->first();
             if ($row->trang_thai !== $data['trang_thai_hien_tai'] || (int) $data['phien_ban_cap_nhat'] !== $latest?->id) {
                 QuyenDangKyTruong::loi('Đăng ký đã thay đổi. Hãy tải lại trước khi cập nhật; không ghi trùng hoặc ghi đè lịch sử.');

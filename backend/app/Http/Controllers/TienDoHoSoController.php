@@ -28,14 +28,16 @@ class TienDoHoSoController extends Controller
             $workflow = \App\Support\QuyTrinhBuoc03::publicReview($file, $request->user()->role === 'STUDENT');
             $data = TinhTienDoHoSo::calculate(GiaiDoanHoSo::orderBy('id')->get(), $file->tienDoHoSo()->get(),
                 $documents, $confirmed, $request->user()->role !== 'STUDENT', $review, $workflow['san_sang'] ? $workflow : null,
-                \App\Support\Buoc02::ready() ? \App\Support\Buoc02::state($file) : null);
+                \App\Support\Buoc02::ready() ? \App\Support\Buoc02::state($file) : null,
+                \App\Support\ThanhToanHp::receptionCompletedAt($file),
+                \App\Support\QuyTrinhTruong::ready() ? \App\Support\QuyTrinhTruong::stages($file) : null);
             $data['buoc_02'] = ['san_sang'=>\App\Support\Buoc02::ready()];
             $data['buoc_03'] = $workflow;
             if (! $workflow['san_sang']) $data['canh_bao'][] = ['ma' => 'BUOC03_CHUA_TRIEN_KHAI', 'noi_dung' => 'Đang hiển thị tiến độ theo dữ liệu cũ. Quy trình Bước 03 mới chưa được triển khai; chưa đủ căn cứ mở Bước 04.'];
             $registrations = $file->dangKyTruong()->with(['chuongTrinhTruong.truong', 'chuongTrinhTruong.heDuHoc'])->orderBy('id')->get();
             $choice = $file->lichSuChonTruong()->orderByDesc('id')->first();
             $chosen = $choice ? $registrations->firstWhere('id', $choice->dang_ky_truong_id) : null;
-            $official = $chosen && $chosen->trang_thai === 'DAU' && $chosen->chuong_trinh_truong_id === $file->chuong_trinh_truong_id
+            $official = $chosen && (\App\Support\QuyTrinhTruong::ready() ? \App\Support\QuyTrinhTruong::eligible($chosen) : $chosen->trang_thai === 'DAU') && $chosen->chuong_trinh_truong_id === $file->chuong_trinh_truong_id
                 && $choice->chuong_trinh_sau_id === $file->chuong_trinh_truong_id;
             $data['ho_so'] = [...$file->only(['id', 'ma_ho_so', 'trang_thai']), 'ho_ten' => $file->hocSinh->ho_ten];
             $ready = CapNhatTienDoHoSo::ready();
@@ -44,8 +46,9 @@ class TienDoHoSoController extends Controller
             $data['quyen'] = ['can_xem' => true, 'can_cap_nhat' => $canWrite, 't2_san_sang' => $ready];
             $decorate = function (array $node) use (&$decorate, $canWrite, $ready, $workflow): array {
                 $node['can_cap_nhat'] = $canWrite && $node['cach_xac_dinh'] === 'THU_CONG' && $node['du_lieu_hop_le'];
+                if ($node['ma_giai_doan'] === 'HOAN_THIEN_HO_SO') $node['can_cap_nhat'] = false;
                 $node['can_xem_lich_su'] = $ready && $node['id'] !== null && $node['cach_xac_dinh'] === 'THU_CONG';
-                if ($node['ma_giai_doan'] === 'DICH_THUAT_HO_SO') $node['can_xem_lich_su'] = $ready && $node['id'] !== null;
+                if (in_array($node['ma_giai_doan'], ['DICH_THUAT_HO_SO', 'HOAN_THIEN_HO_SO'], true)) $node['can_xem_lich_su'] = $ready && $node['id'] !== null;
                 if (in_array($node['ma_giai_doan'], \App\Support\QuyTrinhBuoc03::MANUAL, true)) $node['can_cap_nhat'] = $node['can_cap_nhat'] && $workflow['san_sang'] && $node['trang_thai_hieu_luc'] !== 'NOT_APPLICABLE';
                 if ($node['ma_giai_doan'] === 'NOP_HO_SO_TRUONG') {
                     $node['can_cap_nhat'] = $node['can_cap_nhat'] && $workflow['hoan_thanh'];

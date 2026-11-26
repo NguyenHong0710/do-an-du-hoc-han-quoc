@@ -74,8 +74,8 @@ test('contract panel: role actions, immutable revision payload, errors and mobil
       })
       await page.goto(`${origin}/__contracts__?role=${role}`)
       await page.getByRole('heading', { name: 'Hợp đồng & Thanh toán', exact: true }).waitFor()
-      await page.getByText('4500.25 USD', { exact: true }).waitFor()
-      assert.equal(await page.locator('summary').filter({ hasText: /^Tạo & gửi lượt ký mới$/ }).count(), role === 'ADMIN' ? 1 : 0)
+      await page.getByText('4.500,25 USD', { exact: true }).waitFor()
+      assert.equal(await page.getByRole('button', { name: 'Tạo & gửi lượt ký mới', exact: true }).count(), role === 'ADMIN' ? 1 : 0)
       assert.equal(await page.getByRole('button', { name: 'Xác nhận hoàn tất ký hai bên', exact: true }).count(), role === 'ADMIN' ? 1 : 0)
       if (role === 'ADMIN') {
         failWrite = true
@@ -88,28 +88,29 @@ test('contract panel: role actions, immutable revision payload, errors and mobil
         await page.getByRole('button', { name: 'Tải lại', exact: true }).click()
         await page.getByRole('button', { name: 'Xác nhận hoàn tất ký hai bên', exact: true }).click()
         await page.getByText(/Đã hoàn tất ký hai bên/).waitFor()
+        assert.equal(await page.getByRole('button', { name: 'Tạo & gửi lượt ký mới', exact: true }).count(), 0)
         // Both the first round and subsequent rounds must carry the actual file in one request.
         for (const firstRound of [true, false]) {
           hasContract = !firstRound
           await page.getByRole('button', { name: 'Tải lại', exact: true }).click()
-          await page.locator('summary').filter({ hasText: firstRound ? /^Tạo & gửi hợp đồng$/ : /^Tạo & gửi lượt ký mới$/ }).click()
-          const form = page.locator('form').filter({ has: page.getByRole('button', { name: firstRound ? 'Tạo & gửi hợp đồng' : 'Tạo & gửi lượt ký mới', exact: true }) })
+          await page.getByRole('button', { name: firstRound ? 'Tạo và gửi hợp đồng' : 'Tạo & gửi lượt ký mới', exact: true }).click()
+          const form = page.locator('form').filter({ has: page.getByRole('button', { name: firstRound ? 'Tạo và gửi hợp đồng' : 'Tạo & gửi lượt ký mới', exact: true }) })
           await form.getByLabel('Số hợp đồng').fill('HP-UPLOAD-001')
           await form.getByLabel('Tổng giá trị USD', { exact: false }).fill('4500')
           if (!firstRound) await form.getByLabel('Lý do bắt đầu lượt ký mới').fill('Cập nhật hợp đồng')
           const count = writes.length
-          await form.getByRole('button', { name: firstRound ? 'Tạo & gửi hợp đồng' : 'Tạo & gửi lượt ký mới', exact: true }).click()
+          await form.getByRole('button', { name: firstRound ? 'Tạo và gửi hợp đồng' : 'Tạo & gửi lượt ký mới', exact: true }).click()
           assert.equal(await form.locator('input[type=file]').evaluate(el => el.validity.valueMissing), true)
           assert.equal(writes.length, count)
           assert.equal(await form.locator('input[type=file]').getAttribute('accept'), '.pdf,.doc,.docx')
           const name = firstRound ? 'initial.pdf' : 'initial.docx'
           await form.getByLabel('File hợp đồng gửi cho học viên (PDF/Word)').setInputFiles({ name, mimeType: firstRound ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', buffer: Buffer.from('fixture-file-bytes') })
           await form.getByLabel('Tổng giá trị USD', { exact: false }).fill('2000')
-          await form.getByRole('button', { name: firstRound ? 'Tạo & gửi hợp đồng' : 'Tạo & gửi lượt ký mới', exact: true }).click()
+          await form.getByRole('button', { name: firstRound ? 'Tạo và gửi hợp đồng' : 'Tạo & gửi lượt ký mới', exact: true }).click()
           assert.equal(await form.locator('input[name=tong_usd]').evaluate(el => el.validity.rangeUnderflow), true)
           assert.equal(writes.length, count)
           await form.getByLabel('Tổng giá trị USD', { exact: false }).fill('4500')
-          await form.getByRole('button', { name: firstRound ? 'Tạo & gửi hợp đồng' : 'Tạo & gửi lượt ký mới', exact: true }).click()
+          await form.getByRole('button', { name: firstRound ? 'Tạo và gửi hợp đồng' : 'Tạo & gửi lượt ký mới', exact: true }).click()
           await page.getByText('Đã tạo và gửi hợp đồng cho học viên. Học viên có thể tải về để ký.', { exact: true }).waitFor()
           assert.equal(writes.length, count + 1)
           const sent = writes.at(-1)
@@ -120,7 +121,7 @@ test('contract panel: role actions, immutable revision payload, errors and mobil
           assert.ok(sent.body.includes('fixture-file-bytes'))
           assert.ok(sent.body.includes(`name="phien_ban"\r\n\r\n${firstRound ? 0 : 7}`))
           assert.ok(sent.body.includes(`name="hop_dong_hien_tai_id"\r\n\r\n${firstRound ? '' : 1}\r\n`))
-          await page.locator('summary').filter({ hasText: /Chờ học viên ký/ }).waitFor()
+          await page.locator('.hp-contract-title').filter({ hasText: /Chờ học viên ký/ }).waitFor()
           assert.equal(await page.getByRole('button', { name: 'Gửi hợp đồng cho học viên', exact: true }).count(), 0)
         }
       }

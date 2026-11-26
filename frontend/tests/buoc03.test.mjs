@@ -1,12 +1,13 @@
 import test, { before, after } from 'node:test'
 import assert from 'node:assert/strict'
+import { expect } from 'playwright/test'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { translationStatus } from '../src/pages/documents/translation.js'
 import { buoc03UiHarness } from './support/buoc03-ui-harness.mjs'
 import { filterDocuments, stampMismatch, yesNo, paperCount, hpStampDocument } from '../src/pages/documents/buoc03View.js'
 
-const output = fileURLToPath(new URL(process.env.BUOC03_AUDIT_OUTPUT || '../../audits/buoc03-simplify-2026-10-21/browser/', import.meta.url))
+const output = fileURLToPath(new URL(process.env.BUOC03_AUDIT_OUTPUT || '../../work/hp-stabilization-20261120/buoc03/', import.meta.url))
 let harness
 const layouts = []
 before(async () => { await mkdir(output, { recursive: true }); harness = await buoc03UiHarness() })
@@ -15,22 +16,43 @@ const row = (page, id) => page.locator(`[data-document-id="${id}"]`)
 async function capture(page, name, drawer = false) {
   const size = await page.evaluate(() => {
     const dialog = document.querySelector('dialog[open]')
-    return { width: innerWidth, scrollWidth: document.documentElement.scrollWidth, dialogWidth: dialog?.getBoundingClientRect().width, dialogScroll: dialog?.scrollWidth, dialogClient: dialog?.clientWidth }
+    return { width: innerWidth, scrollWidth: document.documentElement.scrollWidth, dialogWidth: dialog?.getBoundingClientRect().width, dialogScroll: dialog?.scrollWidth, dialogClient: dialog?.clientWidth, compact: dialog?.classList.contains('document-drawer-compact') }
   })
   assert.ok(size.scrollWidth <= size.width + 1, name + ': page overflow')
   if (drawer) {
     assert.ok(size.dialogScroll <= size.dialogClient + 1, name + ': drawer overflow')
-    assert.equal(Math.round(size.dialogWidth), size.width === 390 ? 390 : 760)
+    assert.equal(Math.round(size.dialogWidth), size.compact ? Math.min(560,size.width-24) : size.width === 390 ? 390 : 760)
   }
   layouts.push({ name, ...size })
   await page.screenshot({ path: output + name + '.png', fullPage: !drawer })
 }
+const batch = page => page.getByRole('region', { name: 'Thao tác giấy tờ đã chọn' })
+const receiptInput = page => page.getByLabel('Tổng đã nhận · CCCD · 1', { exact: true })
+const saveBatch = page => page.getByRole('dialog').getByRole('button', { name: /^Lưu kết quả/ })
 async function openPaper(page, id = 11) {
-  await row(page, id).getByRole('button', { name: /^Mở / }).click()
-  await page.getByRole('tab', { name: 'Bản giấy & xử lý', exact: true }).click()
-  await page.getByRole('button', { name: 'Tiếp nhận bản giấy', exact: true }).click()
-  await page.getByRole('dialog').getByLabel('Tổng số bản đã nhận', { exact: true }).waitFor()
+  await row(page,id).getByRole('checkbox').check()
+  await batch(page).getByRole('button',{name:'Xác nhận nhận bản giấy',exact:true}).click()
+  await page.getByRole('dialog').getByLabel(/Tổng đã nhận/).first().waitFor()
 }
+async function openUpload(page,role,id=13) {
+  if(role==='STUDENT') {
+    await row(page,id).getByRole('checkbox').check()
+    await batch(page).getByRole('button',{name:'Tải file đã chọn',exact:true}).click()
+  } else {
+    await row(page,id).getByRole('button',{name:/^Mở /}).click()
+    await page.getByRole('dialog').getByRole('button',{name:'Tải file lên',exact:true}).click()
+  }
+}
+const submitUpload=(page,role)=>page.getByRole('dialog').getByRole('button',{name:role==='STUDENT'?'Gửi 1 loại giấy tờ':'Tải lên',exact:true})
+async function uploadSaved(page,role) {
+  if(role==='STUDENT') await expect(page.getByRole('dialog')).toHaveCount(0)
+  else {await expect(page.getByRole('dialog').getByRole('status')).toContainText('Đã tải phiên bản mới');await page.getByRole('button',{name:'Đóng chi tiết',exact:true}).click()}
+}
+async function refresh(page) {
+  await Promise.all([page.waitForResponse(r=>r.url().includes('/giay-to?page=2')),page.evaluate(()=>window.dispatchEvent(new Event('focus')))])
+  await page.locator('#giay-to-ho-so[aria-busy=false]').waitFor()
+}
+
 async function closeDiscard(page) {
   page.once('dialog', dialog => dialog.accept())
   await page.getByRole('button', { name: 'Đóng chi tiết', exact: true }).click()
@@ -43,8 +65,8 @@ for (const role of ['ADMIN', 'STAFF', 'STUDENT']) for (const width of [1440, 390
     const h = await harness.fixture(role, width); const { page } = h; const student = role === 'STUDENT'
     try {
       assert.equal(await page.locator('.b03-document-table').count(), 1)
-      assert.equal(await row(page,11).getByRole('button').count(), student ? 1 : 2)
-      assert.equal(await page.getByText(/Thông tin xin tem cần rà soát:/).count(), student ? 0 : 1)
+      assert.equal(await row(page,11).getByRole('button').count(), 1)
+      assert.equal(await page.getByText(/Thông tin xin tem cần rà soát:/).count(), 0)
       assert.equal(await page.getByRole('button',{name:'Chọn giấy tờ cần nộp',exact:true}).count(),student ? 0 : 1)
       assert.equal(h.requests.some(r => /giay-to\/\d+(?:\/|$)/.test(r.path)), false)
       if(student) { assert.equal(await row(page,16).count(),0); assert.equal(await row(page,18).count(),0) }
@@ -65,9 +87,9 @@ for (const role of ['ADMIN', 'STAFF', 'STUDENT']) for (const width of [1440, 390
       assert.equal(await dialog.getByRole('tab').count(),3)
       await capture(page,role.toLowerCase()+'-drawer-file-'+width,true)
       if(!student) {
-        await dialog.getByRole('tab',{name:'Bản giấy & xử lý',exact:true}).click()
+        await dialog.getByRole('tab',{name:'Bản giấy',exact:true}).click()
         assert.equal(await dialog.locator('form').count(),0)
-        await dialog.getByText(/0\/3 bản ·/).waitFor()
+        await dialog.getByText(/0\/3 bản/).waitFor()
         await capture(page,role.toLowerCase()+'-drawer-paper-'+width,true)
       }
       await dialog.getByRole('tab',{name:'Lịch sử',exact:true}).click()
@@ -81,119 +103,81 @@ for (const role of ['ADMIN', 'STAFF', 'STUDENT']) for (const width of [1440, 390
   })
 }
 
-for (const role of ['ADMIN', 'STAFF']) test(`${role}: save receipt, configuration, translation and file review with existing payloads`, async () => {
-  const h = await harness.fixture(role, 390)
-  const { page } = h
+for(const role of ['ADMIN','STAFF']) test(role+': batch receipt, translation and review preserve revisions and payloads',async()=>{
+  const h=await harness.fixture(role,390),{page}=h
   try {
-    await openPaper(page)
-    await page.getByLabel('Tổng số bản đã nhận', { exact: true }).fill('3'); await page.getByLabel(/Đã kiểm tra bản giấy hợp lệ/).check()
-    await page.getByLabel('Nội dung xác nhận / lý do thay đổi *', { exact: true }).fill('Đã nhận bản giấy thử nghiệm')
-    await capture(page, `${role.toLowerCase()}-receipt-form-390`, true)
-    await page.getByRole('button', { name: 'Lưu xử lý', exact: true }).click()
-    await page.getByRole('dialog').waitFor({ state: 'hidden' })
-    await page.getByText('Đã lưu xử lý thử nghiệm.', { exact: true }).waitFor()
-    let writes = h.requests.filter(r => r.method === 'PATCH')
-    assert.equal(writes.length, 1)
-    assert.equal(writes[0].payload.phien_ban_cap_nhat, 1)
-    assert.equal(writes[0].payload.so_ban_da_nhan, 3)
-    assert.equal(h.workflows[0].thuoc_bo_tem, false, 'Receipt never silently changes CCCD stamp configuration')
-    await openPaper(page)
-    await page.getByRole('button', { name: 'Dịch thuật công chứng', exact: true }).click()
-    await page.getByRole('dialog').getByLabel('Trạng thái dịch thuật công chứng', { exact: true }).selectOption('COMPLETED')
-    await page.getByLabel('Nội dung xác nhận / lý do thay đổi *', { exact: true }).fill('Đã kiểm tra dịch thuật')
-    await page.getByRole('button', { name: 'Lưu xử lý', exact: true }).click()
-    await page.getByRole('dialog').waitFor({ state: 'hidden' })
-    assert.equal(h.requests.filter(r => r.method === 'PATCH').at(-1).payload.phien_ban_cap_nhat, 2)
-    assert.equal(h.workflows[0].dich_thuat, 'COMPLETED')
-    await row(page, 14).getByRole('button', { name: 'Mở Bằng tốt nghiệp THPT', exact: true }).click()
-    await page.getByRole('button', { name: 'Duyệt đạt', exact: true }).click()
-    await page.getByRole('button', { name: 'Lưu xử lý', exact: true }).click()
-    await page.getByRole('dialog').waitFor({ state: 'hidden' })
-    const review = h.requests.filter(r => r.method === 'PATCH').at(-1)
-    assert.match(review.path, /\/thao-tac$/)
-    assert.equal(review.payload.phien_ban_giay_to_id, 103)
-    assert.equal(h.docs[3].trang_thai, 'COMPLETED')
-    clean(h)
-  } finally { await h.close() }
+    await openPaper(page);await receiptInput(page).fill('3')
+    await page.getByLabel('Bản giấy đã nhận hợp lệ · CCCD',{exact:true}).check()
+    await capture(page,role.toLowerCase()+'-receipt-form-390',true)
+    await saveBatch(page).click();await expect(page.getByRole('dialog')).toHaveCount(0)
+    const receipt=h.requests.find(r=>r.path.endsWith('/nhan-ban-theo-lo'))
+    assert.deepEqual(receipt.payload.items,[{id:11,phien_ban_cap_nhat:1,ban_giay_hop_le:true,ban_giay:[{id:1,loai_ban:'BAN_SAO_CONG_CHUNG',so_can_nop:3,so_da_nhan:3,ap_dung:true}]}])
+    assert.equal(h.workflows[0].thuoc_bo_tem,false)
+    const area=page.getByRole('region',{name:'Dịch thuật công chứng',exact:true})
+    await area.getByLabel('CCCD',{exact:true}).check()
+    await area.getByLabel('Trạng thái dịch thuật công chứng',{exact:true}).selectOption('COMPLETED')
+    await area.getByRole('button',{name:'Cập nhật 1 giấy tờ',exact:true}).click()
+    await expect(row(page,11).locator('[data-label="Tiến độ xử lý"]')).toHaveText('Hoàn thành')
+    assert.equal(h.requests.find(r=>r.path.endsWith('/dich-thuat-cong-chung')).payload.items[0].phien_ban_cap_nhat,2)
+    await row(page,14).getByRole('checkbox').check()
+    await batch(page).getByRole('button',{name:'Duyệt file hợp lệ',exact:true}).click()
+    await saveBatch(page).click();await expect(page.getByRole('dialog')).toHaveCount(0)
+    const review=h.requests.find(r=>r.path.endsWith('/duyet-theo-lo'))
+    assert.equal(review.payload.items[0].phien_ban_giay_to_id,103)
+    assert.equal(h.docs[3].trang_thai,'COMPLETED');clean(h)
+  }finally{await h.close()}
 })
 
-test('Drawer preserves drafts on cancelled Escape/tab switch, blocks stale edits and returns focus', async () => {
-  const h = await harness.fixture('STAFF')
-  const { page } = h
+test('Batch drawer preserves cancelled Escape/close drafts, blocks stale edits and returns focus',async()=>{
+  const h=await harness.fixture('STAFF'),{page}=h
   try {
-    await openPaper(page)
-    const input = page.getByLabel('Tổng số bản đã nhận', { exact: true })
-    await input.fill('4')
-    page.once('dialog', dialog => dialog.dismiss())
-    await page.keyboard.press('Escape')
-    assert.equal(await input.inputValue(), '4')
-    page.once('dialog', dialog => dialog.dismiss())
-    await page.getByRole('tab', { name: 'File', exact: true }).click()
-    assert.equal(await page.getByRole('tab', { name: 'Bản giấy & xử lý', exact: true }).getAttribute('aria-selected'), 'true')
-    assert.equal(await input.inputValue(), '4')
-    h.docs[0].phien_ban_cap_nhat++; h.workflows[0].phien_ban_cap_nhat++
-    await page.evaluate(() => window.dispatchEvent(new CustomEvent('ho-so:nguon-thay-doi', { detail: '2' })))
-    await page.getByRole('dialog').getByText(/Dữ liệu hoặc quyền truy cập có thể đã thay đổi/).waitFor()
-    assert.equal(await input.inputValue(), '4')
-    assert.equal(await input.isDisabled(), true)
-    assert.equal(await page.getByRole('button', { name: 'Lưu xử lý', exact: true }).isDisabled(), true)
+    await openPaper(page);await page.getByRole('button',{name:'Đóng chi tiết',exact:true}).click()
+    await expect(batch(page).getByRole('button',{name:'Xác nhận nhận bản giấy',exact:true})).toBeFocused()
+    await openPaper(page);const input=receiptInput(page);await input.fill('4')
+    page.once('dialog',d=>d.dismiss());await page.keyboard.press('Escape');await expect(input).toHaveValue('4')
+    page.once('dialog',d=>d.dismiss());await page.getByRole('button',{name:'Đóng chi tiết',exact:true}).click();await expect(input).toHaveValue('4')
+    h.docs[0].phien_ban_cap_nhat++;h.workflows[0].phien_ban_cap_nhat++
+    await refresh(page);await expect(input).toBeDisabled();await expect(input).toHaveValue('4');await expect(saveBatch(page)).toBeDisabled()
     await closeDiscard(page)
-    assert.equal(h.requests.some(r => r.method !== 'GET'), false)
-    clean(h)
-  } finally { await h.close() }
+    await expect(batch(page).getByRole('button',{name:'Xác nhận nhận bản giấy',exact:true})).toBeDisabled()
+    assert.equal(h.requests.some(r=>r.method!=='GET'),false);clean(h)
+  }finally{await h.close()}
 })
 
-for (const failure of [422, 409, 503, 'network']) test(`Workflow save error ${failure}: preserve draft and enforce safe retry`, async () => {
-  const h = await harness.fixture('STAFF', 390)
-  const { page } = h
+for(const failure of [422,409,503,'network']) test('Batch receipt error '+failure+': preserve draft and enforce safe retry',async()=>{
+  const h=await harness.fixture('STAFF',390),{page}=h
   try {
-    h.state.failWrite = failure
-    await openPaper(page)
-    await page.getByLabel('Tổng số bản đã nhận', { exact: true }).fill('4')
-    const reason = page.getByLabel('Nội dung xác nhận / lý do thay đổi *', { exact: true })
-    await reason.fill('Bản nhập chưa lưu')
-    const save = page.getByRole('button', { name: 'Lưu xử lý', exact: true })
-    await save.click()
-    await page.getByRole('dialog').locator('.b03-editor [role=alert]').waitFor()
-    assert.equal(await reason.inputValue(), 'Bản nhập chưa lưu')
-    assert.equal(await save.isDisabled(), failure !== 422)
-    assert.equal(h.workflows[0].so_ban_da_nhan, 2)
-    await capture(page, `error-${failure}-390`, true)
-    if (failure === 422) {
-      h.state.failWrite = null
-      await save.click()
-      await page.getByRole('dialog').waitFor({ state: 'hidden' })
-      assert.equal(h.workflows[0].so_ban_da_nhan, 4)
-    } else {
-      page.once('dialog', dialog => dialog.accept())
-      await page.getByRole('tab', { name: 'File', exact: true }).click()
-      await page.getByRole('heading', { name: 'File hiện hành', exact: true }).waitFor()
-      assert.equal(await page.getByRole('button', { name: 'Tải file thay học viên', exact: true }).isDisabled(), true, 'Changing tabs cannot bypass required reload')
-      await closeDiscard(page)
-    }
+    h.state.failWrite=failure;await openPaper(page);await receiptInput(page).fill('4')
+    await saveBatch(page).click();await expect(batch(page).getByRole('alert').last()).toBeAttached()
+    await expect(receiptInput(page)).toHaveValue('4');assert.equal(await saveBatch(page).isDisabled(),failure!==422)
+    assert.equal(h.workflows[0].so_ban_da_nhan,2);await capture(page,'error-'+failure+'-390',true)
+    if(failure===422){h.state.failWrite=null;await saveBatch(page).click();await expect(page.getByRole('dialog')).toHaveCount(0);assert.equal(h.workflows[0].so_ban_da_nhan,4)}
+    else {await closeDiscard(page);await expect(batch(page).getByRole('button',{name:'Xác nhận nhận bản giấy',exact:true})).toBeDisabled();assert.equal(h.requests.filter(r=>r.method!=='GET').length,1)}
     clean(h)
-  } finally { await h.close() }
+  }finally{await h.close()}
 })
 
-test('Student upload stays public, validates file and preserves versions/lazy history', async () => {
-  const h = await harness.fixture('STUDENT', 390)
-  const { page } = h
+test('Student batch upload validates files, stays public and preserves lazy read-only version history',async()=>{
+  const h=await harness.fixture('STUDENT',390),{page}=h
   try {
-    await row(page, 13).getByRole('button', { name: 'Mở Học bạ THPT', exact: true }).click()
-    const input = page.locator('input[type=file]')
-    await input.setInputFiles({ name: 'bad.exe', mimeType: 'application/octet-stream', buffer: Buffer.from('bad') })
-    await page.getByRole('button', { name: 'Tải lên', exact: true }).click()
-    await page.getByRole('alert').getByText(/Chọn JPG/).waitFor()
-    assert.equal(h.requests.some(r => r.method === 'POST'), false)
+    await openUpload(page,'STUDENT');await submitUpload(page,'STUDENT').click()
+    assert.equal(h.requests.some(r=>r.method==='POST'),false)
+    await expect(batch(page).getByRole('alert')).toContainText('Chọn file cho từng giấy tờ')
+    await page.locator('input[type=file]').setInputFiles({name:'bad.exe',mimeType:'application/octet-stream',buffer:Buffer.from('bad')})
+    await submitUpload(page,'STUDENT').click()
+    await expect(batch(page).getByRole('alert')).toContainText('Chọn JPG/JPEG')
+    assert.equal(h.docs[2].trang_thai,'NEEDS_SUPPLEMENT')
+    await expect(submitUpload(page,'STUDENT')).toBeEnabled()
     await page.getByRole('button',{name:'Bỏ trang 1',exact:true}).click()
-    await input.setInputFiles({ name: 'hoc-ba.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\nFixture only') })
-    assert.equal(await page.getByLabel(/Ghi chú nội bộ/).count(), 0)
-    await page.getByRole('button', { name: 'Tải lên', exact: true }).click()
-    await page.getByRole('dialog').waitFor({ state: 'hidden' })
-    assert.equal(h.docs[2].trang_thai, 'SUBMITTED')
-    assert.equal(h.requests.filter(r => r.method === 'POST').length, 1)
-    clean(h)
-  } finally { await h.close() }
+    await page.locator('input[type=file]').setInputFiles({name:'hoc-ba.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\nFixture only')})
+    assert.equal(await page.getByLabel(/Ghi chú nội bộ/).count(),0)
+    await submitUpload(page,'STUDENT').click();await uploadSaved(page,'STUDENT')
+    assert.equal(h.docs[2].trang_thai,'SUBMITTED');assert.deepEqual(h.requests.filter(r=>r.method==='POST').map(r=>r.status),[422,201])
+    await row(page,13).getByRole('button').click();await expect(page.getByRole('dialog').getByRole('heading',{name:'File hiện hành',exact:true})).toBeVisible()
+    assert.equal(h.requests.some(r=>r.path.endsWith('/lich-su')),false)
+    await page.getByRole('tab',{name:'Lịch sử',exact:true}).click();await expect(page.getByRole('dialog')).toContainText('Bộ scan 2')
+    await expect(page.getByRole('dialog')).toContainText('Bộ scan 1');await expect(page.getByRole('dialog').locator('form')).toHaveCount(0);clean(h)
+  }finally{await h.close()}
 })
 
 test('Read failure, history failure, closed dossier, denied staff and unavailable workflow are explicit', async () => {
@@ -209,7 +193,7 @@ test('Read failure, history failure, closed dossier, denied staff and unavailabl
         await row(page, 11).getByRole('button', { name: 'Mở CCCD', exact: true }).click()
         await page.getByRole('heading', { name: 'File hiện hành', exact: true }).waitFor()
         assert.equal(await page.getByRole('dialog').locator('form').count(), 0)
-        assert.equal(await page.getByRole('button', { name: 'Tải file thay học viên', exact: true }).count(), 0)
+        assert.equal(await page.getByRole('button', { name: 'Tải file lên', exact: true }).count(), 0)
       } else if (options.ready === false) {
         await page.getByText(/Chưa xác định yêu cầu Bước 03 mới/).waitFor()
         assert.equal(await page.locator('[data-document-id]').count(), 10)
@@ -257,7 +241,7 @@ for (const role of ['ADMIN', 'STAFF']) test(role + ': checklist selection uses t
     assert.equal(h.requests.find(r => r.path.endsWith('/checklist')).payload.items.length, 10)
     await row(page, 11).getByRole('button', { name: /^Mở / }).click()
     await page.getByRole('heading', { name: 'File hiện hành', exact: true }).waitFor()
-    assert.equal(await page.getByRole('button', { name: 'Tải file thay học viên', exact: true }).count(), 0)
+    assert.equal(await page.getByRole('button', { name: 'Tải file lên', exact: true }).count(), 0)
     clean(h)
   } finally { await h.close() }
 })
@@ -295,18 +279,18 @@ test('Returning from file picker keeps the draft; a changed revision on focus bl
   const h = await harness.fixture('STUDENT', 390)
   const { page } = h
   try {
-    await row(page, 13).getByRole('button', { name: 'Mở Học bạ THPT', exact: true }).click()
+    await openUpload(page,'STUDENT')
     await page.locator('input[type=file]').setInputFiles({ name: 'hoc-ba.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\nFixture only') })
     async function returnToWindow() {
       await Promise.all([page.waitForResponse(response => response.url().includes('/giay-to?page=2')), page.evaluate(() => window.dispatchEvent(new Event('focus')))])
       await page.locator('#giay-to-ho-so[aria-busy=false]').waitFor()
     }
     await returnToWindow()
-    assert.equal(await page.getByRole('button', { name: 'Tải lên', exact: true }).isEnabled(), true)
+    assert.equal(await submitUpload(page,'STUDENT').isEnabled(), true)
     assert.equal(await page.locator('.scan-files li > span').last().textContent(), 'Trang 1 · hoc-ba.pdf')
     h.docs[2].phien_ban_cap_nhat++; h.workflows[2].phien_ban_cap_nhat++
     await returnToWindow()
-    assert.equal(await page.getByRole('button', { name: 'Tải lên', exact: true }).isDisabled(), true)
+    assert.equal(await submitUpload(page,'STUDENT').isDisabled(), true)
     assert.equal(await page.locator('.scan-files li > span').last().textContent(), 'Trang 1 · hoc-ba.pdf')
     await closeDiscard(page)
     assert.equal(h.requests.some(request => request.method !== 'GET'), false)
@@ -320,7 +304,7 @@ test('Staff drafts survive focus refresh; loss of access or dossier closure bloc
     const { page } = h
     try {
       await openPaper(page)
-      const input = page.getByLabel('Tổng số bản đã nhận', { exact: true })
+      const input = receiptInput(page)
       await input.fill('4')
       async function refreshOnFocus() {
         await Promise.all([page.waitForResponse(response => response.url().includes('/quy-trinh-buoc-03')), page.evaluate(() => window.dispatchEvent(new Event('focus')))])
@@ -333,7 +317,7 @@ test('Staff drafts survive focus refresh; loss of access or dossier closure bloc
       await refreshOnFocus()
       assert.equal(await input.inputValue(), '4')
       assert.equal(await input.isDisabled(), true)
-      assert.equal(await page.getByRole('button', { name: 'Lưu xử lý', exact: true }).isDisabled(), true)
+      assert.equal(await saveBatch(page).isDisabled(), true)
       assert.equal(h.requests.some(request => request.method !== 'GET'), false)
       await closeDiscard(page)
       clean(h)
@@ -344,36 +328,32 @@ test('Staff drafts survive focus refresh; loss of access or dossier closure bloc
 
 
 
-test('Select all is tri-state across filters; drafts never send requests; per-document request is explicit', async () => {
-  const h = await harness.fixture('STAFF',390); const {page}=h
+test('Checklist drafts never send requests; batch selection follows eligibility across filters',async()=>{
+  const h=await harness.fixture('STAFF',1440),{page}=h
   try {
     await page.getByRole('button',{name:'Chọn giấy tờ cần nộp',exact:true}).click()
     const all=page.getByLabel('Chọn tất cả / Bỏ chọn tất cả',{exact:true})
     assert.equal(await all.evaluate(el=>el.indeterminate),true)
-    await page.getByLabel('Tìm giấy tờ',{exact:true}).fill('CCCD')
-    await all.check(); assert.equal(await all.evaluate(el=>el.indeterminate),false)
-    await all.uncheck(); assert.equal(h.requests.filter(r=>r.method!=='GET').length,0)
-    await all.check(); await page.getByRole('button',{name:'Xóa lọc',exact:true}).click()
-    await page.getByRole('button',{name:'Lưu danh sách',exact:true}).click()
-    await page.getByRole('button',{name:'Chọn giấy tờ cần nộp',exact:true}).waitFor()
+    await all.uncheck();assert.equal(h.requests.some(r=>r.method!=='GET'),false)
+    await all.check();await page.getByRole('button',{name:'Lưu danh sách',exact:true}).click()
+    await expect(page.getByRole('button',{name:'Chọn giấy tờ cần nộp',exact:true})).toBeVisible()
     const save=h.requests.find(r=>r.path.endsWith('/checklist'))
     assert.equal(save.payload.items.length,10);assert.ok(save.payload.items.every(r=>r.yeu_cau_nop))
     assert.deepEqual(Object.keys(save.payload.items[0]).sort(),['id','phien_ban_cap_nhat','yeu_cau_nop'])
-    assert.equal(h.requests.filter(r=>r.path.endsWith('/yeu-cau-nop')).length,0)
-    await row(page,12).getByRole('button',{name:'Yêu cầu nộp file',exact:true}).click()
-    await row(page,12).getByText('Chờ học viên tải file',{exact:true}).waitFor()
-    assert.equal(await row(page,12).getByRole('button',{name:'Yêu cầu nộp file',exact:true}).count(),0)
-    assert.equal(h.requests.filter(r=>r.path.endsWith('/yeu-cau-nop')).length,1)
-    assert.equal(await page.getByRole('button',{name:'Cấu hình yêu cầu',exact:true}).count(),0)
-    clean(h)
-  } finally { await h.close() }
+    const select=page.getByLabel('Chọn tất cả giấy tờ có thể thao tác đang hiển thị',{exact:true})
+    await page.getByLabel('Tìm giấy tờ',{exact:true}).fill('CCCD');await select.check()
+    await page.getByRole('button',{name:'Xóa lọc',exact:true}).click()
+    await expect(row(page,11).getByRole('checkbox')).toBeChecked();await expect(row(page,14).getByRole('checkbox')).not.toBeChecked()
+    await select.check();await expect(batch(page)).toContainText('Đã chọn 3 giấy tờ')
+    await expect(row(page,12).getByRole('checkbox')).toBeDisabled()
+    assert.equal(h.requests.filter(r=>r.method!=='GET').length,1);clean(h)
+  }finally{await h.close()}
 })
 
 test('One stamp area lists the academic pair and blocks yellow/purple before requirements pass', async () => {
   const h=await harness.fixture('ADMIN');const {page}=h
   try {
-    await page.getByText('Xin tem & hoàn thiện hồ sơ',{exact:true}).click()
-    const area=page.getByRole('region',{name:'Xin tem',exact:true})
+    const area=page.getByRole('region',{name:'Tiến độ tem và hoàn thiện',exact:true})
     assert.equal(await area.count(),1)
     assert.equal(await area.getByRole('combobox').count(),0)
     assert.equal(await area.getByRole('button',{name:'Lưu bộ tem',exact:true}).count(),0)
@@ -385,35 +365,28 @@ test('One stamp area lists the academic pair and blocks yellow/purple before req
   } finally { await h.close() }
 })
 
-for (const role of ['ADMIN','STAFF']) test(role + ': paper modal follows scan approval and sends only quantity/guidance at confirmation', async () => {
-  const h=await harness.fixture(role,390);const {page}=h;
+for(const role of ['ADMIN','STAFF']) test(role+': review batch configures paper requirements before receipt',async()=>{
+  const h=await harness.fixture(role,390),{page}=h
   try {
-    assert.equal(await page.getByText(/việc cần hoàn tất/).count(),0);
-    assert.equal(await row(page,12).getByRole('button',{name:'Yêu cầu nộp bản giấy',exact:true}).count(),0);
-    assert.equal(await row(page,19).getByText('Đã hoàn thành',{exact:true}).count(),0);
-    await row(page,19).getByRole('button',{name:'Yêu cầu nộp bản giấy',exact:true}).click();
-    const modal=page.getByRole('dialog');
-    assert.equal(await modal.getByRole('combobox').count(),0);
-    await modal.getByLabel('Số lượng bản giấy cần nộp',{exact:true}).fill('3');
-    await modal.getByLabel('Ghi chú hướng dẫn',{exact:true}).fill('Bản gốc');
-    assert.equal(h.requests.filter(r=>r.method==='POST').length,0);
-    await modal.getByRole('button',{name:'Lưu và gửi yêu cầu',exact:true}).click();
-    await modal.waitFor({state:'hidden'});
-    await row(page,19).getByRole('button',{name:'Xác nhận tiếp nhận',exact:true}).waitFor();
-    const write=h.requests.find(r=>r.path.endsWith('/yeu-cau-ban-giay'));
-    assert.deepEqual(write.payload,{phien_ban_cap_nhat:1,so_ban_can_nop:3,huong_dan_nop:'Bản gốc'});
-    await row(page,19).getByText('0/3 bản',{exact:true}).waitFor();
-    await row(page,19).getByRole('button',{name:'Xác nhận tiếp nhận',exact:true}).click();
-    await page.getByLabel('Tổng số bản đã nhận',{exact:true}).fill('3');
-    await page.getByLabel(/Đã kiểm tra bản giấy hợp lệ/).check();
-    await page.getByLabel('Nội dung xác nhận / lý do thay đổi *',{exact:true}).fill('Đã nhận đủ hợp lệ');
-    await page.getByRole('button',{name:'Lưu xử lý',exact:true}).click();
-    await modal.waitFor({state:'hidden'});
-    await row(page,19).getByText('Đã hoàn thành',{exact:true}).waitFor();
-    assert.equal(await row(page,19).getByRole('button',{name:'Yêu cầu nộp bản giấy',exact:true}).count(),0);
-    clean(h);
-  } finally { await h.close() }
-});
+    Object.assign(h.workflows[3],{so_ban_can_nop:null,ban_giay:[],da_yeu_cau_ban_giay:false,dich_thuat:'NOT_STARTED',cong_chung:'NOT_STARTED'})
+    await refresh(page);await row(page,14).getByRole('checkbox').check()
+    await batch(page).getByRole('button',{name:'Duyệt file hợp lệ',exact:true}).click()
+    await page.getByLabel('Số bản giấy cần nộp · Bằng tốt nghiệp THPT',{exact:true}).fill('3')
+    await page.getByRole('textbox',{name:/^Hướng dẫn nộp · Bằng tốt nghiệp THPT/}).fill('Bản gốc')
+    assert.equal(h.requests.some(r=>r.method!=='GET'),false)
+    await saveBatch(page).click();await expect(page.getByRole('dialog')).toHaveCount(0)
+    const write=h.requests.find(r=>r.path.endsWith('/duyet-theo-lo'))
+    assert.deepEqual(write.payload.items,[{id:14,phien_ban_cap_nhat:1,phien_ban_giay_to_id:103,thao_tac:'DUYET',noi_dung:'File scan hợp lệ.',so_ban_can_nop:3,huong_dan_nop:'Bản gốc'}])
+    await openPaper(page,14)
+    await page.getByLabel('Loại bản · Bằng tốt nghiệp THPT · 1',{exact:true}).selectOption('BAN_GOC')
+    await page.getByLabel('Tổng đã nhận · Bằng tốt nghiệp THPT · 1',{exact:true}).fill('3')
+    await page.getByLabel('Bản giấy đã nhận hợp lệ · Bằng tốt nghiệp THPT',{exact:true}).check()
+    await saveBatch(page).click();await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(row(page,14)).toContainText('Đã nhận đủ bản giấy')
+    await expect(row(page,14).locator('[data-label="Tiến độ xử lý"]')).toHaveText('Chờ xử lý')
+    await expect(row(page,14).getByRole('checkbox')).toBeDisabled();clean(h)
+  }finally{await h.close()}
+})
 
 test('History hides checklist toggles and identical transitions while retaining meaningful events', async () => {
   const h=await harness.fixture('ADMIN');const {page}=h;
@@ -433,8 +406,7 @@ test('History hides checklist toggles and identical transitions while retaining 
 for (const role of ['ADMIN','STAFF','STUDENT']) test(role + ': ordered scan set can add, remove and reorder files before one upload', async () => {
   const h=await harness.fixture(role,390);const {page}=h;
   try {
-    await row(page,13).getByRole('button',{name:'Mở Học bạ THPT',exact:true}).click();
-    if(role!=='STUDENT')await page.getByRole('button',{name:'Tải file thay học viên',exact:true}).click();
+    await openUpload(page,role);
     const input=page.locator('input[type=file]');
     const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jSxkAAAAASUVORK5CYII=','base64');
     await input.setInputFiles([{name:'front.png',mimeType:'image/png',buffer:png},{name:'back.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\nBack')}]);
@@ -443,9 +415,9 @@ for (const role of ['ADMIN','STAFF','STUDENT']) test(role + ': ordered scan set 
     await page.getByRole('button',{name:'Bỏ trang 3',exact:true}).click();
     await page.getByRole('button',{name:'Đưa trang 2 lên',exact:true}).click();
     assert.deepEqual(await page.locator('.scan-files li > span:last-of-type').allTextContents(),['Trang 1 · back.pdf','Trang 2 · front.png']);
-    await page.getByRole('button',{name:'Tải lên',exact:true}).click();await page.getByRole('dialog').waitFor({state:'hidden'});
+    await submitUpload(page,role).click();await uploadSaved(page,role);
     const writes=h.requests.filter(r=>r.method==='POST');assert.equal(writes.length,1);assert.ok(writes[0].multipart.indexOf('back.pdf')<writes[0].multipart.indexOf('front.png'));
-    assert.match(writes[0].multipart,/name="files\[\]"/);clean(h);
+    assert.match(writes[0].multipart,role==='STUDENT'?/name="items\[0\]\[files\]\[\]"/:/name="files\[\]"/);clean(h);
   }finally{await h.close()}
 });
 for (const role of ['ADMIN','STAFF']) test(role + ': translation batch only selects eligible documents and updates both steps once',async()=>{
@@ -483,7 +455,7 @@ for (const role of ['ADMIN','STAFF','STUDENT']) test(role + ': document tabs ret
       await page.getByRole('tab',{name:'File',exact:true}).click();
       await page.getByRole('heading',{name:'File hiện hành',exact:true}).waitFor();
       assert.equal(await page.getByText('Đang tải chi tiết…',{exact:true}).count(),0);
-      await page.getByRole('tab',{name:role==='STUDENT'?'Bản giấy & tiến độ':'Bản giấy & xử lý',exact:true}).click();
+      await page.getByRole('tab',{name:role==='STUDENT'?'Bản giấy':'Bản giấy',exact:true}).click();
       await page.getByRole('tab',{name:'Lịch sử',exact:true}).click();
     }
     assert.equal(reads(),before,'Switching tabs must not remount/refetch document panels');
@@ -497,7 +469,7 @@ for (const role of ['ADMIN','STAFF','STUDENT']) test(role + ': document tabs ret
 
 test('Translation labels require applicable rules and approved scan with valid paper',()=>{
   const ready={scan_da_duyet:true,du_ban:true,ban_giay_hop_le:true,can_dich_thuat:true,can_cong_chung:true};
-  for(const [state,label] of [['NOT_STARTED','Chờ dịch thuật công chứng'],['PROCESSING','Đang dịch thuật công chứng'],['COMPLETED','Đã dịch thuật công chứng']]) {
+  for(const [state,label] of [['NOT_STARTED','Chờ xử lý'],['PROCESSING','Đang xử lý'],['COMPLETED','Hoàn thành']]) {
     assert.equal(translationStatus({...ready,dich_thuat_cong_chung:state}),label);
     for(const field of ['scan_da_duyet','du_ban','ban_giay_hop_le']) assert.equal(translationStatus({...ready,[field]:false,dich_thuat_cong_chung:state}),null);
     assert.equal(translationStatus({...ready,can_dich_thuat:false,can_cong_chung:false,dich_thuat_cong_chung:state}),null);
@@ -511,26 +483,18 @@ for(const role of ['ADMIN','STAFF','STUDENT']) for(const width of [1440,390]) te
       h.docs[i].trang_thai='COMPLETED';Object.assign(h.workflows[i],{so_ban_da_nhan:3,du_ban:true,ban_giay_hop_le:true,dich_thuat:state,cong_chung:state});
     }
     await page.getByRole('button',{name:'Tải lại giấy tờ',exact:true}).click();await page.locator('#giay-to-ho-so[aria-busy=false]').waitFor();
-    for(const [id,label] of [[11,'Chờ dịch thuật công chứng'],[13,'Đang dịch thuật công chứng'],[14,'Đã dịch thuật công chứng']]) {
-      await row(page,id).getByText(label,{exact:true}).waitFor();
-      await row(page,id).getByText('Chưa hoàn thành',{exact:true}).waitFor();
+    for(const [id,label] of [[11,'Chờ xử lý'],[13,'Đang xử lý'],[14,'Chờ công đoạn tem']]) {
+      await expect(row(page,id).locator('[data-label="Tiến độ xử lý"]')).toHaveText(label)
     }
-    assert.equal(await row(page,12).locator('.b03-translation-label').count(),0);
-    assert.equal(await page.getByRole('button',{name:'Xử lý tại HP',exact:true}).count(),0);
-    assert.equal(await row(page,11).getByRole('button',{name:'Cập nhật xử lý',exact:true}).count(),role==='STUDENT'?0:1);
-    if(role!=='STUDENT') {
-      await page.getByText('Xin tem & hoàn thiện hồ sơ',{exact:true}).click();
-      const area=page.getByRole('region',{name:'Xin tem',exact:true});
-      assert.equal(await area.getByRole('button',{name:'Cập nhật tem tím',exact:true}).isDisabled(),true);
-      assert.equal(await area.getByRole('combobox').count(),0);
-    }
-    assert.equal(await page.getByText(/Bộ tem:|Hướng dẫn tem được ghi|Chưa có bộ giấy tờ xin tem/).count(),0);
-    await capture(page,role.toLowerCase()+'-translation-status-'+width);
-    if(role!=='STUDENT') await row(page,11).getByRole('button',{name:'Cập nhật xử lý',exact:true}).click();
-    else { await row(page,11).getByRole('button',{name:'Mở CCCD',exact:true}).click();await page.getByRole('tab',{name:'Bản giấy & tiến độ',exact:true}).click(); }
-    await page.getByRole('dialog').getByText('Chờ dịch thuật công chứng',{exact:true}).waitFor();
-    assert.equal(await page.getByRole('dialog').getByText('Thuộc bộ tem',{exact:true}).count(),0);
-    if(role==='STUDENT')assert.equal(await page.getByRole('dialog').getByRole('button',{name:'Dịch thuật công chứng',exact:true}).count(),0);
+    await expect(page.getByRole('region',{name:'Tổng quan Bước 03'})).toContainText('Chưa hoàn tất')
+    await expect(row(page,12).locator('[data-label="Tiến độ xử lý"]')).toHaveText('Chờ đủ điều kiện')
+    if(role!=='STUDENT') await expect(page.getByRole('button',{name:'Cập nhật tem tím',exact:true})).toBeDisabled()
+    await capture(page,role.toLowerCase()+'-translation-status-'+width)
+    await row(page,11).getByRole('button',{name:'Mở CCCD',exact:true}).click()
+    await page.getByRole('tab',{name:'Bản giấy',exact:true}).click()
+    await expect(page.getByRole('dialog').getByRole('heading',{name:'Đã nhận đủ bản giấy',exact:true})).toBeVisible()
+    await expect(page.getByRole('dialog').locator('form')).toHaveCount(0)
+    await expect(page.getByRole('dialog').getByRole('button',{name:'Dịch thuật công chứng',exact:true})).toHaveCount(0)
     clean(h);
   } finally {await h.close()}
 });

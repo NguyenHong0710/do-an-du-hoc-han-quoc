@@ -35,6 +35,7 @@ class KetQuaDangKyTruongController extends Controller
             $file = HoSoDuHoc::whereKey($snapshot->id)->lockForUpdate()->firstOrFail();
             QuyenDangKyTruong::kiemTraGhi($request->user(), $file);
             $row = $file->dangKyTruong()->whereKey($dangKy)->lockForUpdate()->firstOrFail();
+            \App\Support\QuyTrinhTruong::guardLegacyWrite($file, $row);
             CapNhatKetQuaTruong::apply($row, $request->user(), $data);
 
             return $row;

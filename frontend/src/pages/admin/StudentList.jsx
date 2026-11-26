@@ -3,6 +3,8 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import api from '../../api/client.js'
 import { studentPath } from './students.js'
 import './students.css'
+import { StudentStatistics, StudentResults } from './StudentListPresentation.jsx'
+import './student-list.css'
 
 export default function StudentList() {
   const [params, setParams] = useSearchParams()
@@ -61,8 +63,9 @@ function StudentListContent({ search, status, page, setParams }) {
   }
 
   const pagination = result?.pagination
-  return <section className="student-admin">
-    <div className="admin-page-heading student-heading"><div><p className="eyebrow">HỌC SINH</p><h1>Quản lý học sinh</h1><p className="text-muted mb-0">Tìm và mở học sinh đã đăng ký trước khi tạo tài khoản mới.</p></div><Link to={`${studentPath}/them`} className="btn btn-primary">Thêm học sinh</Link></div>
+  return <section className="student-admin student-list-page">
+    <div className="admin-page-heading student-heading"><div><p className="student-eyebrow">HP · ĐỒNG HÀNH CÙNG HỌC SINH</p><h1>Quản lý học sinh</h1><p className="student-heading-note">Tra cứu thông tin, theo dõi và quản lý tài khoản học sinh.</p></div><Link to={`${studentPath}/them`} className="btn student-add"><span aria-hidden="true">+</span> Thêm học sinh</Link></div>
+    <StudentStatistics key={revision} />
     {notice && <div className="alert alert-success" role="status">{notice}</div>}
     {actionError && <div className="alert alert-danger" role="alert">{actionError}</div>}
     <form className="student-filters" onSubmit={(event) => { event.preventDefault(); reload({ ...filters, search: filters.search.trim(), page: 1 }) }}>
@@ -72,18 +75,7 @@ function StudentListContent({ search, status, page, setParams }) {
     </form>
     {error ? <div className="alert alert-danger" role="alert">{error} <button className="btn btn-link btn-sm" onClick={() => reload()}>Thử lại</button></div>
       : loading ? <p className="py-4 text-muted" role="status">Đang tải danh sách học sinh…</p>
-        : result?.items.length ? <>
-          <p className="text-muted small">{pagination.total} học sinh · Trang {pagination.current_page} / {pagination.last_page}</p>
-          <div className="student-table-wrap" role="region" aria-label="Danh sách học sinh, có thể cuộn ngang" tabIndex={0}>
-            <table className="table student-table"><thead><tr>{['ID', 'Họ và tên', 'Email', 'Số điện thoại', 'Hệ du học mong muốn', 'Trạng thái', 'Thao tác'].map((label) => <th scope="col" key={label}>{label}</th>)}</tr></thead>
-              <tbody>{result.items.map((student) => <tr key={student.id}>
-                <td>{student.id}</td><td>{student.ho_ten}</td><td>{student.nguoi_dung.email}</td><td>{student.so_dien_thoai || 'Chưa cập nhật'}</td><td>{student.he_du_hoc_mong_muon?.ten_he || 'Chưa cập nhật'}</td>
-                <td><span className={`student-status student-status-${student.nguoi_dung.trang_thai}`}>{student.nguoi_dung.trang_thai === 'HOAT_DONG' ? 'Hoạt động' : 'Bị khóa'}</span></td>
-                <td><div className="student-actions"><Link className="btn btn-outline-primary btn-sm" to={`${studentPath}/${student.id}`} aria-label={`Xem ${student.ho_ten}`}>Xem</Link><Link className="btn btn-outline-primary btn-sm" to={`${studentPath}/${student.id}/sua`} aria-label={`Sửa ${student.ho_ten}`}>Sửa</Link><button type="button" className={`btn btn-sm ${student.nguoi_dung.trang_thai === 'HOAT_DONG' ? 'btn-outline-danger' : 'btn-outline-primary'}`} disabled={busyId !== null} onClick={() => changeStatus(student)} aria-label={`${student.nguoi_dung.trang_thai === 'HOAT_DONG' ? 'Khóa' : 'Mở khóa'} ${student.ho_ten}`}>{busyId === student.id ? 'Đang xử lý…' : student.nguoi_dung.trang_thai === 'HOAT_DONG' ? 'Khóa' : 'Mở khóa'}</button></div></td>
-              </tr>)}</tbody>
-            </table>
-          </div>
-        </> : <div className="admin-placeholder"><h2>{search || status ? 'Không có học sinh phù hợp' : 'Chưa có học sinh'}</h2><p className="text-muted">Thử đặt lại bộ lọc hoặc thêm học sinh. Học sinh tự đăng ký sẽ xuất hiện tại đây.</p></div>}
+        : result?.items.length ? <StudentResults result={result} search={search} status={status} busyId={busyId} changeStatus={changeStatus} /> : <div className="admin-placeholder"><h2>{search || status ? 'Không có học sinh phù hợp' : 'Chưa có học sinh'}</h2><p className="text-muted">Thử đặt lại bộ lọc hoặc thêm học sinh. Học sinh tự đăng ký sẽ xuất hiện tại đây.</p></div>}
     {!error && !loading && pagination && (pagination.last_page > 1 || page > 1) && <nav className="student-pagination" aria-label="Phân trang học sinh"><button className="btn btn-outline-primary btn-sm" disabled={page <= 1 || busyId !== null} onClick={() => reload({ search, trang_thai: status, page: page - 1 })}>Trang trước</button><span>Trang {pagination.current_page} / {pagination.last_page}</span><button className="btn btn-outline-primary btn-sm" disabled={page >= pagination.last_page || busyId !== null} onClick={() => reload({ search, trang_thai: status, page: page + 1 })}>Trang sau</button></nav>}
   </section>
 }

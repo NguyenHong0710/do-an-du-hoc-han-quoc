@@ -21,7 +21,7 @@ export default function SchoolRegistrationDetails({ hoSoId, selected, editable, 
     return ()=>controller.abort()
   }, [url])
   const canEdit = editable && item && !item.ket_thuc_theo_duoi_luc && ['CHUAN_BI','DA_NOP','CHO_PHONG_VAN'].includes(item.trang_thai)
-  const canChoose = editable && user.role === 'ADMIN' && item?.trang_thai === 'DAU' && item.ngay_nop && item.ngay_ket_qua && new Date(item.ngay_ket_qua) >= new Date(item.ngay_nop) && new Date(item.ngay_ket_qua) <= new Date() && selection.dang_ky_chinh_thuc_id !== item.id
+  const canChoose = !selection.quy_trinh_truong && editable && user.role === 'ADMIN' && item?.trang_thai === 'DAU' && item.ngay_nop && item.ngay_ket_qua && new Date(item.ngay_ket_qua) >= new Date(item.ngay_nop) && new Date(item.ngay_ket_qua) <= new Date() && selection.dang_ky_chinh_thuc_id !== item.id
   return <SchoolDialog title={item ? `${schoolName(item.chuong_trinh.truong.ten_truong)} · ${intake(item.chuong_trinh)}` : 'Chi tiết trường'} onClose={onClose}>
     {error ? <p role="alert" className="alert alert-danger">{error}</p> : !item ? <p role="status">Đang tải chi tiết…</p> : <>
       <div className="school-detail-tabs" aria-label="Nội dung chi tiết">

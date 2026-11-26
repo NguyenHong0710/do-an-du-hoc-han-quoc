@@ -64,6 +64,10 @@ class TruongController extends Controller
     private function save(LuuTruongRequest $request, Truong $truong, int $status): JsonResponse
     {
         $data = $request->safe()->except('hinh_anh');
+        if (array_key_exists('phan_loai_top',$data) && !\Illuminate\Support\Facades\Schema::hasColumn('truong','phan_loai_top')) {
+            if ($data['phan_loai_top'] !== null) throw ValidationException::withMessages(['phan_loai_top'=>'Phân loại Top đang chờ triển khai cấu trúc dữ liệu.']);
+            unset($data['phan_loai_top']);
+        }
         $newPath = null;
         if ($request->hasFile('hinh_anh')) {
             $newPath = $request->file('hinh_anh')->store('truong', 'public');

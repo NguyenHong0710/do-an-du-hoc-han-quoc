@@ -1,0 +1,149 @@
+// Render real Admin UI; all requests are mocked, with no backend/database writes.
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { mkdir } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
+import { chromium, expect } from 'playwright/test'
+import { createServer } from 'vite'
+import react from '@vitejs/plugin-react'
+
+const root = fileURLToPath(new URL('../', import.meta.url))
+const output = fileURLToPath(new URL('../../work/dossier-editor-ui/', import.meta.url))
+async function fixture(t) {
+  const entry = 'virtual:dossier-editor.jsx'
+  const server = await createServer({ root, configFile: false, cacheDir: root + '/node_modules/.vite-dossier-editor-test', plugins: [react(), {
+    name: 'dossier-editor-ui', resolveId: id => id === entry ? '\0' + entry : null,
+    load(id) {
+      if (id !== '\0' + entry) return
+      return `import React from 'react'; import {createRoot} from 'react-dom/client';
+        import {MemoryRouter,Routes,Route} from 'react-router-dom';
+        import 'bootstrap/dist/css/bootstrap.min.css'; import '/src/index.css';
+        import {AuthContext} from '/src/components/AuthContext.js';
+        import AdminLayout from '/src/layouts/AdminLayout.jsx';
+        import Editor from '/src/pages/admin/HoSoChinhSua.jsx';
+        import api from '/src/api/client.js'; api.defaults.baseURL='/api';
+        const query=new URLSearchParams(location.search);
+        const el=React.createElement; createRoot(document.getElementById('root')).render(el(AuthContext.Provider,{value:{user:{role:'ADMIN',email:'admin@hp.example'},status:'ready'}},el(MemoryRouter,{initialEntries:[query.get('create')?'/admin/ho-so/them':'/admin/ho-so/2/sua']},el(Routes,null,el(Route,{path:'/admin',element:el(AdminLayout)},el(Route,{path:'ho-so/them',element:el(Editor)}),el(Route,{path:'ho-so/:id/sua',element:el(Editor)}),el(Route,{path:'ho-so/:id',element:el('h1',null,'Chi tiết hồ sơ')}))))));`
+    },
+    configureServer(vite) { vite.middlewares.use('/__editor__', async (_req, res, next) => {
+      try { res.setHeader('Content-Type','text/html'); res.end(await vite.transformIndexHtml('/__editor__',`<html lang="vi"><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><div id="root"></div><script type="module" src="/@id/${entry}"></script></body></html>`)) } catch(error) { next(error) }
+    }) },
+  }], server: { host: '127.0.0.1', port: 0, hmr: false } })
+  await server.listen(); t.after(() => server.close())
+  const origin = 'http://127.0.0.1:' + server.httpServer.address().port
+  const browser = await chromium.launch({ channel: 'msedge', headless: true }); t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width:1440,height:1000 } })
+  const current = { id:1,ho_ten:'Nguyễn Minh Anh',ma_nhan_vien:'NV001',nguoi_dung:{email:'minhanh@hp.example'} }
+  const other = { id:2,ho_ten:'Trần Hoàng Nam',ma_nhan_vien:'NV002',nguoi_dung:{email:'hoangnam@hp.example'} }
+  const file = { id:2,ma_ho_so:'HP-2026-00128',hoc_sinh:{id:3,ho_ten:'Nguyễn Thảo Linh'},nhan_vien_id:1,nhan_vien:current,ghi_chu:'Học sinh dự kiến nhập học kỳ tháng 9. Ưu tiên các trường tại Seoul.',ma_cap_nhat:'version-1',trang_thai:'DANG_XU_LY' }
+  const state = { many:false, failStaff:false, saveStatus:200, searches:[], saves:[], errors:[], unexpected:[] }
+  page.on('pageerror', e => state.errors.push(e.message))
+  await page.route('**/*', async route => {
+    const request=route.request(), url=new URL(request.url())
+    if(url.origin!==origin) return route.abort()
+    if(!url.pathname.startsWith('/api/')) return route.continue()
+    const send=(data,status=200)=>route.fulfill({json:{data},status})
+    if(url.pathname==='/api/thong-bao') return send({items:[],chua_doc:0,pagination:{last_page:1}})
+    if(url.pathname==='/api/hoc-sinh') return send({items:[],pagination:{total:0,current_page:1,last_page:1}})
+    if(url.pathname==='/api/admin/nhan-vien') {
+      const query=Object.fromEntries(url.searchParams); state.searches.push(query)
+      assert.equal(query.trang_thai,'DANG_LAM'); assert.equal(query.trang_thai_tai_khoan,'HOAT_DONG'); assert.equal(query.per_page,'15')
+      if(state.failStaff) return send({},503)
+      const term=(query.search||'').toLowerCase(), pageNumber=Number(query.page)
+      const pool=state.many?(pageNumber===1?[current]:[other]):[current,other]
+      const items=pool.filter(item=>[item.ho_ten,item.ma_nhan_vien,item.nguoi_dung.email].some(value=>value.toLowerCase().includes(term)))
+      return send({items,pagination:{total:state.many?16:items.length,current_page:pageNumber,last_page:state.many?2:1}})
+    }
+    if(url.pathname==='/api/ho-so-du-hoc/2') {
+      if(request.method()==='PUT') {
+        state.saves.push(request.postDataJSON())
+        if(state.saveStatus!==200) return route.fulfill({status:state.saveStatus,json:state.saveStatus===422?{errors:{nhan_vien_id:['Nhân viên không còn đủ điều kiện.']}}:{message:'Hồ sơ đã được cập nhật. Hãy tải lại.'}})
+      }
+      return send(file)
+    }
+    state.unexpected.push(url.pathname); return route.abort()
+  })
+  await page.goto(origin+'/__editor__')
+  const combo=page.getByRole('combobox',{name:'Nhân viên phụ trách *',exact:true})
+  await expect(combo).toHaveValue('Nguyễn Minh Anh — NV001')
+  return {page,combo,state,file,origin}
+}
+
+test('Dossier editor: responsive layout, search, pagination, keyboard, notes and unchanged save payload', {timeout:90000}, async t=>{
+  const {page,combo,state,origin}=await fixture(t)
+  await mkdir(output,{recursive:true})
+  const note=page.getByLabel('Ghi chú tổng quát',{exact:true})
+  const initialHeight=await note.evaluate(el=>el.clientHeight)
+  assert(initialHeight<=110)
+  for(const width of [1440,820,390,320]) {
+    await page.setViewportSize({width,height:1000})
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+    assert((await page.locator('.hp-edit-card').boundingBox()).width<=900)
+    await page.screenshot({path:output+`editor-${width}.png`,fullPage:true})
+    await combo.click(); await expect(page.getByRole('option')).toHaveCount(2)
+    await expect(page.getByRole('button',{name:'Sau',exact:true})).toHaveCount(0)
+    await expect(page.getByRole('button',{name:'Tìm',exact:true})).toHaveCount(0)
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+    await page.screenshot({path:output+`dropdown-${width}.png`,fullPage:true})
+    await combo.press('Escape'); await expect(combo).toHaveValue('Nguyễn Minh Anh — NV001')
+  }
+  await page.setViewportSize({width:1440,height:1000})
+  for(const query of ['Trần Hoàng Nam','NV002','hoangnam@hp.example']) {
+    await combo.fill(query); await expect(page.getByRole('option')).toHaveCount(1)
+    await expect(page.getByRole('option')).toContainText('Trần Hoàng Nam')
+  }
+  await combo.fill('khong-co-ket-qua'); await expect(page.getByText('Không tìm thấy nhân viên phù hợp.')).toBeVisible()
+  await combo.press('Escape'); await expect(combo).toHaveValue('Nguyễn Minh Anh — NV001')
+  state.many=true
+  await combo.click(); await expect(page.getByRole('button',{name:'Sau',exact:true})).toBeEnabled()
+  await page.getByRole('button',{name:'Sau',exact:true}).click()
+  await expect(page.getByText('16 kết quả · Trang 2/2')).toBeVisible()
+  await expect(page.getByRole('button',{name:'Sau',exact:true})).toBeDisabled()
+  await page.getByRole('option',{name:/Trần Hoàng Nam/}).click()
+  await expect(combo).toHaveValue('Trần Hoàng Nam — NV002')
+  assert(state.searches.some(q=>q.page==='2'))
+  state.many=false; state.failStaff=true
+  await combo.click(); await expect(page.getByRole('alert')).toContainText('Không tải được danh sách nhân viên.')
+  state.failStaff=false; await page.getByRole('button',{name:'Thử lại',exact:true}).click()
+  await expect(page.getByRole('option')).toHaveCount(2)
+  await combo.fill('NV001'); await expect(page.getByRole('option')).toHaveCount(1)
+  await combo.press('ArrowDown'); await combo.press('Enter')
+  await expect(combo).toHaveValue('Nguyễn Minh Anh — NV001'); assert.equal(state.saves.length,0)
+  await combo.fill('NV002'); await expect(page.getByRole('option')).toHaveCount(1)
+  await combo.press('ArrowDown'); await combo.press('Enter')
+  await note.fill(Array.from({length:10},(_,i)=>'Nội dung ghi chú dòng '+i).join('\n'))
+  assert((await note.evaluate(el=>el.clientHeight))>initialHeight)
+  await note.fill('  Ghi chú đã cập nhật  ')
+  await page.getByRole('button',{name:'Lưu thay đổi',exact:true}).click()
+  await expect(page.getByRole('heading',{name:'Chi tiết hồ sơ',exact:true})).toBeVisible()
+  assert.deepEqual(state.saves,[{ma_cap_nhat:'version-1',nhan_vien_id:2,ghi_chu:'Ghi chú đã cập nhật'}])
+  await page.goto(origin+'/__editor__?create=1')
+  await expect(page.getByRole('heading',{name:'Tạo hồ sơ du học'})).toBeVisible()
+  await expect(page.locator('.hp-dossier-editor')).toHaveCount(0)
+  await expect(page.getByRole('button',{name:'Tìm',exact:true})).toHaveCount(2)
+  assert.deepEqual(state.errors,[]); assert.deepEqual(state.unexpected,[])
+})
+
+test('Dossier editor: validation, blocked save, reload, cancelled file and navigation', {timeout:60000}, async t=>{
+  const {page,combo,state,file,origin}=await fixture(t)
+  state.saveStatus=422
+  await page.getByRole('button',{name:'Lưu thay đổi',exact:true}).click()
+  await expect(combo).toHaveAttribute('aria-invalid','true'); await expect(combo).toBeEnabled()
+  await expect(page.getByRole('button',{name:'Lưu thay đổi',exact:true})).toBeEnabled()
+  state.saveStatus=409
+  await page.getByRole('button',{name:'Lưu thay đổi',exact:true}).click()
+  await expect(combo).toBeDisabled(); await expect(page.getByLabel('Ghi chú tổng quát')).toBeDisabled()
+  await expect(page.getByRole('button',{name:'Lưu thay đổi',exact:true})).toBeDisabled()
+  await page.getByRole('button',{name:'Tải lại hồ sơ',exact:true}).click()
+  await expect(combo).toBeEnabled(); await expect(combo).toHaveValue('Nguyễn Minh Anh — NV001')
+  for(const name of ['Hủy','Quay lại chi tiết hồ sơ']) {
+    await page.getByRole('link',{name,exact:true}).click()
+    await expect(page.getByRole('heading',{name:'Chi tiết hồ sơ',exact:true})).toBeVisible()
+    await page.goto(origin+'/__editor__')
+  }
+  assert.equal(state.saves.length,2)
+  file.trang_thai='DA_HUY'; await page.reload()
+  await expect(page.getByText('Hồ sơ đã hủy chỉ được tra cứu.')).toBeVisible()
+  await expect(combo).toHaveCount(0)
+  assert.deepEqual(state.errors,[]); assert.deepEqual(state.unexpected,[])
+})
