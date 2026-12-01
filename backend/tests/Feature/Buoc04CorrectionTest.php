@@ -130,7 +130,9 @@ class Buoc04CorrectionTest extends \Tests\Support\Buoc02TestCase
 
     public function test_document_change_does_not_erase_result_or_block_result_date_correction(): void
     {
-        $this->accepted();$this->approvedFile();$this->assertFalse($this->review()['hoan_thanh']);
+        $this->accepted();
+        $this->api('POST', $this->base().'/'.$this->doc->id.'/phien-ban', ['file'=>\Illuminate\Http\UploadedFile::fake()->createWithContent('changed.pdf', "%PDF-1.4\nChanged scan awaiting approval"), 'phien_ban_cap_nhat'=>(int)$this->doc->lichSu()->max('id')], $this->student)->assertCreated();
+        $this->assertFalse($this->review()['hoan_thanh']);
         $this->change('TRUOT',['ngay_ket_qua'=>$this->date(49)])->assertOk();
         $this->change('TRUOT',['ngay_ket_qua'=>$this->date(50)])->assertOk();
         $this->assertTrue($this->school->fresh()->ngay_nop->equalTo($this->date(1)));

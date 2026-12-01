@@ -78,10 +78,10 @@ export default function useServiceImages({ value, onChange, textareaRef, existin
   </>
   const editor = <div className="service-inline-editor">
     <label className="service-image-group-option"><input type="checkbox" checked={grouped} onChange={e => setGrouped(e.target.checked)} /> Gộp các ảnh được chọn thành một nhóm</label>
-    <p className="form-text">Đặt con trỏ trong nội dung rồi chọn Chèn ảnh. Có thể chọn nhiều ảnh từ máy tính. Bỏ chọn gộp để hiển thị từng ảnh riêng. Tối đa 12 ảnh, mỗi ảnh 4 MB và 6000 × 6000 px; tổng ảnh mới tối đa 12 MB mỗi lần lưu.</p>
+    <p className="form-text">Tối đa 12 ảnh · 4 MB/ảnh · tổng ảnh mới tối đa 12 MB mỗi lần lưu.</p>
     {uploading && <p role="status">Đang kiểm tra ảnh…</p>}
     {error && <p className="text-danger" role="alert">{error}</p>}
-    {images.length > 0 && <><h3>Ảnh trong nội dung</h3><p className="form-text">Ảnh theo thứ tự trong bài. Thay đổi chỉ được lưu khi bấm Lưu dịch vụ.</p>
+    {images.length > 0 && <><h3>Ảnh trong nội dung</h3>
       <div className="service-inline-image-list">{images.map((image, index) => <article className="service-inline-image-card" key={index} aria-label={'Ảnh nội dung ' + (index + 1)}>
         {imageUrls[image.path] && <img src={imageUrls[image.path]} alt={image.alt || 'Ảnh nội dung ' + (index + 1)} />}
         <label htmlFor={'service-image-alt-' + index}>Mô tả ảnh {index + 1}</label>

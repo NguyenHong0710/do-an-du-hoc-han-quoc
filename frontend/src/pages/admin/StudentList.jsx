@@ -1,3 +1,4 @@
+import ManagementPageTitle from '../../components/ManagementPageTitle.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import api from '../../api/client.js'
@@ -64,7 +65,7 @@ function StudentListContent({ search, status, page, setParams }) {
 
   const pagination = result?.pagination
   return <section className="student-admin student-list-page">
-    <div className="admin-page-heading student-heading"><div><p className="student-eyebrow">HP · ĐỒNG HÀNH CÙNG HỌC SINH</p><h1>Quản lý học sinh</h1><p className="student-heading-note">Tra cứu thông tin, theo dõi và quản lý tài khoản học sinh.</p></div><Link to={`${studentPath}/them`} className="btn student-add"><span aria-hidden="true">+</span> Thêm học sinh</Link></div>
+    <div className="admin-page-heading management-intro student-heading"><div><ManagementPageTitle>Quản lý học sinh</ManagementPageTitle><p className="student-heading-note">Tra cứu thông tin, theo dõi và quản lý tài khoản học sinh.</p></div><Link to={`${studentPath}/them`} className="btn student-add"><span aria-hidden="true">+</span> Thêm học sinh</Link></div>
     <StudentStatistics key={revision} />
     {notice && <div className="alert alert-success" role="status">{notice}</div>}
     {actionError && <div className="alert alert-danger" role="alert">{actionError}</div>}

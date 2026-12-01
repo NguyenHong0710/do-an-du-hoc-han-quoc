@@ -3,7 +3,6 @@
 use App\Http\Controllers\Admin\NhanVienController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BannerController;
-use App\Http\Controllers\DanhMucTinController;
 use App\Http\Controllers\DichVuController;
 use App\Http\Controllers\ChuongTrinhTruongController;
 use App\Http\Controllers\DangKyController;
@@ -18,7 +17,6 @@ use App\Http\Controllers\KetQuaDangKyTruongController;
 use App\Http\Controllers\KhuVucController;
 use App\Http\Controllers\LuaChonTruongController;
 use App\Http\Controllers\NganhHocController;
-use App\Http\Controllers\NopTruongController;
 use App\Http\Controllers\PublicBannerController;
 use App\Http\Controllers\PublicDichVuController;
 use App\Http\Controllers\PublicNoiDungTrangController;
@@ -39,7 +37,6 @@ Route::get('/public/banner', PublicBannerController::class);
 Route::get('/public/noi-dung/{maTrang}', [PublicNoiDungTrangController::class, 'show'])->whereIn('maTrang', ['GIOI_THIEU', 'LIEN_HE']);
 Route::get('/public/dich-vu', [PublicDichVuController::class, 'index']);
 Route::get('/public/dich-vu/{duongDan}', [PublicDichVuController::class, 'show']);
-Route::get('/public/danh-muc-tin', [PublicTinTucController::class, 'categories']);
 Route::get('/public/tin-tuc', [PublicTinTucController::class, 'index']);
 Route::get('/public/tin-tuc/{duongDan}', [PublicTinTucController::class, 'show']);
 Route::get('/ho-so-du-hoc/{hoSo}/tien-do', [TienDoHoSoController::class, 'show'])->whereNumber('hoSo')
@@ -77,11 +74,6 @@ Route::prefix('noi-dung')->middleware(['auth:api', 'jwt.hoat_dong', 'vai_tro:ADM
     Route::get('/dich-vu/{id}', [DichVuController::class, 'show'])->whereNumber('id');
     Route::put('/dich-vu/{id}', [DichVuController::class, 'update'])->whereNumber('id');
     Route::delete('/dich-vu/{id}', [DichVuController::class, 'destroy'])->whereNumber('id');
-    Route::get('/danh-muc-tin', [DanhMucTinController::class, 'index']);
-    Route::post('/danh-muc-tin', [DanhMucTinController::class, 'store']);
-    Route::get('/danh-muc-tin/{id}', [DanhMucTinController::class, 'show'])->whereNumber('id');
-    Route::put('/danh-muc-tin/{id}', [DanhMucTinController::class, 'update'])->whereNumber('id');
-    Route::delete('/danh-muc-tin/{id}', [DanhMucTinController::class, 'destroy'])->whereNumber('id');
     Route::get('/tin-tuc', [TinTucController::class, 'index']);
     Route::post('/tin-tuc', [TinTucController::class, 'store']);
     Route::get('/tin-tuc/{id}', [TinTucController::class, 'show'])->whereNumber('id');
@@ -134,16 +126,6 @@ Route::prefix('ho-so-du-hoc/{hoSo}/giay-to-bo-sung')->whereNumber('hoSo')
         Route::post('/{yeuCau}/xac-nhan-gui', [\App\Http\Controllers\GiayToBoSungController::class, 'send'])->whereNumber('yeuCau')->middleware('vai_tro:ADMIN,STAFF');
     });
 
-Route::prefix('ho-so-du-hoc/{hoSo}/dang-ky-truong/{dangKy}/lan-nop')->whereNumber(['hoSo', 'dangKy'])
-    ->middleware(['auth:api', 'jwt.hoat_dong', 'vai_tro:ADMIN,STAFF,STUDENT'])->group(function () {
-        Route::get('/ra-soat', [NopTruongController::class, 'review']);
-        Route::get('/', [NopTruongController::class, 'index']);
-        Route::post('/', [NopTruongController::class, 'store'])->middleware('vai_tro:ADMIN,STAFF');
-        Route::get('/{lanNop}', [NopTruongController::class, 'show'])->whereNumber('lanNop');
-        Route::get('/{lanNop}/phan-hoi', [NopTruongController::class, 'feedbacks'])->whereNumber('lanNop');
-        Route::post('/{lanNop}/phan-hoi', [NopTruongController::class, 'feedback'])->whereNumber('lanNop')->middleware('vai_tro:ADMIN,STAFF');
-        Route::get('/{lanNop}/phien-ban/{phienBan}/file', [NopTruongController::class, 'download'])->whereNumber(['lanNop', 'phienBan']);
-    });
 
 Route::prefix('ho-so-du-hoc/{hoSo}/dang-ky-truong/{dangKy}/giay-to')->whereNumber(['hoSo', 'dangKy'])
     ->middleware(['auth:api', 'jwt.hoat_dong', 'vai_tro:ADMIN,STAFF,STUDENT'])->group(function () {
@@ -187,8 +169,10 @@ Route::middleware(['auth:api', 'jwt.hoat_dong', 'vai_tro:ADMIN,STAFF,STUDENT'])-
     Route::get('/ho-so-du-hoc/{hoSo}/buoc-02/lich-su', [\App\Http\Controllers\Buoc02Controller::class, 'history'])->whereNumber('hoSo');
     Route::patch('/ho-so-du-hoc/{hoSo}/buoc-02', [\App\Http\Controllers\Buoc02Controller::class, 'update'])->whereNumber('hoSo');
     Route::get('/ho-so-du-hoc/{hoSo}/buoc-02/chuong-trinh', [DangKyTruongController::class, 'chuongTrinh'])->whereNumber('hoSo');
+    Route::get('/ho-so-du-hoc/{hoSo}/hoc-sinh', [HocSinhController::class, 'showForDossier'])->whereNumber('hoSo')->middleware('vai_tro:ADMIN,STAFF');
     Route::get('/ho-so-dang-ky', [DangKyTruongController::class, 'hoSo']);
     Route::get('/thong-bao', [\App\Http\Controllers\ThongBaoController::class, 'index']);
+    Route::patch('/thong-bao/da-doc-tat-ca', [\App\Http\Controllers\ThongBaoController::class, 'readAll']);
     Route::patch('/thong-bao/{id}/da-doc', [\App\Http\Controllers\ThongBaoController::class, 'read'])->whereNumber('id');
     Route::prefix('ho-so-du-hoc/{hoSo}/dang-ky-truong')->whereNumber('hoSo')->group(function () {
         Route::get('/', [DangKyTruongController::class, 'index']);
@@ -250,21 +234,16 @@ Route::prefix('ho-so-du-hoc/{hoSo}/thanh-toan')->whereNumber('hoSo')
 Route::get('thanh-toan/cong-no', [\App\Http\Controllers\CongNoThanhToanController::class, 'index'])->middleware(['auth:api', 'jwt.hoat_dong', 'vai_tro:ADMIN']);
 Route::get('thanh-toan/giao-dich', [\App\Http\Controllers\CongNoThanhToanController::class, 'transactions'])->middleware(['auth:api', 'jwt.hoat_dong', 'vai_tro:ADMIN']);
 
-Route::prefix('thanh-toan/nghiem-thu')->middleware(['auth:api', 'jwt.hoat_dong', 'vai_tro:ADMIN'])->group(function () {
-    Route::get('/', [\App\Http\Controllers\NghiemThuSePayController::class, 'index']);
-    Route::post('/', [\App\Http\Controllers\NghiemThuSePayController::class, 'store']);
-    Route::post('/{id}/xac-minh-mb', [\App\Http\Controllers\NghiemThuSePayController::class, 'confirm'])->whereNumber('id');
-});
 
 // All chat APIs require a valid active account. No dossier/contract precondition.
 Route::middleware(['auth:api','jwt.hoat_dong'])->group(function () {
     Route::get('/public/ai/status', [\App\Http\Controllers\HpAiController::class, 'status']);
-    Route::post('/public/ai/chat', [\App\Http\Controllers\HpChatController::class, 'send']);
-    Route::get('/chat/conversation', [\App\Http\Controllers\HpChatController::class, 'mine']);
-    Route::post('/chat/messages', [\App\Http\Controllers\HpChatController::class, 'send']);
-    Route::post('/chat/action', [\App\Http\Controllers\HpChatController::class, 'action']);
-    Route::post('/chat/read', [\App\Http\Controllers\HpChatController::class, 'read']);
-    Route::middleware('vai_tro:ADMIN,STAFF')->prefix('chat/manage')->group(function () {
+    Route::post('/public/ai/chat', [\App\Http\Controllers\HpChatController::class, 'send'])->middleware('vai_tro:STUDENT');
+    Route::get('/chat/conversation', [\App\Http\Controllers\HpChatController::class, 'mine'])->middleware('vai_tro:STUDENT');
+    Route::post('/chat/messages', [\App\Http\Controllers\HpChatController::class, 'send'])->middleware('vai_tro:STUDENT');
+    Route::post('/chat/action', [\App\Http\Controllers\HpChatController::class, 'action'])->middleware('vai_tro:STUDENT');
+    Route::post('/chat/read', [\App\Http\Controllers\HpChatController::class, 'read'])->middleware('vai_tro:STUDENT');
+    Route::middleware(['vai_tro:ADMIN,STAFF', \App\Http\Middleware\KiemTraNhanVienTuVan::class])->prefix('chat/manage')->group(function () {
         Route::get('/', [\App\Http\Controllers\HpChatController::class, 'index']);
         Route::get('/staff', [\App\Http\Controllers\HpChatController::class, 'staff']);
         Route::get('/{id}', [\App\Http\Controllers\HpChatController::class, 'show'])->whereNumber('id');
@@ -273,12 +252,12 @@ Route::middleware(['auth:api','jwt.hoat_dong'])->group(function () {
         Route::post('/{id}/read', [\App\Http\Controllers\HpChatController::class, 'read'])->whereNumber('id');
     });
     // Existing intake records remain available to authorized staff; the public form is retired.
-    Route::get('/hp-ai/consultations', [\App\Http\Controllers\HpAiController::class, 'requests'])->middleware('vai_tro:ADMIN,STAFF');
+    Route::get('/hp-ai/consultations', [\App\Http\Controllers\HpAiController::class, 'requests'])->middleware(['vai_tro:ADMIN,STAFF', \App\Http\Middleware\KiemTraNhanVienTuVan::class]);
 });
 
 // Contact intake is independent of authenticated HP chat.
 Route::post('/public/yeu-cau-tu-van', [\App\Http\Controllers\ConsultationRequestController::class, 'store'])->middleware('throttle:20,1,hp-contact:');
-Route::prefix('yeu-cau-tu-van')->middleware(['auth:api','jwt.hoat_dong','vai_tro:ADMIN,STAFF'])->group(function () {
+Route::prefix('yeu-cau-tu-van')->middleware(['auth:api','jwt.hoat_dong','vai_tro:ADMIN,STAFF', \App\Http\Middleware\KiemTraNhanVienTuVan::class])->group(function () {
     Route::get('/', [\App\Http\Controllers\ConsultationRequestController::class, 'index']);
     Route::patch('/{id}', [\App\Http\Controllers\ConsultationRequestController::class, 'update'])->whereNumber('id');
 });

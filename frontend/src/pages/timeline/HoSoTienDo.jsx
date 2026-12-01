@@ -1,3 +1,4 @@
+import ManagementPageTitle from '../../components/ManagementPageTitle.jsx'
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import api from '../../api/client.js'
@@ -10,7 +11,7 @@ export default function HoSoTienDo() {
   const { id } = useParams()
   const { user } = useAuth()
   const base = user.role === 'STAFF' ? '/staff' : '/hoc-sinh'
-  return <section className="container dashboard-page"><p className="eyebrow">HỒ SƠ DU HỌC</p><h1>Tiến độ hồ sơ</h1>
+  return <section className="container dashboard-page"><ManagementPageTitle>Tiến độ hồ sơ</ManagementPageTitle>
     {id ? <><Link className="btn btn-outline-primary mb-3" to={`${base}/tien-do`}>Danh sách hồ sơ</Link><TienDoHoSoPanel hoSoId={id} /></> : <Files base={base} role={user.role} />}
   </section>
 }

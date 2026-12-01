@@ -1,8 +1,10 @@
+import ManagementPageTitle from '../../components/ManagementPageTitle.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../../api/client.js'
 import BannerForm from './BannerForm.jsx'
 import './banner.css'
+import { ContentSubnav } from './ContentPageEditor.jsx'
 
 const formatDate = (value) => value ? new Date(value).toLocaleString('vi-VN') : 'Không giới hạn'
 
@@ -85,14 +87,15 @@ export default function BannerManagement() {
     addButton.current?.focus()
   }
 
-  return <section>
-    <div className="admin-page-heading banner-page-heading">
-      <div><p className="eyebrow">NỘI DUNG WEBSITE</p><h1>Banner trang chủ</h1><p className="text-muted">Quản lý hình ảnh và lịch hiển thị trên trang chủ HP.</p></div>
-      <Link className="btn btn-outline-primary" to="/">Xem trang chủ</Link>
+  return <section className="hp-content-admin">
+    <div className="admin-page-heading management-intro banner-page-heading">
+      <div><ManagementPageTitle>Banner trang chủ</ManagementPageTitle></div>
+      <div className="content-heading-actions"><Link className="btn btn-outline-primary" to="/admin/noi-dung">Về nội dung website</Link><Link className="btn btn-outline-primary" to="/">Xem trang chủ</Link></div>
     </div>
+    <ContentSubnav current="banner" />
     {notice && <div className="alert alert-success" role="status">{notice}</div>}
     {error && <div className="alert alert-danger" role="alert">{error} <button className="btn btn-link btn-sm" type="button" onClick={reload}>Tải lại</button></div>}
-    <div className="banner-toolbar"><p className="mb-0 text-muted">{pagination ? `${pagination.total} Banner` : 'Danh sách Banner'} · Thứ tự nhỏ hiển thị trước</p><button ref={addButton} className="btn btn-primary" type="button" disabled={Boolean(editor) || working} onClick={() => { setEditor({ banner: null }); setNotice('') }}>Thêm Banner</button></div>
+    <div className="banner-toolbar"><p className="mb-0 text-muted">{pagination ? `${pagination.total} Banner` : 'Danh sách Banner'}</p><button ref={addButton} className="btn btn-primary" type="button" disabled={Boolean(editor) || working} onClick={() => { setEditor({ banner: null }); setNotice('') }}>Thêm Banner</button></div>
     {editor && <BannerForm key={editor.banner?.id || 'new'} banner={editor.banner} onCancel={closeEditor} onSaved={(message) => { closeEditor(); setNotice(message); reload() }} />}
     {loading ? <p className="py-4 text-muted" role="status">Đang tải danh sách…</p> : !error && items.length === 0 ? <div className="admin-placeholder"><h2>Chưa có Banner</h2><p className="text-muted mb-0">Chọn “Thêm Banner” để tải ảnh đầu tiên cho trang chủ.</p></div> : <div className="banner-list" aria-busy={working}>
       {items.map((banner) => <article className="banner-card" key={banner.id}>

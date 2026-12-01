@@ -377,24 +377,44 @@ class GiayToHoSoTest extends DangKyTruongTestCase
         $this->upload(revision: $updated)->assertCreated();
     }
 
-    public function test_missing_file_or_legacy_path_does_not_get_approved_or_overwritten(): void
+    public function test_missing_file_cannot_be_approved_invalid_paths_cannot_be_downloaded_and_replacements_preserve_history(): void
     {
+        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasColumn('giay_to_ho_so','duong_dan_file'));
         $this->upload()->assertCreated();
         $version = PhienBanGiayTo::firstOrFail();
+        $original = $version->getAttributes();
         Storage::disk(XuLyGiayTo::DISK)->delete($version->duong_dan_file);
+        $history = $this->doc->lichSu()->count();
         $this->review()->assertConflict();
         $this->api('GET', $this->url().'/phien-ban/'.$version->id.'/file', [], $this->student)->assertNotFound();
-        $this->doc->forceFill(['duong_dan_file' => 'legacy/private.pdf'])->save();
-        $this->upload()->assertConflict();
-        $this->act('MIEN', ['noi_dung' => 'Không cần'])->assertConflict();
-        $this->api('GET', $this->url(), [], $this->student)->assertOk()->assertJsonPath('data.can_ra_soat_file_cu', true);
-        try {
-            (require database_path('migrations/2026_10_11_000003_extend_giay_to_ho_so_c1.php'))->up();
-            $this->fail('Legacy guard must stop before DDL');
-        } catch (RuntimeException $exception) {
-            $this->assertStringContainsString('file cũ', $exception->getMessage());
-        }
-        $this->assertDatabaseCount('phien_ban_giay_to', 1);
+        $this->assertSame($history,$this->doc->lichSu()->count());
+        $this->assertSame('CHO_DUYET',$version->fresh()->trang_thai_duyet);
+        $this->assertSame($original,$version->fresh()->getAttributes());
+
+        // A replacement appends a version; missing bytes do not authorize overwriting history.
+        $this->upload()->assertCreated();
+        $current=PhienBanGiayTo::findOrFail($this->doc->fresh()->phien_ban_hien_tai_id);
+        $this->assertNotSame($version->id,$current->id);
+        $this->assertSame($original,$version->fresh()->getAttributes());
+        $this->assertDatabaseCount('phien_ban_giay_to',2);
+        $this->api('GET',$this->url(),[],$this->student)->assertOk()->assertJsonPath('data.can_ra_soat_file_cu',false);
+
+        // Simulate corrupted stored metadata in RAM, bypassing the append-only model intentionally.
+        Storage::disk(XuLyGiayTo::DISK)->put('legacy/private.pdf','private content');
+        DB::table('phien_ban_giay_to')->where('id',$current->id)->update(['duong_dan_file'=>'legacy/private.pdf']);
+        $corrupt=$current->fresh()->getAttributes();$history=$this->doc->lichSu()->count();
+        // Download rejects a foreign prefix even when a file exists on the private disk.
+        foreach([$this->admin,$this->staff,$this->student] as $user)
+            $this->api('GET',$this->url().'/phien-ban/'.$current->id.'/file',[],$user)->assertNotFound();
+        $this->assertSame($history,$this->doc->lichSu()->count());
+        $this->assertSame($corrupt,$current->fresh()->getAttributes());
+        $this->upload()->assertCreated();
+        $this->assertDatabaseCount('phien_ban_giay_to',3);
+        $this->assertSame($original,$version->fresh()->getAttributes());
+        $this->assertSame($corrupt,$current->fresh()->getAttributes());
+        $this->assertSame('private content',Storage::disk(XuLyGiayTo::DISK)->get('legacy/private.pdf'));
+        $this->review()->assertOk();
+        $this->api('GET',$this->url().'/phien-ban/'.$this->doc->fresh()->phien_ban_hien_tai_id.'/file',[],$this->student)->assertOk();
     }
 
     public function test_storage_failure_creates_no_version_and_does_not_expose_private_paths(): void

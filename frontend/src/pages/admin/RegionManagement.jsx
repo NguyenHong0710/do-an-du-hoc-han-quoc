@@ -1,3 +1,4 @@
+import ManagementPageTitle from '../../components/ManagementPageTitle.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../../api/client.js'
@@ -49,8 +50,8 @@ export default function RegionManagement() {
   }
 
   return <section className="school-admin region-admin">
-    <div className="admin-page-heading school-heading region-heading">
-      <div><p className="region-eyebrow">HP · DANH MỤC TUYỂN SINH</p><h1>Quản lý khu vực</h1><p className="region-heading-note">Quản lý danh mục khu vực phục vụ thông tin trường học và lựa chọn của học viên.</p></div>
+    <div className="admin-page-heading management-intro school-heading region-heading">
+      <div><ManagementPageTitle>Quản lý khu vực</ManagementPageTitle><p className="region-heading-note">Quản lý danh mục khu vực phục vụ thông tin trường học và lựa chọn của học viên.</p></div>
       <div className="region-heading-actions">
         <Link to="/admin/truong-chuong-trinh" className="btn region-back"><CatalogActionIcon name="back" />Về danh sách trường</Link>
         <button ref={addButton} type="button" className="btn region-add" disabled={Boolean(editor)} onClick={() => openEditor(null)}><CatalogActionIcon name="plus" />Thêm khu vực</button>

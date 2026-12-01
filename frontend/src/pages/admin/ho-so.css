@@ -132,3 +132,14 @@
   .hp-admin-dossier-list.ho-so-admin .hp-dossier-pagination { justify-content: center; padding: 12px; gap: 8px; }
   .hp-admin-dossier-list .hp-dossier-pagination .btn { padding: 8px 10px; }
 }
+
+/* Compact statistics use the shared control scale, without inheriting section headings. */
+#root .hp-admin-dossier-list .hp-dossier-stat h2 { font-size:var(--hp-text-control); line-height:1.4; font-weight:600; white-space:nowrap; }
+#root .hp-admin-dossier-list .hp-dossier-stat strong { font-size:32px; font-weight:700; }
+@media(min-width:1200px) and (max-width:1399px) { #root .hp-admin-dossier-list .hp-dossier-stat { flex-direction:column; align-items:flex-start; gap:10px; } }
+
+#root .hp-admin-dossier-list .hp-dossier-stats { grid-auto-rows:1fr; }
+@media(max-width:575.98px) { #root .hp-admin-dossier-list .hp-dossier-stat:not(.hp-dossier-stat-total) { flex-direction:column; align-items:flex-start; gap:8px; } }
+
+#root .hp-admin-dossier-list .hp-dossier-status-link { display:block; width:fit-content; margin-top:6px; color:#176fa1; font-size:var(--hp-text-control); font-weight:600; text-underline-offset:3px; }
+#root .hp-admin-dossier-list .hp-dossier-status-link:hover { color:#104f73; }

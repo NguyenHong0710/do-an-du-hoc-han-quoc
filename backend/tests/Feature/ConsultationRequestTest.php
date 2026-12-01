@@ -11,11 +11,12 @@ class ConsultationRequestTest extends TestCase
     protected function setUp(): void {
         parent::setUp(); $this->assertSame(':memory:',DB::connection()->getDatabaseName());
         Schema::create('nguoi_dung',function(Blueprint $t){$t->id();$t->string('email')->unique();$t->string('password');$t->string('role');$t->string('trang_thai');$t->timestamps();});
-        Schema::create('nhan_vien',function(Blueprint $t){$t->id();$t->unsignedBigInteger('nguoi_dung_id');$t->string('ho_ten');});
+        Schema::create('nhan_vien',function(Blueprint $t){$t->id();$t->unsignedBigInteger('nguoi_dung_id');$t->string('ho_ten');$t->string('trang_thai')->default('DANG_LAM');});
         Schema::create('hoc_sinh',function(Blueprint $t){$t->id();$t->unsignedBigInteger('nguoi_dung_id');$t->string('ho_ten');});
         DB::statement("CREATE TABLE yeu_cau_tu_van (id INTEGER PRIMARY KEY AUTOINCREMENT, nguoi_dung_id INTEGER NULL REFERENCES nguoi_dung(id), nhan_vien_id INTEGER NULL REFERENCES nhan_vien(id), ho_ten_lien_he VARCHAR(150) NOT NULL, email_lien_he VARCHAR(254) NULL, so_dien_thoai_lien_he VARCHAR(20) NULL, noi_dung TEXT NOT NULL, trang_thai TEXT DEFAULT 'PENDING' CHECK(trang_thai IN ('PENDING','IN_PROGRESS','COMPLETED')), ket_qua_xu_ly TEXT NULL, hoan_thanh_luc DATETIME NULL, created_at DATETIME, updated_at DATETIME, CHECK((trang_thai='COMPLETED' AND hoan_thanh_luc IS NOT NULL AND LENGTH(TRIM(ket_qua_xu_ly))>0) OR (trang_thai<>'COMPLETED' AND hoan_thanh_luc IS NULL)))");
         foreach(['admin'=>'ADMIN','staff'=>'STAFF','staff2'=>'STAFF','student'=>'STUDENT','locked'=>'STAFF'] as $name=>$role) {
-            $u=new NguoiDung; $u->forceFill(['email'=>$name.'@contact.test','password'=>'test12345','role'=>$role,'trang_thai'=>$name==='locked'?'KHOA':'HOAT_DONG'])->save();
+            $u=new NguoiDung; $u->forceFill(['email'=>$name.'@contact.test','password'=>'test12345','role'=>$role,'trang_thai'=>$name==='locked'?'BI_KHOA':'HOAT_DONG'])->save();
+            if ($role === 'STAFF') DB::table('nhan_vien')->insert(['nguoi_dung_id'=>$u->id,'ho_ten'=>$name,'trang_thai'=>'DANG_LAM']);
             $this->tokens[$name]=app('tymon.jwt')->fromUser($u);
         }
     }
@@ -32,6 +33,12 @@ class ConsultationRequestTest extends TestCase
         $this->assertSame(1,YeuCauTuVan::count());
         $this->api(null,'POST','/public/yeu-cau-tu-van',array_replace($payload,['content'=>'Đã thay đổi']))->assertStatus(409);
         $this->assertSame(5,NguoiDung::count());$this->assertFalse(Schema::hasTable('hp_chat_threads'));$this->assertFalse(Schema::hasTable('ho_so_du_hoc'));
+    }
+    public function test_managers_cannot_submit_customer_contact_requests(): void {
+        foreach(['admin','staff','staff2'] as $actor) $this->api($actor,'POST','/public/yeu-cau-tu-van',$this->payload())->assertForbidden();
+        $this->assertSame(0,YeuCauTuVan::count());
+        $this->api('student','POST','/public/yeu-cau-tu-van',$this->payload())->assertCreated();
+        $this->assertSame(1,YeuCauTuVan::count());
     }
     public function test_validation_and_optional_fields():void {
         foreach([['name'=>''],['phone'=>''],['phone'=>'0123456789'],['phone'=>['0912345678']],['name'=>'<script>'],['birth_year'=>now()->year+1],['program'=>'other'],['content'=>str_repeat('a',2001)]] as $invalid) $this->api(null,'POST','/public/yeu-cau-tu-van',$this->payload($invalid))->assertUnprocessable();
@@ -65,5 +72,23 @@ class ConsultationRequestTest extends TestCase
         $this->api('admin','GET','/yeu-cau-tu-van')->assertOk()->assertJsonCount(2,'data.items')->assertJsonPath('data.items.1.source','Trợ lý AI HP (trước đây)')->assertJsonPath('data.items.1.content',$legacy->noi_dung);
         $this->assertSame($before,$legacy->fresh()->getAttributes());
         $this->api('staff','GET','/yeu-cau-tu-van?status=COMPLETED')->assertOk()->assertJsonCount(0,'data.items');
+    }
+
+    public function test_departed_staff_cannot_read_or_process_requests_with_existing_token(): void {
+        $this->api(null,'POST','/public/yeu-cau-tu-van',$this->payload())->assertCreated();
+        $item=YeuCauTuVan::firstOrFail();
+        $this->api('staff','PATCH','/yeu-cau-tu-van/'.$item->id,['status'=>'IN_PROGRESS'])->assertOk();
+        DB::table('nhan_vien')->where('ho_ten','staff')->update(['trang_thai'=>'NGHI_LAM']);
+        $before=$item->fresh()->getAttributes();
+        foreach(['/yeu-cau-tu-van','/hp-ai/consultations'] as $path) $this->api('staff','GET',$path)->assertForbidden();
+        foreach(['PENDING','IN_PROGRESS','COMPLETED'] as $status) $this->api('staff','PATCH','/yeu-cau-tu-van/'.$item->id,['status'=>$status])->assertForbidden();
+        $this->assertSame($before,$item->fresh()->getAttributes());
+        $this->api('staff','GET','/me')->assertOk();
+        foreach(['admin','staff2'] as $actor) {
+            foreach(['/yeu-cau-tu-van','/hp-ai/consultations'] as $path) $this->api($actor,'GET',$path)->assertOk();
+            $this->api($actor,'PATCH','/yeu-cau-tu-van/'.$item->id,['status'=>'COMPLETED'])->assertOk();
+        }
+        $this->assertSame(1,YeuCauTuVan::count());
+        $this->assertSame($before['noi_dung'],$item->fresh()->noi_dung);
     }
 }

@@ -1,3 +1,4 @@
+import ManagementPageTitle from '../../components/ManagementPageTitle.jsx'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import api from '../../api/client.js'
@@ -5,6 +6,7 @@ import { useAuth } from '../../components/AuthContext.js'
 import { trangThaiHoSo } from '../admin/hoSo.js'
 import DangKyTruongPanel, { RegistrationPagination } from './DangKyTruongPanel.jsx'
 import { loiDangKy } from './dangKyTruong.js'
+import '../timeline/role-dossier.css'
 import GiayToHoSoPanel from '../documents/GiayToHoSoPanel.jsx'
 
 export default function HoSoDangKy({ giayTo = false }) {
@@ -13,8 +15,8 @@ export default function HoSoDangKy({ giayTo = false }) {
   const base = user.role === 'STAFF' ? '/staff' : '/hoc-sinh'
   const segment = giayTo ? 'giay-to' : 'dang-ky-truong'
   const title = giayTo ? 'Giấy tờ hồ sơ' : 'Đăng ký trường'
-  return <section className="container dashboard-page dk-page"><p className="eyebrow">HỒ SƠ DU HỌC</p><h1>{title}</h1>
-    {id ? <><div className="dk-actions mb-4"><Link className="btn btn-outline-primary" to={`${base}/${segment}`}>Danh sách hồ sơ</Link>{!(giayTo && user.role === 'STUDENT') && <Link className="btn btn-outline-primary" to={`${base}/ho-so/${id}/${giayTo ? 'tien-do#buoc-02' : 'giay-to'}`}>{giayTo ? 'Lựa chọn trường · Bước 02' : 'Giấy tờ hồ sơ'}</Link>}</div>{giayTo ? <GiayToHoSoPanel key={id} hoSoId={id} /> : <DangKyTruongPanel key={id} hoSoId={id} />}</> : <FileList key={segment} base={base} role={user.role} segment={segment} title={title} />}
+  return <section className={`container dashboard-page dk-page${giayTo && id ? ' role-document-page' : ''}`}><ManagementPageTitle>{title}</ManagementPageTitle>
+    {id ? <><div className="dk-actions mb-4"><Link className="btn btn-outline-primary" to={`${base}/${segment}`}>Danh sách hồ sơ</Link>{!giayTo && <Link className="btn btn-outline-primary" to={`${base}/ho-so/${id}/${giayTo ? 'tien-do#buoc-02' : 'giay-to'}`}>{giayTo ? 'Lựa chọn trường · Bước 02' : 'Giấy tờ hồ sơ'}</Link>}</div>{giayTo ? <GiayToHoSoPanel key={id} hoSoId={id} /> : <DangKyTruongPanel key={id} hoSoId={id} />}</> : <FileList key={segment} base={base} role={user.role} segment={segment} title={title} />}
   </section>
 }
 

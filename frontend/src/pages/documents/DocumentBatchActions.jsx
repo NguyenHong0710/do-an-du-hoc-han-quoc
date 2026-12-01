@@ -3,16 +3,16 @@ import api from '../../api/client.js'
 import { giayToApi } from './giayTo.js'
 import { loiDangKy } from '../registrations/dangKyTruong.js'
 import DocumentDrawer from './DocumentDrawer.jsx'
-import ScanFilesInput from './ScanFilesInput.jsx'
+import ScanFilesInput, { ScanUploadGuide } from './ScanFilesInput.jsx'
+import ScanUploadFooter from './ScanUploadFooter.jsx'
 
-import { canReview, canReceive, canUpload, copyNames, paperCopies } from './documentBatch.js'
+import { canReview, canReceive, canUpload } from './documentBatch.js'
 
 export default function DocumentBatchActions({ hoSoId, docs, student, stale, onSaved, onClear, onBusy }) {
   const [mode, setMode] = useState(''), [common, setCommon] = useState('')
   const [draft, setDraft] = useState(() => Object.fromEntries(docs.map(doc => [doc.id, {
     action: 'DUYET', reason: '', count: doc.tiep_nhan?.so_ban_can_nop ?? '', guide: doc.tiep_nhan?.huong_dan_nop || '', files: [],
-    valid: doc.tiep_nhan?.ban_giay_hop_le === true,
-    copies: paperCopies(doc).length ? paperCopies(doc).map(copy => ({ ...copy, so_da_nhan: copy.so_da_nhan ?? 0 })) : [{ loai_ban: '', so_can_nop: null, so_da_nhan: doc.tiep_nhan?.so_ban_da_nhan ?? 0 }],
+    received: doc.tiep_nhan?.so_ban_da_nhan ?? 0,
   }])))
   const [busy, setBusy] = useState(false), [blocked, setBlocked] = useState(false), [error, setError] = useState('')
   const pending = useRef(false)
@@ -21,6 +21,7 @@ export default function DocumentBatchActions({ hoSoId, docs, student, stale, onS
   const uploadDocs = student ? docs.filter(canUpload) : []
   const review = reviewDocs.length > 0, receive = receiveDocs.length > 0, upload = uploadDocs.length > 0
   const actionDocs = mode === 'receive' ? receiveDocs : mode === 'upload' ? uploadDocs : ['review', 'reject'].includes(mode) ? reviewDocs : []
+  const readyUploads = uploadDocs.filter(doc => draft[doc.id].files.length > 0)
   const disabled = busy || stale || blocked
   function patch(id, values) { setDraft(old => ({ ...old, [id]: { ...old[id], ...values } })) }
   function choose(next) { setMode(next); setError(''); if (next === 'reject') setDraft(old => Object.fromEntries(Object.entries(old).map(([id, row]) => [id, { ...row, action: 'TU_CHOI' }]))); else if(next === 'review') setDraft(old => Object.fromEntries(Object.entries(old).map(([id, row]) => [id, { ...row, action: 'DUYET' }]))); }
@@ -30,10 +31,10 @@ export default function DocumentBatchActions({ hoSoId, docs, student, stale, onS
     let path, payload, method = 'patch'
     const revisions = actionDocs.map(doc => ({ id: doc.id, phien_ban_cap_nhat: doc.phien_ban_cap_nhat }))
     if (mode === 'upload') {
-      const total = actionDocs.reduce((sum,doc) => sum + draft[doc.id].files.reduce((n,file) => n + file.size,0),0)
-      if (actionDocs.some(doc => !draft[doc.id].files.length) || total > 20971520) { setError('Chọn file cho từng giấy tờ đã tick, tối đa 20 MB mỗi lượt. Có thể bỏ chọn giấy tờ chưa có file.'); return }
+      const total = readyUploads.reduce((sum,doc) => sum + draft[doc.id].files.reduce((n,file) => n + file.size,0),0)
+      if (!readyUploads.length || total > 20971520) { setError('Chọn ít nhất một loại giấy tờ có file, tối đa 20 MB mỗi lượt.'); return }
       payload = new FormData()
-      actionDocs.forEach((doc,index) => { payload.append('items['+index+'][id]',doc.id); payload.append('items['+index+'][phien_ban_cap_nhat]',doc.phien_ban_cap_nhat); draft[doc.id].files.forEach(file => payload.append('items['+index+'][files][]',file)) })
+      readyUploads.forEach((doc,index) => { payload.append('items['+index+'][id]',doc.id); payload.append('items['+index+'][phien_ban_cap_nhat]',doc.phien_ban_cap_nhat); draft[doc.id].files.forEach(file => payload.append('items['+index+'][files][]',file)) })
       path = '/tai-scan-theo-lo'; method = 'post'
     } else if (mode === 'review' || mode === 'reject') {
       path = '/duyet-theo-lo'
@@ -44,9 +45,9 @@ export default function DocumentBatchActions({ hoSoId, docs, student, stale, onS
       } }) }
     } else if (mode === 'receive') {
       path='/nhan-ban-theo-lo'
-      payload={items:actionDocs.map((doc,index)=>{const row=draft[doc.id];return {...revisions[index],ban_giay_hop_le:row.valid,
+      payload={items:actionDocs.map((doc,index)=>{const row=draft[doc.id];return {...revisions[index],
         ...(doc.tiep_nhan?.so_ban_can_nop==null?{so_ban_can_nop:Number(row.count)}:{}),
-        ban_giay:row.copies.map(copy=>({...copy,so_da_nhan:Number(copy.so_da_nhan),so_can_nop:copy.so_can_nop==null||copy.so_can_nop===''?null:Number(copy.so_can_nop)}))}})}
+        so_ban_da_nhan:Number(row.received)}})}
     }
     else return
     pending.current=true;setBusy(true);onBusy(true);setError('')
@@ -65,36 +66,29 @@ export default function DocumentBatchActions({ hoSoId, docs, student, stale, onS
     </div>
     {!student&&!!docs.length&&<p>Duyệt scan: {reviewDocs.length}/{docs.length} giấy tờ · Tiếp nhận bản giấy: {receiveDocs.length}/{docs.length} giấy tờ. Mỗi thao tác chỉ áp dụng cho giấy tờ đủ điều kiện.</p>}
     {error&&<p className="alert alert-danger" role="alert">{error}</p>}
-    {mode&&<DocumentDrawer title={mode==='receive'?'Tiếp nhận bản giấy':mode==='upload'?'Tải file scan':'Kiểm tra file scan'} compact sourceChanged={stale||blocked} onClose={()=>setMode('')} onReload={()=>{onClear();onSaved('')}}><BatchDialogBody busy={busy}><form onSubmit={save}><fieldset disabled={disabled || !actionDocs.length}>
+    {mode&&<DocumentDrawer title={mode==='receive'?'Tiếp nhận bản giấy':mode==='upload'?'Tải file scan':'Kiểm tra file scan'} compact={mode!=='upload'} sourceChanged={stale||blocked} onClose={()=>setMode('')} onReload={()=>{onClear();onSaved('')}}><BatchDialogBody busy={busy}>{controls=><><form id="batch-scan-upload" className={mode==='upload'?'scan-upload-form':undefined} onSubmit={save}><fieldset disabled={disabled || !actionDocs.length}>
       {['review','reject'].includes(mode)&&<><p>Kiểm tra từng file trước khi lưu. Có thể ghi nhận cả nhóm hợp lệ và nhóm cần bổ sung trong lượt này.</p><label>Lý do bổ sung chung<textarea className="form-control" maxLength={4000} value={common} onChange={e=>setCommon(e.target.value)}/></label></>}
-      {mode==='receive'&&<p>Nhập <strong>tổng số bản HP đã nhận</strong> theo từng loại, bao gồm những lần trước. Chỉ xác nhận hợp lệ sau khi đối chiếu bản thực tế.</p>}
-      {mode==='upload'&&<p>Chỉ gửi giấy tờ đã có. Có thể nộp phần còn thiếu trong ngày khác. Mỗi loại tối đa 20 file / 10 MB, cả lượt tối đa 20 MB.</p>}
+      {mode==='receive'&&<p>Nhập <strong>tổng số bản giấy hợp lệ HP đã nhận</strong> bao gồm những lần trước.</p>}
+      {mode==='upload'&&<ScanUploadGuide batch/>}
       {actionDocs.length < docs.length&&<p role="status">Chỉ xử lý {actionDocs.length}/{docs.length} giấy tờ đã chọn; bỏ qua {docs.length-actionDocs.length} giấy tờ không phù hợp với thao tác này.</p>}
       {actionDocs.map(doc=>{const row=draft[doc.id],name=doc.loai_giay_to.ten_loai;return <article className="b03-batch-row" key={doc.id}><h4>{name}</h4>
         {['review','reject'].includes(mode)&&<><label>Kết quả · {name}<select aria-label={"Kết quả · "+name} className="form-select" value={row.action} onChange={e=>patch(doc.id,{action:e.target.value})}><option value="DUYET">Hợp lệ</option><option value="TU_CHOI">Cần bổ sung file</option></select></label>
           {row.action==='TU_CHOI'?<label>Lý do riêng · {name}<textarea className="form-control" maxLength={4000} placeholder="Để trống để dùng lý do chung" value={row.reason} onChange={e=>patch(doc.id,{reason:e.target.value})}/></label>:
             doc.tiep_nhan?.so_ban_can_nop==null?<><label>Số bản giấy cần nộp · {name}<input className="form-control" type="number" min="1" max="10000" required value={row.count} onChange={e=>patch(doc.id,{count:e.target.value})}/></label><label>Hướng dẫn nộp · {name}<textarea className="form-control" maxLength={4000} value={row.guide} onChange={e=>patch(doc.id,{guide:e.target.value})}/></label></>:<p>Giữ yêu cầu {doc.tiep_nhan.so_ban_can_nop} bản. {doc.tiep_nhan.huong_dan_nop}</p>}
         </>}
-        {mode==='upload'&&<ScanFilesInput id={'batch-files-'+doc.id} files={row.files} onChange={files=>patch(doc.id,{files})} disabled={disabled}/>}
+        {mode==='upload'&&<ScanFilesInput id={'batch-files-'+doc.id} files={row.files} onChange={files=>patch(doc.id,{files})} disabled={disabled} showGuide={false} label={"Chọn file · "+name}/>}
         {mode==='receive'&&<>
           {doc.tiep_nhan?.so_ban_can_nop==null?<label>Số bản yêu cầu · {name}<input className="form-control" type="number" min="1" max="10000" required value={row.count} onChange={e=>patch(doc.id,{count:e.target.value})}/></label>:<p>Yêu cầu {doc.tiep_nhan.so_ban_can_nop} bản · {doc.tiep_nhan.huong_dan_nop}</p>}
-          {row.copies.map((copy,index)=><div className="b03-copy-row" key={index}>
-            <label>Loại bản · {name} · {index+1}<select aria-label={"Loại bản · "+name+" · "+(index+1)} className="form-select" required value={copy.loai_ban} onChange={e=>patch(doc.id,{copies:row.copies.map((c,i)=>i===index?{...c,loai_ban:e.target.value}:c)})} disabled={Boolean(paperCopies(doc)[index])}><option value="">Chọn loại bản</option>{Object.entries(copyNames).map(([value,label])=><option key={value} value={value}>{label}</option>)}{copy.loai_ban&&!copyNames[copy.loai_ban]&&<option value={copy.loai_ban}>{copy.loai_ban}</option>}</select></label>
-            <label>Tổng đã nhận · {name} · {index+1}<input className="form-control" type="number" required min={paperCopies(doc)[index]?.so_da_nhan??0} max="10000" value={copy.so_da_nhan} onChange={e=>patch(doc.id,{copies:row.copies.map((c,i)=>i===index?{...c,so_da_nhan:e.target.value}:c)})}/></label>
-            {copy.so_can_nop!=null&&<small>Yêu cầu loại này: {copy.so_can_nop} bản</small>}
-            {!paperCopies(doc)[index]&&row.copies.length>1&&<button type="button" className="btn btn-link btn-sm" onClick={()=>patch(doc.id,{copies:row.copies.filter((_,i)=>i!==index)})}>Bỏ loại bản · {index+1}</button>}
-          </div>)}
-          <button type="button" className="btn btn-link btn-sm" disabled={row.copies.length>=20} onClick={()=>patch(doc.id,{copies:[...row.copies,{loai_ban:'',so_can_nop:null,so_da_nhan:0}]})}>Thêm loại bản · {name}</button>
-          <label className="b03-check-option"><input type="checkbox" checked={row.valid} onChange={e=>patch(doc.id,{valid:e.target.checked})}/> Bản giấy đã nhận hợp lệ · {name}</label>
+          <label>Tổng bản hợp lệ đã nhận · {name}<input className="form-control" type="number" required min={doc.tiep_nhan?.so_ban_da_nhan??0} max="10000" value={row.received} onChange={e=>patch(doc.id,{received:e.target.value})}/></label>
         </>}
       </article>})}
-      <button className="btn btn-primary b03-save-batch">{busy?'Đang lưu…':mode==='upload'?'Gửi '+actionDocs.length+' loại giấy tờ':'Lưu kết quả '+actionDocs.length+' giấy tờ'}</button>
-    </fieldset></form></BatchDialogBody></DocumentDrawer>}
+      {mode!=='upload'&&<button className="btn btn-primary b03-save-batch">{busy?'Đang lưu…':'Lưu kết quả '+actionDocs.length+' giấy tờ'}</button>}
+    </fieldset></form>{mode==='upload'&&<ScanUploadFooter target={controls.footerTarget} form="batch-scan-upload" disabled={disabled} busy={busy} count={readyUploads.length} error={error}/>}</>}</BatchDialogBody></DocumentDrawer>}
   </section>
 }
 
 function BatchDialogBody({ controls, busy, children }) {
   const setBusy=controls.setBusy
   useEffect(()=>{setBusy(busy)},[busy,setBusy])
-  return <div className="b03-workspace b03-batch b03-batch-dialog">{children}</div>
+  return <div className="b03-workspace b03-batch b03-batch-dialog">{children(controls)}</div>
 }

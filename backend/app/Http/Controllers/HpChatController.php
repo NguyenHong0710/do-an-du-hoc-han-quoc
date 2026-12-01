@@ -39,7 +39,7 @@ final class HpChatController extends Controller {
         $this->ready();
         $v = $r->validate(['through'=>'required|integer|min:0']);
         $threadId = $id ?: $this->chat->mine($r->user()->id)->id;
-        DB::transaction(function() use($threadId,$id,$r,$v) {
+        $read = DB::transaction(function() use($threadId,$id,$r,$v) {
             $t = Thread::lockForUpdate()->findOrFail($threadId);
             $this->chat->mayView($t,$r->user(),(bool)$id);
             if (!$id || $t->staff_id === $r->user()->id) {
@@ -47,16 +47,15 @@ final class HpChatController extends Controller {
                 $through = min((int)$v['through'],(int)$t->last_message_id);
                 DB::table('hp_chat_threads')->where('id',$t->id)->where($column,'<',$through)->update([$column=>$through]);
             }
+            $t->refresh();
+            return ['staff_read_id'=>(int)$t->staff_read_id,'customer_read_id'=>(int)$t->customer_read_id];
         },3);
-        return $this->json([]);
+        return $this->json($read);
     }
     public function index(Request $r) {
         $this->ready();
         $v = $r->validate(['status'=>'nullable|in:WAITING,HUMAN,CLOSED','q'=>'nullable|string|max:100','page'=>'nullable|integer|min:1']);
         $q = $this->chat->visibleTo($r->user());
-        if (($v['status'] ?? '') === 'CLOSED') $q->where('mode','AI')->whereNotNull('ended_at');
-        elseif (!empty($v['status'])) $q->where('mode',$v['status']);
-        else $q->where(fn($q)=>$q->whereIn('mode',['WAITING','HUMAN'])->orWhereNotNull('ended_at'));
         if (!empty($v['q'])) {
             $term = '%'.str_replace(['\\','%','_'],['\\\\','\\%','\\_'],$v['q']).'%';
             $q->whereIn('user_id',function($sub) use($term) {
@@ -65,13 +64,29 @@ final class HpChatController extends Controller {
                     ->where(fn($q)=>$q->where('u.email','like',$term)->orWhere('s.ho_ten','like',$term)->orWhere('n.ho_ten','like',$term));
             });
         }
-        $items = $q->orderByDesc('updated_at')->orderByDesc('id')->paginate(20);
-        $rows = $items->getCollection()->map(fn($t)=>[...$this->chat->summary($t),'last_text'=>mb_substr(Message::whereKey($t->last_message_id)->value('text') ?? '',0,120)])->all();
-        return $this->json(['items'=>$rows,'page'=>$items->currentPage(),'last_page'=>$items->lastPage()]);
+        // Counts share the same visibility/search scope; never count another staff member's inbox.
+        $totals = (clone $q)->selectRaw("CASE WHEN mode = 'AI' THEN 'CLOSED' ELSE mode END AS tab, COUNT(*) AS total")
+            ->where(fn($scope)=>$scope->whereIn('mode',['WAITING','HUMAN'])->orWhere(fn($closed)=>$closed->where('mode','AI')->whereNotNull('ended_at')))
+            ->groupBy('mode')->pluck('total','tab');
+        $counts = collect(['WAITING','HUMAN','CLOSED'])->mapWithKeys(fn($tab)=>[$tab=>(int)($totals[$tab] ?? 0)])->all();
+        if (($v['status'] ?? '') === 'CLOSED') $q->where('mode','AI')->whereNotNull('ended_at');
+        elseif (!empty($v['status'])) $q->where('mode',$v['status']);
+        else $q->where(fn($q)=>$q->whereIn('mode',['WAITING','HUMAN'])->orWhereNotNull('ended_at'));
+        $q->select('hp_chat_threads.*')->selectSub(Message::selectRaw('COUNT(*)')->whereColumn('thread_id','hp_chat_threads.id')
+            ->where('role','user')->whereColumn('id','>','hp_chat_threads.staff_read_id'),'unread_count')
+            ->selectSub(Message::select('created_at')->whereColumn('id','hp_chat_threads.last_message_id'),'last_message_at');
+        $items = $q->orderByDesc('last_message_at')->orderByDesc('last_message_id')->orderByDesc('id')->paginate(20);
+        $lastMessages = Message::whereIn('id',$items->getCollection()->pluck('last_message_id'))->get()->keyBy('id');
+        $rows = $items->getCollection()->map(function($t) use($lastMessages) {
+            $last = $lastMessages->get($t->last_message_id);
+            return [...$this->chat->summary($t),'last_text'=>mb_substr($last?->text ?? '',0,120),
+                'last_message_at'=>$last?->created_at?->toISOString()];
+        })->all();
+        return $this->json(['items'=>$rows,'counts'=>$counts,'page'=>$items->currentPage(),'last_page'=>$items->lastPage()]);
     }
     public function staff(Request $r) {
         $this->ready();
         abort_unless($r->user()->role === 'ADMIN',403);
-        return $this->json(['items'=>NguoiDung::where('role','STAFF')->where('trang_thai','HOAT_DONG')->get(['id'])->map(fn($s)=>['id'=>$s->id,'name'=>$this->chat->name($s->id)])]);
+        return $this->json(['items'=>NguoiDung::where('role','STAFF')->where('trang_thai','HOAT_DONG')->whereHas('nhanVien', fn ($employee) => $employee->where('trang_thai', 'DANG_LAM'))->get(['id'])->map(fn($s)=>['id'=>$s->id,'name'=>$this->chat->name($s->id)])]);
     }
 }

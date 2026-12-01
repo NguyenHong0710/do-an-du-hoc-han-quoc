@@ -87,8 +87,8 @@ export default function ServiceForm({ service, onSaved, onCancel }) {
     {error && <div className="alert alert-danger" role="alert">{error}</div>}
     <fieldset disabled={busy || inlineImages.uploading}><div className="row g-3">
       <div className="col-md-7"><label className="form-label" htmlFor="service-name">Tên dịch vụ *</label><input ref={titleRef} id="service-name" className="form-control" {...input('ten_dich_vu')} maxLength={255} required />{fieldError('ten_dich_vu')}</div>
-      <div className="col-md-5"><label className="form-label" htmlFor="service-slug">Đường dẫn *</label><input id="service-slug" className="form-control" {...input('duong_dan')} maxLength={191} pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="du-hoc-han-quoc" required />{fieldError('duong_dan')}<p className="form-text">Giữ đường dẫn hiện có. Nội dung hiển thị trực tiếp trên trang Dịch vụ.</p></div>
-      <div className="col-12"><label className="form-label" htmlFor="service-image">Ảnh đại diện</label><input ref={fileRef} id="service-image" type="file" className="form-control" accept="image/jpeg,image/png,image/webp" onChange={chooseImage} aria-invalid={Boolean(imageError || errors.hinh_anh)} aria-describedby="service-image-help" /><p id="service-image-help" className="form-text">Ảnh thật JPG, PNG hoặc WebP; tối đa 4 MB, mỗi chiều tối đa 6000 px. Không chọn tệp mới sẽ giữ ảnh hiện tại.</p>
+      <div className="col-md-5"><label className="form-label" htmlFor="service-slug">Đường dẫn *</label><input id="service-slug" className="form-control" {...input('duong_dan')} maxLength={191} pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="du-hoc-han-quoc" required />{fieldError('duong_dan')}</div>
+      <div className="col-md-6"><label className="form-label" htmlFor="service-image">Ảnh đại diện</label><input ref={fileRef} id="service-image" type="file" className="form-control" accept="image/jpeg,image/png,image/webp" onChange={chooseImage} aria-invalid={Boolean(imageError || errors.hinh_anh)} aria-describedby="service-image-help" /><p id="service-image-help" className="form-text">JPG, PNG hoặc WebP · tối đa 4 MB/ảnh.</p>
         {imageError && <p className="text-danger" role="alert">{imageError}</p>}{fieldError('hinh_anh')}{fieldError('xoa_anh')}
         {previewImage && <img className="service-editor-image" src={previewImage} alt="Xem trước ảnh dịch vụ" />}
         <div className="service-editor-image-actions">
@@ -97,21 +97,20 @@ export default function ServiceForm({ service, onSaved, onCancel }) {
         </div>
         {removeImage && <p className="form-text">Ảnh sẽ được gỡ khỏi dịch vụ khi bạn lưu.</p>}
       </div>
-      <div className="col-12"><label className="form-label" htmlFor="service-summary">Tóm tắt</label><textarea id="service-summary" className="form-control" {...input('tom_tat')} rows={3} maxLength={16000} />{fieldError('tom_tat')}</div>
+      <div className="col-md-6"><label className="form-label" htmlFor="service-summary">Tóm tắt</label><textarea id="service-summary" className="form-control" {...input('tom_tat')} rows={3} maxLength={16000} />{fieldError('tom_tat')}</div>
       <div className="col-12"><label className="form-label" htmlFor="service-content">Nội dung *</label>
         <div className="service-editor-toolbar" role="group" aria-label="Định dạng nội dung">{[['heading','Tiêu đề phụ'],['subheading','Tiêu đề nhỏ'],['paragraph','Đoạn văn'],['bullet','Danh sách'],['ordered','Đánh số']].map(([type,label]) => <button key={type} type="button" className="btn btn-outline-primary btn-sm" onClick={() => format(type)}>{label}</button>)}{inlineImages.toolbar}</div>
-        <textarea ref={bodyRef} id="service-content" className="form-control" {...input('noi_dung')} aria-describedby="service-content-help service-error-noi_dung" rows={12} maxLength={100000} required />
-        <p id="service-content-help" className="form-text">Chọn dòng rồi bấm định dạng. Tiêu đề dùng ## hoặc ###; danh sách dùng dấu - hoặc số 1. Để một dòng trống giữa các đoạn. Nội dung hiển thị đầy đủ trên trang Dịch vụ.</p>{fieldError('noi_dung')}
+        <textarea ref={bodyRef} id="service-content" className="form-control" {...input('noi_dung')} aria-describedby="service-content-help service-error-noi_dung" rows={8} maxLength={100000} required />
+        <p id="service-content-help" className="form-text">Chọn đoạn văn để áp dụng định dạng.</p>{fieldError('noi_dung')}
         {Object.entries(errors).filter(([key]) => key.startsWith('tep_anh')).map(([key, messages]) => <p key={key} className="text-danger" role="alert">{messages[0]}</p>)}
         {inlineImages.editor}
       </div>
-      <div className="col-md-4"><label className="form-label" htmlFor="service-order">Thứ tự</label><input id="service-order" className="form-control" type="number" min="0" max="65535" {...input('thu_tu')} required />{fieldError('thu_tu')}<p className="form-text">Số nhỏ hiển thị trước.</p></div>
-      <div className="col-md-4"><label className="form-label" htmlFor="service-status">Trạng thái</label><select id="service-status" className="form-select" {...input('trang_thai')}><option value="NHAP">Nháp</option><option value="CONG_KHAI">Công khai</option><option value="AN">Ẩn</option></select>{fieldError('trang_thai')}</div>
+      <div className="col-md-6"><label className="form-label" htmlFor="service-order">Thứ tự</label><input id="service-order" className="form-control" type="number" min="0" max="65535" {...input('thu_tu')} required />{fieldError('thu_tu')}</div>
+      <div className="col-md-6"><label className="form-label" htmlFor="service-status">Trạng thái</label><select id="service-status" className="form-select" {...input('trang_thai')}><option value="NHAP">Nháp</option><option value="CONG_KHAI">Công khai</option><option value="AN">Ẩn</option></select>{fieldError('trang_thai')}</div>
     </div>
     <div className="service-editor-actions">
-      <button type="submit" className="btn btn-primary" disabled={Boolean(imageError)}>{busy ? 'Đang lưu…' : 'Lưu dịch vụ'}</button>
       <button type="button" className="btn btn-outline-primary" aria-expanded={showPreview} aria-controls="service-preview" onClick={() => setShowPreview(v => !v)}>{showPreview ? 'Đóng xem trước' : 'Xem trước nội dung'}</button>
-      <button type="button" className="btn btn-outline-primary" onClick={onCancel}>Hủy</button>
+      <button type="button" className="btn btn-outline-primary" onClick={onCancel}>Hủy</button><button type="submit" className="btn btn-primary" disabled={Boolean(imageError)}>{busy ? 'Đang lưu…' : 'Lưu dịch vụ'}</button>
     </div></fieldset>
     {showPreview && <div id="service-preview" className="service-editor-preview"><p className="form-text">Bản xem trước chưa lưu. Ảnh trên trang công khai sẽ xen kẽ theo thứ tự dịch vụ.</p><ServiceSection preview service={{ ...values, id: service?.id, hinh_anh_url: previewImage, anh_noi_dung: inlineImages.imageUrls }} /></div>}
   </form>

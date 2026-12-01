@@ -1,3 +1,4 @@
+import ManagementPageTitle from '../../components/ManagementPageTitle.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import api from '../../api/client.js'
@@ -26,8 +27,8 @@ function Loader({ id }) {
     }).catch((failure) => { if (!controller.signal.aborted) setError(failure.response?.status === 404 ? 'Không tìm thấy hồ sơ.' : 'Không tải được hồ sơ.') })
     return () => controller.abort()
   }, [id, revision])
-  return <section className={`ho-so-admin${id ? ' hp-dossier-editor' : ''}`}>
-    {id ? <div className="hp-edit-heading"><Link className="hp-edit-back" to={`${hoSoPath}/${id}`}><AdminIcon name="arrow" />Quay lại chi tiết hồ sơ</Link><div><h1>Chỉnh sửa hồ sơ</h1></div></div> : <div className="admin-page-heading"><p className="eyebrow">HỒ SƠ DU HỌC</p><h1>Tạo hồ sơ du học</h1></div>}
+  return <section className={`ho-so-admin hp-dossier-editor${id ? '' : ' hp-dossier-create-form'}`}>
+    {id ? <div className="hp-edit-heading"><Link className="hp-edit-back" to={`${hoSoPath}/${id}`}><AdminIcon name="arrow" />Quay lại chi tiết hồ sơ</Link><div><ManagementPageTitle>Chỉnh sửa hồ sơ</ManagementPageTitle></div></div> : <div className="admin-page-heading management-intro"><ManagementPageTitle>Tạo hồ sơ du học</ManagementPageTitle></div>}
     {error ? <div className="alert alert-danger" role="alert">{error} <button className="btn btn-link" onClick={() => { setError(''); setRevision((current) => current + 1) }}>Thử lại</button></div>
       : id && !file ? <p role="status">Đang tải hồ sơ…</p> : file?.trang_thai === 'DA_HUY' ? <div className="alert alert-info">Hồ sơ đã hủy chỉ được tra cứu. <Link to={`${hoSoPath}/${id}`}>Xem chi tiết</Link></div> : <Editor key={revision} file={file} onReload={reload} />}
   </section>
@@ -82,16 +83,15 @@ function Editor({ file, onReload }) {
       setError(failure.response?.status === 422 ? 'Chưa lưu được hồ sơ. Vui lòng kiểm tra dữ liệu được báo lỗi.' : details?.message || 'Không xác nhận được kết quả lưu. Hãy kiểm tra danh sách trước khi thử lại.')
     } finally { submitting.current = false; setBusy(false) }
   }
-  return <form onSubmit={save} aria-busy={busy} className={file ? 'hp-edit-card' : undefined}>
-    {file ? <div className="hp-edit-identity"><AdminIcon name="folder" /><dl><div><dt>Mã hồ sơ</dt><dd>{file.ma_ho_so}</dd></div><div><dt>Học sinh</dt><dd>{file.hoc_sinh.ho_ten}</dd></div></dl></div> : <div className="alert alert-info">Chọn học sinh đã có; không bắt buộc hoàn tất thông tin cá nhân. Mã hồ sơ và ngày bắt đầu được tạo tự động. Chưa cần chọn trường.</div>}
+  return <form onSubmit={save} aria-busy={busy} className="hp-edit-card">
+    {file && <div className="hp-edit-identity"><AdminIcon name="folder" /><dl><div><dt>Mã hồ sơ</dt><dd>{file.ma_ho_so}</dd></div><div><dt>Học sinh</dt><dd>{file.hoc_sinh.ho_ten}</dd></div></dl></div>}
     {error && <div className="alert alert-danger" role="alert">{error}{Object.entries(errors).map(([name, messages]) => <div key={name}>{messages[0]}</div>)} <Link to={hoSoPath}>Kiểm tra danh sách hồ sơ</Link></div>}
     {blocked && <p role="status">Hãy tải lại để lấy dữ liệu mới nhất. Nội dung chưa lưu sẽ được thay bằng dữ liệu trên hệ thống. <button type="button" className="btn btn-outline-primary" onClick={onReload}>Tải lại hồ sơ</button></p>}
-    <div className={file ? 'hp-edit-fields' : 'ho-so-panel ho-so-grid'}>
-      {!file && <ChonDoiTuongHoSo kind="hoc_sinh" value={student} onChange={setStudent} error={errors.hoc_sinh_id} disabled={busy} />}
-      {file ? <HoSoStaffSelect value={staff} onChange={setStaff} error={errors.nhan_vien_id} disabled={busy || blocked} /> : <ChonDoiTuongHoSo kind="nhan_vien" value={staff} onChange={setStaff} error={errors.nhan_vien_id} disabled={busy || blocked} />}
-      {!file && <p className="text-muted small">Nhân viên mới được chọn phải đang làm việc và có tài khoản hoạt động. Một học sinh chỉ có một hồ sơ đang xử lý hoặc tạm dừng.</p>}
-      <div className="ho-so-wide"><label htmlFor="ho-so-note" className="form-label">Ghi chú tổng quát</label><textarea ref={noteInput} id="ho-so-note" rows={file ? 3 : 4} maxLength={16000} className={`form-control${errors.ghi_chu ? ' is-invalid' : ''}`} value={note} onChange={(event) => setNote(event.target.value)} disabled={busy || blocked} />{errors.ghi_chu && <div className="invalid-feedback">{errors.ghi_chu[0]}</div>}</div>
+    <div className={`hp-edit-fields${file ? '' : ' hp-create-fields'}`}>
+      {!file && <section className="hp-edit-section" aria-labelledby="student-section-title"><h2 id="student-section-title">Thông tin học sinh</h2><ChonDoiTuongHoSo kind="hoc_sinh" value={student} onChange={setStudent} error={errors.hoc_sinh_id} disabled={busy} /></section>}
+      {file ? <HoSoStaffSelect value={staff} onChange={setStaff} error={errors.nhan_vien_id} disabled={busy || blocked} /> : <section className="hp-edit-section" aria-labelledby="staff-section-title"><h2 id="staff-section-title">Nhân viên phụ trách</h2><ChonDoiTuongHoSo kind="nhan_vien" value={staff} onChange={setStaff} error={errors.nhan_vien_id} disabled={busy || blocked} /></section>}
+      <div className="ho-so-wide"><label htmlFor="ho-so-note" className="form-label">Ghi chú tổng quát</label><textarea ref={noteInput} id="ho-so-note" rows={file ? 3 : 2} placeholder="Ví dụ: kỳ nhập học dự kiến, khu vực mong muốn hoặc thông tin cần lưu ý…" maxLength={16000} className={`form-control${errors.ghi_chu ? ' is-invalid' : ''}`} value={note} onChange={(event) => setNote(event.target.value)} disabled={busy || blocked} />{errors.ghi_chu && <div className="invalid-feedback">{errors.ghi_chu[0]}</div>}</div>
     </div>
-    <div className={file ? 'hp-edit-actions' : 'ho-so-actions'}>{file && !busy && <Link className="btn btn-outline-primary" to={`${hoSoPath}/${file.id}`}>Hủy</Link>}<button className="btn btn-primary" disabled={busy || blocked}>{busy ? 'Đang lưu…' : file ? 'Lưu thay đổi' : 'Tạo hồ sơ'}</button>{!file && !busy && <Link className="btn btn-outline-primary" to={hoSoPath}>Hủy</Link>}</div>
+    <div className="hp-edit-actions">{!busy && <Link className="btn btn-outline-primary" to={file ? `${hoSoPath}/${file.id}` : hoSoPath}>Hủy</Link>}<button className="btn btn-primary" disabled={busy || blocked}>{busy ? 'Đang lưu…' : file ? 'Lưu thay đổi' : 'Tạo hồ sơ'}</button></div>
   </form>
 }

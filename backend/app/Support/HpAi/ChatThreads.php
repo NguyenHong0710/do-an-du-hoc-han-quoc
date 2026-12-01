@@ -75,6 +75,8 @@ final class ChatThreads {
             'id'=>$t->id,'user_id'=>$t->user_id,'name'=>$this->name($t->user_id),
             'mode'=>$t->mode,'staff_id'=>$t->staff_id,'staff_name'=>$this->name($t->staff_id),
             'revision'=>$t->revision,'last_message_id'=>$t->last_message_id,
+            'staff_read_id'=>(int)$t->staff_read_id,'customer_read_id'=>(int)$t->customer_read_id,
+            'unread_count'=>(int)($t->unread_count ?? Message::where('thread_id',$t->id)->where('role','user')->where('id','>',$t->staff_read_id)->count()),
             'new_customer_message'=>$t->last_customer_id > $t->staff_read_id,
             'new_reply'=>$t->last_reply_id > $t->customer_read_id,
             'updated_at'=>$t->updated_at?->toISOString(),'ended_at'=>$t->ended_at?->toISOString(),
@@ -124,7 +126,7 @@ final class ChatThreads {
             } elseif ($action === 'transfer') {
                 abort_unless($admin,403);
                 abort_unless(in_array($t->mode,['WAITING','HUMAN']),409,'Hãy chuyển sang tư vấn viên trước khi phân công.');
-                $valid = NguoiDung::where('id',$staff)->where('role','STAFF')->where('trang_thai','HOAT_DONG')->exists();
+                $valid = NguoiDung::where('id',$staff)->where('role','STAFF')->where('trang_thai','HOAT_DONG')->whereHas('nhanVien', fn ($employee) => $employee->where('trang_thai', 'DANG_LAM'))->exists();
                 abort_unless($valid,422,'Chọn nhân viên đang hoạt động.');
                 if ($t->mode === 'HUMAN' && $t->staff_id === $staff) return $t;
                 $t->mode = 'HUMAN'; $t->staff_id = $staff;

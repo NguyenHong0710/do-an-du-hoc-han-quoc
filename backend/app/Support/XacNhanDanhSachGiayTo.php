@@ -57,7 +57,7 @@ class XacNhanDanhSachGiayTo
         $version = $doc->phienBanHienTai;
         $group = 'CAN_KIEM_TRA';
         $reason = 'Trạng thái, phiên bản hoặc file không nhất quán; cần người phụ trách kiểm tra.';
-        $known = $doc->loaiGiayTo !== null && $doc->duong_dan_file === null;
+        $known = $doc->loaiGiayTo !== null;
         $ownership = $version && $version->giay_to_ho_so_id === $doc->id && $version->yeu_cau_giay_to_truong_id === null;
         if ($doc->yeu_cau_nop === false) {
             $group = 'MIEN';

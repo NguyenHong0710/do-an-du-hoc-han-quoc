@@ -14,7 +14,6 @@ class TinTuc extends Model
 
     /** @var list<string> */
     protected $fillable = [
-        'danh_muc_tin_id',
         'nguoi_tao_id',
         'tieu_de',
         'duong_dan',
@@ -29,18 +28,11 @@ class TinTuc extends Model
     protected function casts(): array
     {
         return [
-            'danh_muc_tin_id' => 'integer',
             'nguoi_tao_id' => 'integer',
             'xuat_ban_luc' => 'datetime',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];
-    }
-
-    /** @return BelongsTo<DanhMucTin, $this> */
-    public function danhMucTin(): BelongsTo
-    {
-        return $this->belongsTo(DanhMucTin::class, 'danh_muc_tin_id', 'id');
     }
 
     /** @return BelongsTo<NguoiDung, $this> */

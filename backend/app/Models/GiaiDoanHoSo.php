@@ -20,8 +20,6 @@ class GiaiDoanHoSo extends Model
         'giai_doan_cha_id',
         'thu_tu',
         'cach_xac_dinh',
-        'mo_ta',
-        'trang_thai',
     ];
 
     /** @return array<string, string> */

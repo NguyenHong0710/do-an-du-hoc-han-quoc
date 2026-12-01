@@ -40,22 +40,9 @@ for (const role of ['STUDENT', 'ADMIN', 'STAFF']) {
         await dialog.getByText(/Xác nhận hợp lệ:.*Chưa xác nhận/).waitFor()
 
         const summary = dialog.getByText('Đối chiếu số bản cũ đã nhận', { exact: true })
-        if (role === 'STUDENT') {
-          assert.equal(await summary.count(), 0)
-          assert.equal(await page.getByText(/INTERNAL-LEGACY-COPY/).count(), 0)
-          assert.equal(await dialog.getByRole('button', { name: 'Tiếp nhận bản giấy', exact: true }).count(), 0)
-          assert.equal(await dialog.getByLabel(/Ghi chú nội bộ/).count(), 0)
-        } else {
-          await summary.click()
-          if (name === 'valid-rows') {
-            await dialog.getByText('INTERNAL-LEGACY-COPY: 0/3 bản', { exact: true }).waitFor()
-            await dialog.getByText('Bản dịch cũ: Chưa xác nhận/? bản', { exact: true }).waitFor()
-            await dialog.getByText('Chưa xác định loại bản: Chưa xác nhận/? bản', { exact: true }).waitFor()
-          } else {
-            await dialog.getByText('Chưa có chi tiết bản giấy cũ để đối chiếu.', { exact: true }).waitFor()
-          }
-          assert.equal(await dialog.getByRole('button', { name: 'Tiếp nhận bản giấy', exact: true }).count(), 0)
-        }
+        assert.equal(await summary.count(), 0)
+        assert.equal(await page.getByText(/INTERNAL-LEGACY-COPY/).count(), 0)
+        assert.equal(await dialog.getByRole('button', { name: 'Tiếp nhận bản giấy', exact: true }).count(), 0)
 
         // Rendering must not change evidence or issue any write request.
         assert.equal(JSON.stringify(workflow.ban_cu), snapshot)

@@ -1,7 +1,6 @@
 <?php
 
 return [
-    'acceptance_enabled' => (bool) env('HP_SEPAY_ACCEPTANCE_ENABLED', false),
     // Opt-in only. Existing installations remain unable to collect money.
     'mode' => env('HP_PAYMENTS_MODE', 'disabled'), // disabled, simulation, sandbox, live
     'live_approved' => (bool) env('HP_PAYMENTS_LIVE_APPROVED', false),

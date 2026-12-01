@@ -20,9 +20,6 @@ class XuLyGiayTo
             $doc = $file->giayToHoSo()->whereKey($giayTo)->lockForUpdate()->firstOrFail();
             if (array_key_exists('yeu_cau_nop', $doc->getAttributes())) TiepNhanGiayTo::requireReady();
             QuyenGiayTo::revision($doc, (int) $data['phien_ban_cap_nhat']);
-            if ($doc->duong_dan_file !== null) {
-                QuyenDangKyTruong::loi('Giấy tờ có file cũ cần rà soát trước khi sử dụng C1.');
-            }
             $before = $doc->only(['trang_thai', 'trang_thai_ban_giay', 'ngay_nhan_ban_giay']);
             $event = $operation($doc, $file);
             // Every digital-document change requires a new human review. Receiving a
@@ -54,7 +51,6 @@ class XuLyGiayTo
     {
         if ($file->trang_thai !== 'DANG_XU_LY') return 'Hồ sơ hiện chỉ được xem.';
         if ($doc->yeu_cau_nop !== true || $doc->trang_thai === 'NOT_REQUIRED') return 'Giấy tờ chưa được chọn trong danh sách cần nộp.';
-        if ($doc->duong_dan_file !== null) return 'File cũ cần được rà soát trước khi tải phiên bản mới.';
         $workflow = QuyTrinhBuoc03::review($file);
         if (!$workflow['san_sang']) return 'Chức năng giấy tờ đang chờ cập nhật.';
         $item = collect($workflow['items'])->firstWhere('id', $doc->id);

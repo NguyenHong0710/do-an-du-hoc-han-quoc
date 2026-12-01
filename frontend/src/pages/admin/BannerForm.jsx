@@ -92,7 +92,6 @@ export default function BannerForm({ banner, onSaved, onCancel }) {
 
   return <section className="banner-editor" aria-labelledby="banner-form-title">
     <h2 id="banner-form-title">{banner ? 'Sửa Banner' : 'Thêm Banner'}</h2>
-    <p className="text-muted small">Chọn ảnh và nội dung xuất hiện trên trang chủ. Để trống thời gian nếu không giới hạn lịch hiển thị.</p>
     {error && <div className="alert alert-danger" role="alert">{error}</div>}
     <form onSubmit={submit} aria-busy={busy}>
       <fieldset disabled={busy}>
@@ -105,7 +104,7 @@ export default function BannerForm({ banner, onSaved, onCancel }) {
           <div className="col-md-5">
             <label className="form-label" htmlFor="banner-hinh_anh">Ảnh Banner{banner ? ' (chọn để thay ảnh)' : ''}</label>
             <input id="banner-hinh_anh" type="file" accept="image/jpeg,image/png,image/webp" className="form-control" onChange={chooseImage} required={!banner} aria-invalid={Boolean(errors.hinh_anh)} aria-describedby="banner-image-help banner-hinh_anh-error" />
-            <p id="banner-image-help" className="form-text">JPG, PNG, WebP; tối đa 4 MB, mỗi chiều tối đa 6000 px. Nên dùng ảnh ngang. Không chọn ảnh mới khi sửa sẽ giữ ảnh cũ.</p>
+            <p id="banner-image-help" className="form-text">JPG, PNG hoặc WebP · tối đa 4 MB/ảnh.</p>
             {fieldError('hinh_anh')}
           </div>
           {preview && <div className="col-12"><img className="banner-form-preview" src={preview} alt="Xem trước ảnh Banner" /></div>}
@@ -140,10 +139,9 @@ export default function BannerForm({ banner, onSaved, onCancel }) {
             {fieldError('hien_thi_den')}
           </div>
         </div>
-        <p className="form-text mt-3">Thời gian theo múi giờ trên thiết bị: {Intl.DateTimeFormat().resolvedOptions().timeZone}. Banner chỉ xuất hiện khi chọn Hiện và đang trong lịch hiển thị.</p>
-        <div className="d-flex flex-wrap gap-2 mt-4">
-          <button className="btn btn-primary" type="submit">{busy ? 'Đang lưu…' : 'Lưu Banner'}</button>
-          <button className="btn btn-outline-primary" type="button" onClick={onCancel}>Hủy</button>
+        <p className="form-text mt-3">Thời gian theo múi giờ trên thiết bị: {Intl.DateTimeFormat().resolvedOptions().timeZone}.</p>
+        <div className="content-form-actions">
+          <button className="btn btn-outline-primary" type="button" onClick={onCancel}>Hủy</button><button className="btn btn-primary" type="submit">{busy ? 'Đang lưu…' : 'Lưu Banner'}</button>
         </div>
       </fieldset>
     </form>

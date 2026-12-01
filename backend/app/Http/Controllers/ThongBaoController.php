@@ -46,6 +46,20 @@ class ThongBaoController extends Controller
             }), 'pagination' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage()]]]);
     }
 
+    public function readAll(Request $request)
+    {
+        return DB::transaction(function () use ($request) {
+            $notices = $this->scoped($request)->where('da_doc', false)->orderBy('id')->lockForUpdate()->get();
+            // Recheck assignment under dossier locks before changing visible notifications only.
+            $dossierIds = $notices->pluck('ho_so_du_hoc_id')->filter()->unique()->sort()->values();
+            $allowed = QuyenDangKyTruong::hoSo($request->user())->whereIn('ho_so_du_hoc.id', $dossierIds)
+                ->orderBy('ho_so_du_hoc.id')->sharedLock()->pluck('ho_so_du_hoc.id');
+            $ids = $notices->filter(fn ($notice) => !$notice->ho_so_du_hoc_id || $allowed->contains($notice->ho_so_du_hoc_id))->modelKeys();
+            $updated = $ids ? ThongBao::whereIn('id', $ids)->where('nguoi_nhan_id', $request->user()->id)->update(['da_doc' => true]) : 0;
+            return response()->json(['success' => true, 'data' => ['updated' => $updated]]);
+        }, 3);
+    }
+
     public function read(Request $request, string $id)
     {
         return DB::transaction(function () use ($request, $id) {

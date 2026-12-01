@@ -23,7 +23,6 @@ class GiayToHoSo extends Model
         'noi_dung_yeu_cau_bo_sung',
         'ly_do_khong_yeu_cau',
         'nguoi_cap_nhat_id',
-        'duong_dan_file',
     ];
 
     /** @return array<string, string> */
@@ -35,9 +34,6 @@ class GiayToHoSo extends Model
             'ngay_nop' => 'datetime',
             'nguoi_cap_nhat_id' => 'integer',
             'phien_ban_hien_tai_id' => 'integer',
-            'cau_hinh_ban_giay_luc' => 'datetime',
-            'can_dich_thuat' => 'boolean',
-            'can_cong_chung' => 'boolean',
             'thuoc_bo_tem' => 'boolean',
             'yeu_cau_nop' => 'boolean',
             'so_ban_can_nop' => 'integer',
@@ -84,8 +80,4 @@ class GiayToHoSo extends Model
         return $this->hasMany(LichSuGiayTo::class, 'giay_to_ho_so_id');
     }
 
-    public function banGiay(): HasMany
-    {
-        return $this->hasMany(BanGiayHoSo::class, 'giay_to_ho_so_id');
-    }
 }

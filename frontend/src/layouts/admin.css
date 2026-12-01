@@ -14,8 +14,7 @@
 .admin-nav-link:hover { background: var(--surface-soft); color: var(--brand-primary-hover); }
 .admin-nav-link.active { color: var(--brand-primary-hover); background: var(--brand-primary-light); border-color: var(--border-strong); box-shadow: inset 3px 0 var(--brand-primary); font-weight: 700; }
 .admin-nav-link:disabled { opacity: .65; cursor: wait; }
-.admin-sidebar-bottom { margin-top: auto; padding-top: 32px; }
-.admin-sidebar-bottom > p { border-top: 1px solid var(--border); color: var(--muted); font-size: 10px; margin: 18px 0 0; padding: 20px 14px 0; }
+.admin-sidebar-bottom { margin-top: 0; padding-top: 24px; }
 .admin-topbar { grid-area: topbar; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 88px; padding: 18px 36px; background: var(--surface); border-bottom: 1px solid var(--border); }
 .admin-topbar-title { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .admin-topbar-caption { display: block; color: var(--brand-primary); font-size: 9px; letter-spacing: 1.7px; margin-bottom: 6px; }
@@ -60,7 +59,7 @@
   .admin-sidebar { display: none; position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--border); }
   .admin-sidebar.is-open { display: flex; }
   .admin-brand { margin-bottom: 20px; }
-  .admin-sidebar-bottom { padding-top: 18px; }
+  .admin-sidebar-bottom { padding-top: 24px; }
   .admin-account { max-width: 38%; }
   .admin-account-avatar { display: none; }
   .admin-content { padding: 28px 20px 44px; }
@@ -88,7 +87,6 @@
 .admin-nav-link.active .admin-icon { color: #1676ac; }
 .admin-nav-link:hover { background: #f0f6fa; color: #176a9b; }
 .admin-sidebar-bottom { padding-top: 24px; }
-.admin-sidebar-bottom > p { font-size: 14px; padding: 16px 12px 0; margin-top: 16px; color: #617487; }
 .admin-shell .admin-sidebar-bottom .hp-logout-button { font-size: 15px; border-color: transparent; border-radius: 8px; background: transparent; font-weight: 500; color: #3d556a; }
 .admin-shell .admin-sidebar-bottom .hp-logout-button:hover { background: #edf5fb; }
 .admin-topbar { padding: 18px 28px; min-height: 94px; gap: 20px; justify-content: initial; }
@@ -121,8 +119,7 @@
   .admin-sidebar.is-open { display: flex; }
   .admin-brand { display: none; }
   .admin-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .admin-sidebar-bottom { padding-top: 12px; }
-  .admin-sidebar-bottom > p { display: none; }
+  .admin-sidebar-bottom { padding-top: 24px; }
 }
 @media(max-width: 599px) {
   .admin-topbar { padding: 16px; gap: 12px; min-height: 88px; }
@@ -141,3 +138,8 @@
   .admin-nav { grid-template-columns: minmax(0, 1fr); }
 }
 @media(prefers-reduced-motion: no-preference) { .admin-nav-link { transition: background .15s, color .15s; } }
+
+/* Fill the document height while both menu groups stay together at the top. */
+@media (min-width: 1024px) {
+  .admin-sidebar { position: static; height: auto; min-height: 100vh; min-height: 100dvh; overflow: visible; }
+}

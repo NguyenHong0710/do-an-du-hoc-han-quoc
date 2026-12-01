@@ -36,7 +36,7 @@ const amount = value => value == null ? '—' : money(value)
 const dossierLink = id => `/admin/ho-so/${id}#hop-dong-thanh-toan`
 const stateLabel = state => paymentStates[state] || state || 'Chưa xác định'
 function Installments({ row }) {
-  return <details className="hp-debt-installments"><summary aria-label={`Xem chi tiết các đợt của hợp đồng ${row.so_hop_dong}`}><span className="hp-debt-stage-markers">{row.cac_dot.map(stage => <span className={`hp-debt-stage debt-${paymentTone(stage.trang_thai)}`} key={stage.dot} title={`Đợt ${stage.dot}: ${stateLabel(stage.trang_thai)}`}><span>{stage.dot}</span>{stage.trang_thai === 'DA_THANH_TOAN' && <AdminIcon name="check"/>}</span>)}</span><span className="hp-debt-stage-hint">Chi tiết</span></summary>
+  return <details className="hp-debt-installments"><summary aria-label={`Xem chi tiết các đợt của hợp đồng ${row.so_hop_dong}`}><span className="hp-debt-stage-markers">{row.cac_dot.map(stage => <span className={`hp-debt-stage debt-${paymentTone(stage.trang_thai)}`} key={stage.dot} title={`Đợt ${stage.dot}: ${stateLabel(stage.trang_thai)}`}><span>{stage.dot}</span>{stage.trang_thai === 'DA_THANH_TOAN' && <AdminIcon name="check"/>}</span>)}</span><AdminIcon name="chevron"/></summary>
     <ul>{row.cac_dot.map(stage => <li key={stage.dot}><strong>Đợt {stage.dot} · {stageTitles[stage.dot - 1]}</strong><span className={`hp-debt-badge debt-${paymentTone(stage.trang_thai)}`}>{stateLabel(stage.trang_thai)}</span>{stage.ly_do && <p>{stage.ly_do}</p>}{stage.ly_do_khoa_dieu_chinh && stage.ly_do_khoa_dieu_chinh !== stage.ly_do && <p>Điều chỉnh: {stage.ly_do_khoa_dieu_chinh}</p>}</li>)}</ul>
   </details>
 }

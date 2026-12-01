@@ -92,6 +92,14 @@ class HocSinhController extends Controller
         return $this->response($hocSinh->refresh(), 'Tạo học sinh thành công.', 201);
     }
 
+    public function showForDossier(Request $request, string $hoSo): JsonResponse
+    {
+        $file = \App\Support\QuyenDangKyTruong::hoSo($request->user())->findOrFail($hoSo);
+        $student = $this->hocSinhStudent()->findOrFail($file->hoc_sinh_id);
+
+        return $this->response($student, 'Thông tin học sinh thuộc hồ sơ được phân công.');
+    }
+
     public function show(string $id): JsonResponse
     {
         return $this->response($this->hocSinhStudent()->findOrFail($id), 'Thông tin học sinh.');

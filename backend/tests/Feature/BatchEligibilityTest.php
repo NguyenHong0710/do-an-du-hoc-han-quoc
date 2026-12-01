@@ -26,12 +26,14 @@ class BatchEligibilityTest extends BatchDocumentsTestCase
         $this->api('PATCH','/nhan-ban-theo-lo',['items'=>[$this->receipt(2,2)]],$this->admin)->assertOk();
         $this->assertTrue(TiepNhanGiayTo::paper(GiayToHoSo::find(2))['du_ban']);
     }
-    public function test_complete_count_without_validity_can_be_confirmed_and_pending_scan_is_not_locked():void {
+    public function test_explicit_invalid_receipt_is_rejected_and_pending_scan_is_not_locked():void {
         $this->api('POST','/tai-scan-theo-lo',$this->uploads([1,2]),$this->student)->assertCreated();
         DB::table('giay_to_ho_so')->where('id',2)->update(['so_ban_can_nop'=>2,'so_ban_da_nhan'=>2,'ban_giay_hop_le'=>true]);
         $this->api('PATCH','/duyet-theo-lo',$this->reviews([1,2]))->assertOk();
         $item=$this->receipt(1,1);$item['ban_giay_hop_le']=false;
-        $this->api('PATCH','/nhan-ban-theo-lo',['items'=>[$item]])->assertOk();
+        $unchanged=$this->snapshot();
+        $this->api('PATCH','/nhan-ban-theo-lo',['items'=>[$item]])->assertUnprocessable()->assertJsonValidationErrors('items.0.ban_giay_hop_le');
+        $this->assertSame($unchanged,$this->snapshot());
         $this->api('PATCH','/nhan-ban-theo-lo',['items'=>[$this->receipt(1,1)]])->assertOk();
         $this->assertTrue(TiepNhanGiayTo::paper(GiayToHoSo::find(1))['ban_giay_hop_le']);
         $before=$this->snapshot();

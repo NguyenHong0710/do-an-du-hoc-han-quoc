@@ -1,5 +1,5 @@
 import { useAdminStageUI } from './StagePresentationContext.js'
-import { StageFormFrame, StageIcon } from './StagePresentation.jsx'
+import { StageFormFrame, StageIcon, StageNumber } from './StagePresentation.jsx'
 import { useEffect, useRef, useState } from 'react'
 import api from '../../api/client.js'
 import { useAuth } from '../../components/AuthContext.js'
@@ -31,7 +31,7 @@ export function SchoolJourneyStage({ node, number, view, onViewChange }) {
   const state = data ? data.buoc[node.ma_giai_doan]?.trang_thai : node.trang_thai_hieu_luc
   return <li className={'timeline-stage journey-stage' + (state ? ' timeline-stage-' + state : '')} id={'buoc-' + number}>
     <details open={open} onToggle={e => { if (e.target !== e.currentTarget) return; onViewChange(node.ma_giai_doan,'open',e.currentTarget.open); if(e.currentTarget.open) setVisited(true) }}>
-      <summary><span className="timeline-number">{number}</span><span className="timeline-name">{node.ten_giai_doan}</span>{label && <span className="timeline-status">{label}</span>}</summary>
+      <summary><StageNumber number={number} state={state}/><span className="timeline-name">{node.ten_giai_doan}</span>{label && <span className="timeline-status">{label}</span>}</summary>
       {(visited || open) && <SchoolJourneyPanel hoSoId={node.ho_so_id} code={node.ma_giai_doan} />}
     </details>
   </li>

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import AdminIcon from '../../components/AdminIcon.jsx'
 import { AdminStageContext } from '../timeline/StagePresentationContext.js'
 import './dossier-stage-content.css'
-import { Stage } from '../timeline/TienDoHoSoPanel.jsx'
+import { Stage } from '../timeline/DossierStage.jsx'
 import { flattenStages, hasPercent, percent, states } from '../timeline/tienDo.js'
 
 export function DossierOverview({ progress }) {
@@ -25,22 +25,23 @@ export function DossierOverview({ progress }) {
   </section>
 }
 
-export function DossierTimeline({ hoSoId, progress, onHistory, onOfficialChanged }) {
+export function DossierTimeline({ hoSoId, progress, onHistory, onOfficialChanged, documentsPath, documentsLabel, viewState, autoOpenProcessing = true }) {
   const { data, error, notice, revision, reload } = progress
-  const [views, setViews] = useState({})
+  const [localViews, setLocalViews] = useState({})
+  const [views, setViews] = viewState || [localViews, setLocalViews]
   const [edit, setEdit] = useState(null)
   function navigate(mode, code) {
     if (mode === 'history') onHistory(code)
     else setEdit({ code, revision })
   }
-  const workspace = { hoSoId, editingCode: edit?.revision === revision && data?.quyen.can_cap_nhat ? edit.code : '', onSaved: reload, onReload: () => reload(), onOfficialChanged }
+  const workspace = { hoSoId, autoOpenProcessing, editingCode: edit?.revision === revision && data?.quyen.can_cap_nhat ? edit.code : '', onSaved: reload, onReload: () => reload(), onOfficialChanged }
   return <AdminStageContext.Provider value={true}><section className="timeline-panel dossier-timeline" aria-label="Tiến độ hồ sơ">
     <div className="dossier-panel-heading"><div><h2>Tiến độ xử lý</h2><p>{data ? `${data.items.length} giai đoạn chính · ${data.tong_hop.so_ban_ghi_da_khoi_tao}/18 bước đã khởi tạo` : 'Các giai đoạn của hồ sơ'}</p></div>{error && <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => reload()}>Tải lại tiến độ</button>}</div>
     {notice && <p className="alert alert-success" role="status">{notice}</p>}
     {error ? <p className="alert alert-danger" role="alert">{error}</p> : !data ? <p role="status">Đang tải tiến độ…</p> : <>
       {!!data.canh_bao.length && <details className="dossier-warning"><summary>{data.canh_bao.length} thông tin cần rà soát</summary><ul>{data.canh_bao.map(w => <li key={w.ma + (w.giai_doan || '')}>{w.noi_dung}</li>)}</ul></details>}
       {!data.quyen.can_cap_nhat && <p className="dossier-muted">Tiến độ hiện chỉ được xem{!data.quyen.t2_san_sang ? '; chức năng cập nhật và lịch sử chưa sẵn sàng' : ''}.</p>}
-      <ol className="timeline-list">{data.items.map(node => <Stage key={node.ma_giai_doan} node={node} number={String(node.thu_tu).padStart(2, '0')} stageViews={views} onViewChange={(code, field, value) => setViews(old => ({ ...old, [code]: { ...old[code], [field]: value } }))} onNavigate={navigate} workspace={workspace} />)}</ol>
+      <ol className="timeline-list">{data.items.map(node => <Stage key={node.ma_giai_doan} node={node} number={String(node.thu_tu).padStart(2, '0')} stageViews={views} onViewChange={(code, field, value) => setViews(old => ({ ...old, [code]: { ...old[code], [field]: value } }))} onNavigate={navigate} workspace={workspace} documentsPath={documentsPath} documentsLabel={documentsLabel} />)}</ol>
       <p className="dossier-footnote">Trạng thái từng bước phản ánh công việc thực tế. Giai đoạn giấy tờ được tổng hợp từ 5 bước con; trạng thái hành chính không thay thế tiến độ.</p>
     </>}
   </section></AdminStageContext.Provider>

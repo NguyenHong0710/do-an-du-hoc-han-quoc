@@ -51,7 +51,7 @@ export default function DangKyTruongPanel({ hoSoId, onOfficialChanged, embedded 
   function officialSaved(message) { saved(message); onOfficialChanged?.() }
   if (result?.quy_trinh_truong_san_sang && !legacyIds) return <section className="dk-panel"><p>Nộp hồ sơ, phỏng vấn, Invoice và xác nhận trường được xử lý tại các bước tương ứng trong Tiến độ hồ sơ.</p><Link className="btn btn-primary" to={user.role === 'ADMIN' ? `/admin/ho-so/${hoSoId}#buoc-04` : `/${user.role === 'STAFF'?'staff':'hoc-sinh'}/ho-so/${hoSoId}/tien-do#buoc-04`}>Mở Bước 04–13</Link></section>
   return <section className="dk-panel" id={workflow ? 'nop-ho-so-truong' : 'dang-ky-truong'} aria-labelledby="dk-title">
-    <div className="dk-actions dk-heading"><div><h2 id="dk-title">{legacyIds ? 'Thông tin trường đã nộp trước đây' : workflow ? 'Bước 04 – Nộp hồ sơ cho trường' : 'Đăng ký trường'}</h2>{result && !embedded && <p className="text-muted mb-0">{result.ho_so.ma_ho_so} · {result.ho_so.ho_ten}</p>}</div>
+    <div className="dk-actions dk-heading"><div><h2 id="dk-title">{legacyIds ? 'Thông tin trường đã nộp trước đây' : workflow ? 'Bước 04 – Nộp hồ sơ cho trường' : embedded ? 'Đăng ký trường' : 'Danh sách đăng ký'}</h2>{result && !embedded && <p className="text-muted mb-0">{result.ho_so.ma_ho_so} · {result.ho_so.ho_ten}</p>}</div>
       <div className="dk-actions">{editable && !workflow && <button type="button" className="btn btn-primary" onClick={() => { setAdding(!adding); setSelected(null) }}>{adding ? 'Đóng form' : 'Thêm đăng ký'}</button>}{(!workflow || error) && <button type="button" className="btn btn-outline-primary" onClick={() => refresh()}>Tải lại</button>}</div>
     </div>
     {notice && <div className="alert alert-success" role="status">{notice}</div>}

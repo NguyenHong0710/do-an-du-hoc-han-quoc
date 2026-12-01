@@ -30,9 +30,9 @@ try {
   await admin.getByRole('button',{name:'Đang tư vấn',exact:true}).click();await row(admin).click()
   const composer=p=>p.getByRole('textbox',{name:'Câu hỏi của bạn',exact:true})
   await composer(admin).fill('Admin hỗ trợ cùng nhân viên.');await composer(admin).press('Enter')
-  await expect(admin.getByText('Admin hỗ trợ cùng nhân viên.',{exact:true})).toBeVisible()
+  await expect(admin.locator('.hp-ai-messages').getByText('Admin hỗ trợ cùng nhân viên.',{exact:true})).toBeVisible()
   await composer(one).fill('Nhân viên tiếp tục tư vấn.');await composer(one).press('Enter')
-  await expect(one.getByText('Nhân viên tiếp tục tư vấn.',{exact:true})).toBeVisible()
+  await expect(one.locator('.hp-ai-messages').getByText('Nhân viên tiếp tục tư vấn.',{exact:true})).toBeVisible()
   let snapshot=(await history()).data.data
   assert.equal(snapshot.thread.staff_id,owner);assert.equal(snapshot.messages.filter(m=>m.role==='system').length,systemBefore)
   assert.deepEqual(snapshot.messages.filter(m=>m.role==='staff').map(m=>m.sender_name),['admin@chat.test','staff1@chat.test'])
@@ -55,7 +55,7 @@ try {
   await row(admin).click();const beforeAdmin=(await history()).data.data.messages.filter(m=>m.role==='system').length
   await composer(admin).fill('Admin trả lời ngay khi khách đang chờ.');await composer(admin).press('Enter')
   await expect(admin.getByRole('button',{name:'Đang tư vấn',exact:true})).toHaveAttribute('aria-pressed','true')
-  await expect(admin.getByText('Admin trả lời ngay khi khách đang chờ.',{exact:true})).toBeVisible()
+  await expect(admin.locator('.hp-ai-messages').getByText('Admin trả lời ngay khi khách đang chờ.',{exact:true})).toBeVisible()
   snapshot=(await history()).data.data
   assert.equal(snapshot.thread.staff_name,'admin@chat.test');assert.equal(snapshot.messages.filter(m=>m.role==='system').length,beforeAdmin)
   for(const p of [one,two])await expect(row(p)).toHaveCount(0)

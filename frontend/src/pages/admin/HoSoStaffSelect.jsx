@@ -58,7 +58,7 @@ export default function HoSoStaffSelect({ value, onChange, error, disabled }) {
         <AdminIcon name="staff" />
         <input ref={input} id={id} role="combobox" aria-autocomplete="list" aria-expanded={expanded} aria-controls={expanded ? `${id}-list` : undefined}
           aria-activedescendant={expanded && active >= 0 ? `${id}-option-${active}` : undefined} aria-required="true" aria-invalid={Boolean(error)}
-          aria-describedby={`${id}-help${error ? ` ${id}-error` : ''}`} autoComplete="off" maxLength={255} disabled={disabled}
+          aria-describedby={error ? `${id}-error` : undefined} autoComplete="off" maxLength={255} disabled={disabled}
           value={expanded ? search : value ? title(value) : ''} placeholder={expanded ? 'Tên, mã nhân viên hoặc email' : 'Chọn nhân viên phụ trách'}
           onFocus={show} onClick={show} onKeyDown={onKeyDown}
           onChange={event => { setSearch(event.target.value); setPage(1); resetResults(); setOpen(true) }} />
@@ -84,7 +84,6 @@ export default function HoSoStaffSelect({ value, onChange, error, disabled }) {
         </div>}
       </div>}
     </div>
-    <p id={`${id}-help`} className="hp-edit-help">Nhân viên mới được chọn phải đang làm việc và có tài khoản hoạt động. Một học sinh chỉ có một hồ sơ đang xử lý hoặc tạm dừng.</p>
     {error && <div id={`${id}-error`} className="invalid-feedback d-block">{error[0]}</div>}
   </div>
 }

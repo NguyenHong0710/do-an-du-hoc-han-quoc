@@ -97,3 +97,10 @@
   .hp-debt-filter-form, .hp-debt-filters .hp-contract-form { grid-template-columns: 1fr; gap: 10px; }
   .hp-debt-pagination { padding: 12px; }
 }
+
+#root .hp-debt-admin .hp-debt-table:not(.hp-debt-transactions) { min-width:920px; }
+#root .hp-debt-admin .hp-debt-table:not(.hp-debt-transactions) :is(th,td) { padding:12px 10px; }
+#root .hp-debt-admin .hp-debt-table .btn { white-space:nowrap; display:inline-flex; align-items:center; gap:6px; }
+#root .hp-debt-admin .hp-debt-installments summary { flex-wrap:nowrap; }
+#root .hp-debt-admin .hp-debt-installments summary > .admin-icon { width:16px; height:16px; flex:none; }
+#root .hp-debt-admin .hp-debt-installments[open] summary > .admin-icon { transform:rotate(180deg); }

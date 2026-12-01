@@ -76,7 +76,6 @@ DB::table('hoc_sinh')->insert(['id'=>1,'nguoi_dung_id'=>2,'ho_ten'=>'Synthetic s
 DB::table('nhan_vien')->insert(['id'=>1,'nguoi_dung_id'=>3,'ho_ten'=>'Synthetic staff','trang_thai'=>'DANG_LAM']);
 DB::table('giai_doan_ho_so')->insert([['id'=>1,'ma_giai_doan'=>'NHAN_INVOICE'],['id'=>2,'ma_giai_doan'=>'NHAN_VISA']]);
 }
-(require database_path('migrations/2026_11_02_000001_create_sepay_acceptance.php'))->up();
 function fixture(): array {
     $f=HoSoDuHoc::create(['hoc_sinh_id'=>1,'nhan_vien_id'=>1,'ma_ho_so'=>'SYN-'.bin2hex(random_bytes(4)),'trang_thai'=>'DANG_XU_LY']);
     $c=HopDong::create(['ho_so_du_hoc_id'=>$f->id,'luot_ky'=>1,'so_hop_dong'=>'PRELIVE-'.$f->id,'tong_usd'=>'4500','trang_thai'=>'HOAN_TAT','phien_ban'=>1,'nguoi_tao_id'=>1,'nguoi_xac_nhan_id'=>1,'hoan_tat_luc'=>now()->subHour()]);

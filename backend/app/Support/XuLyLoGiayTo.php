@@ -29,7 +29,7 @@ class XuLyLoGiayTo
         abort_unless(in_array($user->role, ['ADMIN', 'STAFF'], true), 403);
         self::write($user, $hoSo, $items, function ($file, $docs) use ($user, $hoSo, $items) {
             foreach ($items as $index => $item) self::row($index, $docs[$item['id']], fn () => XuLyBuoc03GiayTo::update($user, $hoSo, (string) $item['id'], [
-                ...$item, 'thao_tac' => 'NHAN_BAN', 'so_ban_da_nhan' => array_sum(array_column($item['ban_giay'], 'so_da_nhan')),
+                ...$item, 'thao_tac' => 'NHAN_BAN', 'tiep_nhan_theo_lo' => true,
                 'noi_dung' => $item['noi_dung'] ?? 'HP đã kiểm tra và ghi nhận số bản giấy thực nhận.',
             ]));
         });
@@ -39,7 +39,6 @@ class XuLyLoGiayTo
     {
         // Check every row before saving bytes, and repeat under locks at commit time.
         self::write($user, $hoSo, $items, function ($file, $docs) use ($items) {
-            foreach ($items as $item) if ($docs[$item['id']]->duong_dan_file !== null) QuyenDangKyTruong::loi('Giấy tờ có file cũ cần rà soát trước khi tải lên.');
         });
         $metadata = [];
         $store = function (int $index) use (&$store, &$metadata, $items, $user, $hoSo) {

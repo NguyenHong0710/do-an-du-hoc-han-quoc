@@ -2,3 +2,25 @@
 @media(max-width:700px){.hp-workspace{padding-top:20px}.hp-workspace-heading,.hp-section-heading{align-items:flex-start;flex-direction:column;gap:10px}.hp-workspace-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.hp-workspace-metrics button{padding:14px}.hp-workspace-filter{flex-direction:column;align-items:stretch}.hp-dossier-list{grid-template-columns:1fr}.hp-workspace-section{padding:16px}.hp-dossier-select{flex-direction:column;gap:4px}.hp-dossier-nav{gap:4px}.hp-dossier-nav a{padding:8px;font-size:13px}}
 .hp-supplements{border-left:4px solid #b58a36;background:#fffcf5;padding:18px;scroll-margin-top:24px}.hp-supplements li{overflow-wrap:anywhere}.hp-supplements .dk-heading{align-items:center}.hp-supplements small{color:#52657a}.hp-supplements .dk-text{margin-top:8px}@media(max-width:700px){.hp-supplements{padding:12px}.hp-supplements .dk-heading{align-items:flex-start;flex-direction:column}}
 .hp-student-progress-summary{margin-top:20px}.hp-student-progress-summary .hp-progress{margin:16px 0}.hp-student-progress-summary progress{min-width:0;width:100%}.hp-student-progress-summary .hp-progress strong{flex-shrink:0}.hp-student-progress-summary > a{font-size:14px}.hp-student-file-picker{display:block;max-width:420px;margin-top:20px}.hp-student-file-picker select{margin-top:6px}.hp-student-workspace + .student-profile{padding-top:8px}
+
+/* Staff overview only; student pages and other workspaces retain their spacing. */
+.hp-workspace-shell > main .hp-staff-overview { padding-top: 24px; }
+.hp-staff-overview .hp-workspace-heading { gap: 16px; }
+.hp-workspace-shell > main .hp-staff-overview h1 { font-size: 30px; line-height: 1.2; font-weight: 700; margin-bottom: 8px; }
+.hp-staff-overview .hp-workspace-heading p { margin-bottom: 0; }
+.hp-staff-overview .hp-workspace-heading .eyebrow { margin-bottom: 12px; }
+.hp-staff-overview .hp-workspace-metrics { margin-top: 20px; gap: 16px; }
+.hp-workspace-shell > main .hp-staff-overview .hp-workspace-metrics button { padding: 14px 16px; border-radius: 12px; }
+.hp-staff-overview .hp-workspace-metrics strong { line-height: 1.2; margin-bottom: 4px; }
+.hp-staff-overview .hp-workspace-filter { margin: 16px 0; }
+.hp-workspace-shell > main .hp-staff-overview .hp-workspace-section { padding: 16px; margin-top: 16px; border-radius: 12px; }
+.hp-staff-overview .hp-workspace-section h2 { font-size: 20px; line-height: 1.5; font-weight: 700; margin-bottom: 8px; }
+.hp-staff-overview .hp-workspace-section h3 { margin-top: 16px; }
+.hp-staff-overview .hp-workspace-section ul { margin-bottom: 0; }
+@media (max-width: 700px) {
+  .hp-workspace-shell > main .hp-staff-overview { padding-top: 20px; }
+  .hp-staff-overview .hp-workspace-metrics { gap: 12px; }
+  .hp-workspace-shell > main .hp-staff-overview h1 { font-size: 28px; }
+}
+
+.hp-dossier-nav { justify-content: center; }

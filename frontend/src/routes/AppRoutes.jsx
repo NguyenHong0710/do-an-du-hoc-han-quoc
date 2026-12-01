@@ -24,6 +24,7 @@ import EmployeeEditor from '../pages/admin/EmployeeEditor.jsx'
 import StudentList from '../pages/admin/StudentList.jsx'
 import StudentEditor from '../pages/admin/StudentEditor.jsx'
 import StudentDetail from '../pages/admin/StudentDetail.jsx'
+import AssignedStudentDetail from '../pages/staff/AssignedStudentDetail.jsx'
 import HoSoDanhSach from '../pages/admin/HoSoDanhSach.jsx'
 import HoSoChinhSua from '../pages/admin/HoSoChinhSua.jsx'
 import HoSoChiTiet from '../pages/admin/HoSoChiTiet.jsx'
@@ -82,7 +83,6 @@ export default function AppRoutes() {
           <Route path="noi-dung/gioi-thieu" element={<AboutPageEditor />} />
           <Route path="noi-dung/lien-he" element={<ContentPageEditor code="LIEN_HE" />} />
           <Route path="noi-dung/dich-vu" element={<ServiceManagement />} />
-          <Route path="noi-dung/danh-muc-tin" element={<Navigate to="/admin/noi-dung/tin-tuc" replace />} />
           <Route path="noi-dung/tin-tuc" element={<NewsManagement />} />
           <Route path="*" element={<AdminPlaceholder title="Không tìm thấy trang" notFound />} />
         </Route>
@@ -102,6 +102,7 @@ export default function AppRoutes() {
         <Route path="lien-he" element={<PublicContact />} />
 
         <Route element={<ProtectedRoute role="STAFF" />}>
+          <Route path="staff/ho-so/:id/hoc-sinh" element={<AssignedStudentDetail />} />
           <Route path="staff" element={<Dashboard />} />
           <Route path="staff/yeu-cau-tu-van" element={<ConsultationRequests />} />
           <Route path="staff/hoi-thoai" element={<ChatConversations />} />

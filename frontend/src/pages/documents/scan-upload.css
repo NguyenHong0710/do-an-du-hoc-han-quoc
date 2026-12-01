@@ -1,0 +1,46 @@
+.scan-input { min-width:0; }
+.scan-upload-guide { padding:10px 12px; margin:0 0 12px; background:#f1f7fc; border-radius:10px; color:#47617c; font-size:var(--hp-text-note); line-height:1.5; }
+.scan-input .scan-dropzone { display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px dashed #a9c9e0; border-radius:10px; background:#f8fbfe; }
+.scan-input .scan-dropzone.is-dragging { border-color:#0875c6; background:#e9f4ff; }
+.scan-input .hp-document-icon { width:24px; height:24px; flex:none; color:#1674b1; }
+.scan-input .scan-drop-label { flex:1; color:#526b80; font-size:var(--hp-text-control); }
+.scan-input .scan-choose { flex:none; }
+.scan-input .scan-files { margin:8px 0 0; padding:0; list-style:none; }
+.scan-input .scan-files li { display:flex; flex-wrap:nowrap; gap:10px; align-items:center; padding:8px 0; border-bottom:1px solid #e4edf4; }
+.scan-input .scan-files li:last-child { border:0; }
+.scan-input .scan-files .scan-file-icon { min-width:0; flex:none; display:grid; place-items:center; width:36px; height:40px; border-radius:6px; background:#eef5fb; }
+.scan-input .scan-thumbnail { width:36px; height:40px; object-fit:contain; flex:none; }
+.scan-input .scan-files .scan-file-meta { flex:1; min-width:0; }
+.scan-input .scan-files .scan-file-name { display:block; min-width:0; font-size:var(--hp-text-control); font-weight:600; overflow-wrap:anywhere; }
+.scan-input .scan-file-meta small { color:#64778a; font-size:var(--hp-text-note); }
+.scan-input .scan-file-actions { display:flex; gap:5px; flex:none; }
+.scan-input .scan-file-actions .btn { width:34px; min-height:34px; padding:3px; border-radius:7px; }
+.document-drawer .scan-upload-form { margin-top:12px; padding:14px; border:1px solid #dce7ef; border-radius:12px; background:#fff; }
+.document-drawer .scan-upload-form .b03-batch-row { margin:0 0 10px; padding:12px; border:1px solid #dce7ef; border-radius:12px; background:#fff; }
+.document-drawer .scan-upload-form .b03-batch-row h4 { font-size:var(--hp-text-card); font-weight:700; margin:0 0 8px; }
+.document-drawer .scan-upload-form .btn, .document-drawer .scan-upload-footer .btn { border-radius:8px; font-size:var(--hp-text-control); font-weight:600; min-height:40px; }
+.document-drawer .scan-upload-form .scan-file-actions .btn { min-height:34px; }
+.document-drawer .scan-upload-footer .btn-primary { background:#0875c6; border-color:#0875c6; }
+.document-drawer .scan-upload-footer { padding:12px 20px; border-top:1px solid #dce7ef; background:#fff; }
+.document-drawer .scan-upload-footer > div { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+.document-drawer .scan-upload-footer p { margin:0 0 8px; font-size:var(--hp-text-note); }
+.document-drawer .scan-upload-footer span { color:#526b80; font-size:var(--hp-text-note); }
+.document-drawer .document-drawer-footer:empty { display:none; }
+.document-drawer:has(.scan-upload-footer) { display:flex; flex-direction:column; overflow:hidden; }
+.document-drawer:has(.scan-upload-footer) > .document-drawer-heading { position:static; flex:none; padding:16px 20px; align-items:center; }
+.document-drawer:has(.scan-upload-footer) > .document-drawer-body { min-height:0; flex:1; overflow-y:auto; padding:14px 20px; }
+.document-drawer:has(.scan-upload-footer) > .document-drawer-footer { flex:none; }
+.document-drawer:has(.scan-upload-footer) > .alert { flex:none; }
+.document-drawer .b03-batch-dialog .scan-upload-form { margin:0; padding:0; border:0; }
+@media(max-width:600px) {
+ .document-drawer:has(.scan-upload-footer) { width:100%; }
+ .document-drawer:has(.scan-upload-footer) > .document-drawer-body { padding:12px; }
+ .document-drawer:has(.scan-upload-footer) > .document-drawer-heading, .document-drawer .scan-upload-footer { padding:12px; }
+ .scan-input .scan-dropzone { flex-wrap:wrap; padding:8px; }
+ .scan-input .scan-drop-label { display:none; }
+ .scan-input .scan-choose { margin-left:auto; }
+ .scan-input .scan-files li { flex-wrap:wrap; }
+ .scan-input .scan-file-actions { margin-left:auto; }
+ .document-drawer .scan-upload-footer > div { flex-wrap:wrap; }
+ .document-drawer .scan-upload-footer .btn { margin-left:auto; }
+}

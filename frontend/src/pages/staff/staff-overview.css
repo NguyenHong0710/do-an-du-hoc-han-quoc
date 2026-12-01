@@ -1,0 +1,87 @@
+/* Scoped to /staff overview; navigation, shared shell and other roles are unchanged. */
+#root .hp-staff-overview { padding-top:20px; padding-bottom:28px; color:#233f59; }
+#root .hp-staff-overview .hp-workspace-heading { gap:16px; margin-bottom:20px; }
+#root .hp-staff-overview h1 { font-size:var(--hp-text-page); font-weight:700; line-height:1.25; margin:0; letter-spacing:normal; }
+#root .hp-staff-overview h2 { font-size:var(--hp-text-section); font-weight:700; margin:0; color:#173d67; }
+#root .hp-staff-overview .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:10px 16px; border-radius:10px; font-weight:600; }
+#root .hp-staff-overview .admin-icon { width:19px; height:19px; flex:none; }
+#root .hp-staff-overview .btn-primary { background:#0875c6; border-color:#0875c6; }
+#root .hp-staff-overview .btn-primary:hover { background:#0863a7; border-color:#0863a7; }
+#root .hp-staff-overview .btn-outline-primary { background:#fff; border-color:#cadfed; color:#1266aa; }
+#root .hp-staff-overview .btn-outline-primary:hover { background:#eef6ff; }
+#root .hp-staff-overview .hp-workspace-metrics { margin:0; gap:16px; }
+#root .hp-staff-overview .staff-metric { --metric-color:#1266aa; --metric-bg:#eaf4ff; display:flex; align-items:center; gap:14px; padding:18px; border:1px solid #dce7ef; border-radius:14px; background:#fff; color:#233f59; box-shadow:0 2px 7px #255f9608; transition:border-color .15s,box-shadow .15s; }
+#root .hp-staff-overview .staff-metric-cho_duyet { --metric-color:#95600b; --metric-bg:#fff5de; }
+#root .hp-staff-overview .staff-metric-giay_to { --metric-color:#216d69; --metric-bg:#e7f6f3; }
+#root .hp-staff-overview .staff-metric-bo_sung { --metric-color:#a54735; --metric-bg:#fff0ea; }
+#root .hp-staff-overview .staff-metric:hover, #root .hp-staff-overview .staff-metric[aria-pressed=true] { background:#fff; border-color:var(--metric-color); box-shadow:0 2px 8px #255f9612; }
+#root .hp-staff-overview .staff-metric-icon { display:grid; place-items:center; width:46px; height:46px; flex:none; border-radius:12px; background:var(--metric-bg); color:var(--metric-color); }
+#root .hp-staff-overview .staff-metric-icon .admin-icon { width:24px; height:24px; }
+#root .hp-staff-overview .staff-metric-copy { min-width:0; }
+#root .hp-staff-overview .staff-metric strong { color:var(--metric-color); font-size:32px; line-height:1.15; font-weight:700; margin-bottom:6px; font-variant-numeric:tabular-nums; }
+#root .hp-staff-overview .staff-metric-copy > span { font-size:var(--hp-text-control); font-weight:500; line-height:1.4; }
+#root .hp-staff-overview .hp-workspace-hint { margin:10px 0 18px; }
+#root .hp-staff-overview .staff-assigned-panel, #root .hp-staff-overview .hp-progress-summary { background:#fff; border:1px solid #dce7ef; border-radius:14px; padding:20px; box-shadow:0 2px 7px #255f9608; min-width:0; }
+#root .hp-staff-overview .hp-workspace-filter { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto; align-items:end; gap:12px; margin:18px 0; }
+#root .hp-staff-overview .hp-workspace-filter label { min-width:0; font-weight:500; }
+#root .hp-staff-overview .hp-workspace-filter :is(input,select) { height:44px; min-height:44px; padding-top:9px; padding-bottom:9px; margin-top:6px; border:1px solid #ccdce8; border-radius:10px; color:#233f59; }
+#root .hp-staff-overview .hp-workspace-filter button { height:44px; }
+#root .hp-staff-overview .staff-table-scroll { overflow-x:auto; border:1px solid #e0e9f1; border-radius:10px; }
+#root .hp-staff-overview .staff-dossier-table { width:100%; min-width:680px; border-collapse:collapse; }
+#root .hp-staff-overview .staff-dossier-table th { text-align:left; background:#f6f9fc; color:#526b80; font-weight:600; padding:12px 16px; border-bottom:1px solid #e0e9f1; }
+#root .hp-staff-overview .staff-dossier-table td { padding:14px 16px; vertical-align:middle; border-bottom:1px solid #e7eef4; }
+#root .hp-staff-overview .staff-dossier-table tr:last-child td { border-bottom:0; }
+#root .hp-staff-overview .staff-dossier-table th:first-child { width:17%; min-width:145px; }
+#root .hp-staff-overview .staff-dossier-table th:nth-child(2) { width:40%; }
+#root .hp-staff-overview .staff-dossier-table tr.is-selected { background:#edf6ff; }
+#root .hp-staff-overview .staff-dossier-table tr.is-selected td:first-child { box-shadow:inset 3px 0 #0875c6; }
+#root .hp-staff-overview .hp-dossier-select { display:inline-flex; width:auto; white-space:nowrap; color:#1266aa; font-weight:700; text-decoration:underline; text-underline-offset:3px; min-height:32px; align-items:center; }
+#root .hp-staff-overview .hp-work-links { margin-top:5px; gap:4px 12px; }
+#root .hp-staff-overview .hp-work-links:empty { display:none; }
+#root .hp-staff-overview .hp-work-links a { font-size:var(--hp-text-note); color:#466b8b; }
+#root .hp-staff-overview .staff-student-link { display:inline-flex; align-items:center; gap:7px; color:#1266aa; font-weight:600; text-decoration:none; }
+#root .hp-staff-overview .staff-student-link:hover { text-decoration:underline; }
+#root .hp-staff-overview .staff-file-status { display:inline-block; border-radius:20px; padding:4px 10px; background:#eef2f7; color:#52657a; font-size:var(--hp-text-note); font-weight:600; white-space:nowrap; }
+#root .hp-staff-overview .staff-file-status-DANG_XU_LY { background:#e5f1ff; color:#145e9c; }
+#root .hp-staff-overview .staff-file-status-DA_DONG { background:#e7f5ed; color:#21644e; }
+#root .hp-staff-overview .staff-file-status-TAM_DUNG { background:#fff4df; color:#805708; }
+#root .hp-staff-overview .staff-file-status-DA_HUY { background:#fcebee; color:#95394b; }
+#root .hp-staff-overview .hp-workspace-empty { margin-bottom:0; }
+#root .hp-staff-overview .hp-progress-summary { margin-top:20px; }
+#root .hp-staff-overview .hp-section-heading { gap:16px; margin-bottom:20px; }
+#root .hp-staff-overview .staff-progress-body { display:flex; align-items:center; gap:28px; }
+#root .hp-staff-overview .student-progress-ring { width:148px; height:148px; flex:none; position:relative; display:grid; place-items:center; }
+#root .hp-staff-overview .student-progress-ring svg { position:absolute; inset:0; width:100%; height:100%; fill:none; stroke-width:9; }
+#root .hp-staff-overview .student-ring-track { stroke:#e1effc; }
+#root .hp-staff-overview .student-ring-value { stroke:#0884d9; stroke-linecap:round; }
+#root .hp-staff-overview .student-progress-ring strong { color:#123b69; font-size:28px; font-weight:700; }
+#root .hp-staff-overview .student-progress-ring .is-unknown { max-width:90px; font-size:16px; text-align:center; }
+#root .hp-staff-overview .staff-progress-details { flex:1; min-width:0; }
+#root .hp-staff-overview .staff-progress-identity { display:flex; align-items:center; flex-wrap:wrap; gap:8px 14px; margin-bottom:16px; }
+#root .hp-staff-overview .staff-progress-identity > strong { font-size:var(--hp-text-card); color:#173d67; }
+#root .hp-staff-overview .staff-progress-identity > span:not(.staff-file-status) { font-size:var(--hp-text-body); font-weight:600; }
+#root .hp-staff-overview .staff-progress-facts { display:grid; grid-template-columns:minmax(150px,.7fr) minmax(0,1.7fr); gap:12px 24px; margin:0; }
+#root .hp-staff-overview .staff-progress-facts dt { font-weight:400; color:#526b80; margin-bottom:5px; }
+#root .hp-staff-overview .staff-progress-facts dd { margin:0; }
+#root .hp-staff-overview .staff-progress-facts ul { padding:0; list-style:none; margin:0; }
+#root .hp-staff-overview .staff-progress-facts li { margin:0 0 5px; }
+#root .hp-staff-overview .staff-progress-facts li span { margin-left:10px; font-size:var(--hp-text-note); color:#526b80; }
+#root .hp-staff-overview .hp-progress { margin-top:16px; }
+#root .hp-staff-overview .hp-progress progress { width:100%; height:10px; appearance:none; border:0; border-radius:10px; overflow:hidden; background:#e3edf7; accent-color:#0784d9; }
+#root .hp-staff-overview progress::-webkit-progress-bar { background:#e3edf7; border-radius:10px; }
+#root .hp-staff-overview progress::-webkit-progress-value { background:#0784d9; border-radius:10px; }
+#root .hp-staff-overview progress::-moz-progress-bar { background:#0784d9; border-radius:10px; }
+@media(max-width:1100px) {
+  #root .hp-staff-overview .hp-workspace-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:700px) {
+  #root .hp-staff-overview .hp-workspace-heading, #root .hp-staff-overview .hp-section-heading { align-items:flex-start; }
+  #root .hp-staff-overview .staff-metric { flex-direction:column; align-items:flex-start; padding:14px; gap:10px; }
+  #root .hp-staff-overview .hp-workspace-metrics { gap:12px; }
+  #root .hp-staff-overview .staff-assigned-panel, #root .hp-staff-overview .hp-progress-summary { padding:16px; }
+  #root .hp-staff-overview .hp-workspace-filter { grid-template-columns:minmax(0,1fr); }
+  #root .hp-staff-overview .staff-progress-body { flex-direction:column; align-items:stretch; gap:18px; }
+  #root .hp-staff-overview .student-progress-ring { align-self:center; }
+  #root .hp-staff-overview .staff-progress-facts { grid-template-columns:minmax(0,1fr); gap:14px; }
+  #root .hp-staff-overview .dk-actions { flex-wrap:wrap; }
+}

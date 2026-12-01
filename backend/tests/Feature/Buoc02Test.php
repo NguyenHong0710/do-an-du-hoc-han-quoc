@@ -132,32 +132,6 @@ class Buoc02Test extends Buoc02TestCase
         $this->assertSame(1,$one->fresh()->thu_tu_uu_tien);
     }
 
-    public function test_snapshot_submission_gate_uses_real_approval_and_step03(): void
-    {
-        $this->act('LUU',['chuong_trinh_ids'=>[1]])->assertOk();
-        $row=DangKyTruong::first();$url=$this->path().'/'.$row->id.'/lan-nop';
-        $review=$this->api('GET',$url.'/ra-soat',[],$this->staff)->assertOk()->json('data');
-        $payload=['loai'=>'LAN_DAU','ma_ra_soat'=>$review['ma_ra_soat'],'ma_chong_trung'=>(string)\Illuminate\Support\Str::uuid(),'nop_luc'=>now()->toIso8601String(),'xac_nhan_nop_thuc_te'=>true];
-        $this->api('POST',$url,$payload,$this->staff)->assertUnprocessable()->assertJsonValidationErrors('buoc_03');
-        $this->choose()->assertOk();$this->readyPaper();$this->receive()->assertOk();$this->completeStep03();
-        $this->api('POST',$url,$payload,$this->staff)->assertConflict()->assertJsonPath('message','Trường chưa được phê duyệt tại Bước 02.');
-        $this->act('GUI_DUYET')->assertOk();$this->act('DUYET',['dang_ky_id'=>$row->id],$this->staff)->assertOk();
-        $review=$this->api('GET',$url.'/ra-soat',[],$this->staff)->assertOk()->json('data');
-        $this->assertTrue(collect($review['dieu_kien'])->firstWhere('ma','BUOC_02')['dat']);
-        $this->assertDatabaseCount('lan_nop_ho_so_truong',0); // Checklist still required, never fabricate a submission.
-        $checklistUrl=$this->path().'/'.$row->id.'/giay-to';
-        $docId=$this->api('POST',$checklistUrl,['ma_yeu_cau'=>'TEST','ten_yeu_cau'=>'Giấy tờ thử','yeu_cau_ban_giay'=>false,'nguon_tai_lieu'=>'CHUNG','loai_giay_to_id'=>1],$this->staff)->assertCreated()->json('data.id');
-        $schoolDoc=\App\Models\YeuCauGiayToTruong::findOrFail($docId);
-        foreach(['CHON_PHIEN_BAN','DUYET'] as $action)$this->api('PATCH',$checklistUrl.'/'.$docId.'/thao-tac',['thao_tac'=>$action,'phien_ban_cap_nhat'=>(int)$schoolDoc->lichSu()->max('id'),'phien_ban_giay_to_id'=>$this->doc->fresh()->phien_ban_hien_tai_id],$this->staff)->assertOk();
-        $review=$this->api('GET',$url.'/ra-soat',[],$this->staff)->assertOk()->json('data');
-        $this->assertTrue($review['du_dieu_kien']);$payload['ma_ra_soat']=$review['ma_ra_soat'];
-        $this->api('POST',$url,$payload,$this->staff)->assertCreated();
-        $this->api('POST',$url,$payload,$this->staff)->assertOk(); // Idempotent retry, one immutable snapshot.
-        $this->assertDatabaseCount('lan_nop_ho_so_truong',1);
-        $this->assertDatabaseCount('chi_tiet_lan_nop_truong',1);
-        $this->assertSame('DA_NOP',$row->fresh()->trang_thai);
-    }
-
     public function test_expired_catalog_closed_dossier_privacy_and_legacy_api_are_guarded(): void
     {
         $this->api('GET','/ho-so-du-hoc/1/buoc-02')->assertUnauthorized();

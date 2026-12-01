@@ -110,6 +110,11 @@ class NhanVienController extends Controller
                 $nguoiDung->save();
                 $nhanVien->fill(Arr::only($data, self::TRUONG_NHAN_VIEN))->save();
 
+                if (($data['password'] ?? '') !== '') {
+                    // Revoke only after both records save; a cache failure rolls back the reset.
+                    PhienJwt::thuHoi($nguoiDung->getKey());
+                }
+
                 return $nhanVien;
             });
         } catch (UniqueConstraintViolationException $exception) {

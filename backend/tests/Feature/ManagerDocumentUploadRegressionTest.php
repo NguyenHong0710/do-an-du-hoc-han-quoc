@@ -113,12 +113,11 @@ class ManagerDocumentUploadRegressionTest extends BatchDocumentsTestCase
         }
     }
 
-    public function test_unselected_waived_legacy_and_closed_documents_match_upload_capability(): void
+    public function test_unselected_waived_and_closed_documents_match_upload_capability(): void
     {
         foreach ([
             ['yeu_cau_nop' => false],
             ['yeu_cau_nop' => true, 'trang_thai' => 'NOT_REQUIRED'],
-            ['yeu_cau_nop' => true, 'trang_thai' => 'NOT_SUBMITTED', 'duong_dan_file' => 'legacy/scan.pdf'],
         ] as $attributes) {
             GiayToHoSo::find(1)->forceFill($attributes)->save();
             $before = $this->state();
@@ -128,7 +127,7 @@ class ManagerDocumentUploadRegressionTest extends BatchDocumentsTestCase
             }
             $this->assertSame($before, $this->state());
         }
-        GiayToHoSo::find(1)->update(['duong_dan_file' => null]);
+        GiayToHoSo::find(1)->update(['trang_thai' => 'NOT_SUBMITTED']);
         $this->file->update(['trang_thai' => 'DA_DONG']);
         $before = $this->state();
         $this->api('GET', '/1', [], $this->admin)->assertOk()->assertJsonPath('data.can_tai_file', false);

@@ -25,15 +25,15 @@ async function fixture() {
           import {AuthContext} from '/src/components/AuthContext.js';
           import Guard from '/src/routes/ProtectedRoute.jsx';
           import Editor from '/src/pages/admin/HoSoChinhSua.jsx';
-          import Detail from '/src/pages/admin/HoSoChiTiet.jsx';
+          import Detail from '/src/pages/admin/HoSoChiTiet.jsx'; import List from '/src/pages/admin/HoSoDanhSach.jsx';
           import api from '/src/api/client.js'; api.defaults.baseURL='/api';
           const query=new URLSearchParams(location.search), role=query.get('role')||'ADMIN';
           const el=React.createElement;
           createRoot(document.getElementById('root')).render(
             el(AuthContext.Provider,{value:{user:{role},status:'ready'}},
-              el(MemoryRouter,{initialEntries:[query.get('edit') ? '/admin/ho-so/2/sua' : '/admin/ho-so/2']},
+              el(MemoryRouter,{initialEntries:[query.get('list') ? '/admin/ho-so' : query.get('edit') ? '/admin/ho-so/2/sua' : '/admin/ho-so/2']},
                 el(Routes,null,el(Route,{element:el(Guard,{role:'ADMIN'})},
-                  el(Route,{path:'/admin/ho-so/:id/sua',element:el(Editor)}),
+                  el(Route,{path:'/admin/ho-so',element:el(List)}), el(Route,{path:'/admin/ho-so/:id/sua',element:el(Editor)}),
                   el(Route,{path:'/admin/ho-so/:id',element:el(Detail)})),
                   el(Route,{path:'*',element:el('p',null,'Outside Admin')})))));`
       },
@@ -169,7 +169,7 @@ for (const failNotes of [false, true]) {
       await page.getByRole('tab', { name: 'Đăng ký trường', exact: true }).click()
       await page.getByRole('button', { name: 'Lịch sử lựa chọn', exact: true }).click()
       await page.getByText('Chưa có lịch sử lựa chọn.', { exact: true }).waitFor()
-      await page.getByRole('tab', { name: 'Thông tin hồ sơ', exact: true }).click()
+      await page.getByRole('tab', { name: 'Thông tin & trạng thái', exact: true }).click()
       await page.getByLabel('Chuyển sang', { exact: true }).selectOption('TAM_DUNG')
       await page.getByLabel('Lý do thay đổi trạng thái *', { exact: true }).fill('Bản nháp cần giữ')
       await page.getByRole('tab', { name: 'Giấy tờ', exact: true }).click()
@@ -255,12 +255,12 @@ test('Dashboard keeps 13 stages and 18 steps, edits inline, paginates history an
       })
     })
     await page.locator('.timeline-list').first().waitFor()
-    assert.deepEqual(await page.getByRole('tab').allTextContents(), ['Tiến độ', 'Giấy tờ', 'Hợp đồng & Thanh toán', 'Đăng ký trường', 'Nhật ký hồ sơ', 'Thông tin hồ sơ'])
+    assert.deepEqual(await page.getByRole('tab').allTextContents(), ['Tiến độ', 'Giấy tờ', 'Hợp đồng & Thanh toán', 'Đăng ký trường', 'Nhật ký hồ sơ', 'Thông tin & trạng thái'])
     assert.equal(await page.locator('.dossier-tab-content:visible').count(), 1)
     assert.equal(await page.locator('.dossier-timeline > .timeline-list > li').count(), 13)
     assert.equal(await page.locator('.timeline-stage').count(), 13)
     assert.equal(await page.getByText('5 bước chi tiết',{exact:true}).count(),0)
-    assert.deepEqual(await page.locator('.timeline-children .b03-stage-line > strong').allTextContents(),['Chuẩn bị giấy tờ','Dịch thuật công chứng','Xin tem vàng','Xin tem tím','Hoàn thiện hồ sơ'])
+    assert.deepEqual((await page.locator('.timeline-children .b03-stage-line > strong').allTextContents()).map(text=>text.trim()),['Chuẩn bị giấy tờ','Dịch thuật công chứng','Xin tem vàng','Xin tem tím','Hoàn thiện hồ sơ'])
     assert.equal(await page.locator('.timeline-stage > details[open]').count(), 1)
     assert.equal(await page.locator('.dossier-overview progress').count(), 0)
     await page.getByText('Chưa đủ dữ liệu tính tỷ lệ', { exact: true }).waitFor()
@@ -275,7 +275,9 @@ test('Dashboard keeps 13 stages and 18 steps, edits inline, paginates history an
       await page.setViewportSize({width:1440,height:1000});
     }
     backendPercent = 37.5
-    await page.getByRole('button', { name: 'Tải lại tiến độ', exact: true }).click()
+    await page.getByRole('tab', { name: 'Thông tin & trạng thái', exact: true }).click()
+    await page.getByRole('button', { name: 'Tải lại hồ sơ', exact: true }).click()
+    await page.getByRole('tab', { name: 'Tiến độ', exact: true }).click()
     await page.getByText('37,5%', { exact: true }).waitFor()
     assert.equal(await page.getByRole('progressbar', { name: 'Tiến độ tổng', exact: true }).getAttribute('value'), '37.5')
     const active = page.locator('.timeline-stage').first()
@@ -308,7 +310,7 @@ test('Dashboard keeps 13 stages and 18 steps, edits inline, paginates history an
     await page.setViewportSize({width:1440,height:1000});
     await page.getByRole('tab', { name: 'Tiến độ', exact: true }).focus()
     await page.keyboard.press('End')
-    assert.equal(await page.getByRole('tab', { name: 'Thông tin hồ sơ', exact: true }).getAttribute('aria-selected'), 'true')
+    assert.equal(await page.getByRole('tab', { name: 'Thông tin & trạng thái', exact: true }).getAttribute('aria-selected'), 'true')
     await page.getByLabel('Chuyển sang', { exact: true }).selectOption('TAM_DUNG')
     await page.getByLabel('Lý do thay đổi trạng thái *', { exact: true }).fill('Chờ giấy tờ')
     await page.getByRole('button', { name: 'Cập nhật trạng thái', exact: true }).click()
@@ -464,4 +466,71 @@ test('School tab preserves add, result, official selection, history and withdraw
     assert.deepEqual(historyPages, [1, 2])
     assert.deepEqual(h.errors, []); assert.deepEqual(h.unexpected, [])
   } finally { await h.close() }
+})
+
+
+test('Dossier list statistics and status controls preserve transition rules', async()=>{
+ const h=await fixture();
+ try {
+  const writes=[];let reject=false;
+  const page=await h.page('?list=1',async p=>{
+   p.on('dialog',d=>d.accept());
+   await p.route('**/api/ho-so-du-hoc*',r=>r.fulfill({json:{data:{items:[h.file],pagination}}}));
+   await p.route('**/api/ho-so-du-hoc/2/trang-thai',r=>{
+    writes.push(r.request().postDataJSON());
+    if(reject)return r.fulfill({status:409,json:{message:'Hồ sơ đã thay đổi. Hãy tải lại.'}});
+    h.file.trang_thai=r.request().postDataJSON().trang_thai;return r.fulfill({json:{data:h.file}});
+   });
+  });
+  await expect(page.locator('[data-dossier-metric]')).toHaveText(['1','1','1','1','1']);
+  for(const width of [1440,1280,1180,820,390,320]) {
+   await page.setViewportSize({width,height:900});
+   const cards=await page.locator('.hp-dossier-stat').evaluateAll(es=>es.map(e=>({height:e.getBoundingClientRect().height,overflow:e.scrollWidth>e.clientWidth,label:getComputedStyle(e.querySelector('h2')).fontSize,wrap:getComputedStyle(e.querySelector('h2')).whiteSpace,value:getComputedStyle(e.querySelector('strong')).fontSize})));
+   assert(cards.every(c=>!c.overflow&&c.wrap==='nowrap'&&parseFloat(c.label)<=16&&parseFloat(c.value)>=30));
+   assert(cards.every(c=>Math.abs(c.height-cards[0].height)<1));
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+   await page.screenshot({path:'../work/dossier-list/stats-'+width+'.png',fullPage:true});
+  }
+  await page.getByTitle('Xem chi tiết và quản lý trạng thái hồ sơ').click();
+  await page.getByRole('tab',{name:'Thông tin & trạng thái',exact:true}).click();
+  const select=page.getByLabel('Chuyển sang',{exact:true}),save=page.getByRole('button',{name:'Cập nhật trạng thái',exact:true});
+  await expect(select.locator('option')).toHaveText(['Chọn trạng thái','Tạm dừng','Đã đóng','Đã hủy']);
+  await select.selectOption('TAM_DUNG');await save.click();assert.equal(writes.length,0);
+  await page.getByLabel('Lý do thay đổi trạng thái *',{exact:true}).fill('Chờ giấy tờ');await save.click();
+  await expect(page.getByText('Đã chuyển hồ sơ sang “Tạm dừng”.',{exact:true})).toBeVisible();
+  assert.deepEqual(writes[0],{trang_thai:'TAM_DUNG',trang_thai_hien_tai:'DANG_XU_LY',ly_do:'Chờ giấy tờ'});
+  await expect(select.locator('option')).toHaveText(['Chọn trạng thái','Đang xử lý','Đã đóng','Đã hủy']);
+  reject=true;await select.selectOption('DANG_XU_LY');await save.click();await expect(page.getByRole('alert')).toContainText('Hồ sơ đã thay đổi');await expect(save).toBeDisabled();
+  reject=false;h.file.trang_thai='DA_DONG';await page.getByRole('button',{name:'Tải lại hồ sơ',exact:true}).click();
+  await expect(select.locator('option')).toHaveText(['Chọn trạng thái','Đang xử lý']);
+  h.file.trang_thai='DA_HUY';await page.getByRole('button',{name:'Tải lại hồ sơ',exact:true}).click();
+  await expect(page.getByText('Hồ sơ đã hủy chỉ được tra cứu, không thể mở lại.',{exact:true})).toBeVisible();await expect(select).toHaveCount(0);
+  assert.deepEqual(h.errors,[]);assert.deepEqual(h.unexpected,[]);
+ }finally{await h.close()}
+})
+
+
+test('Admin detail tab opens status controls and confirms before saving',async()=>{
+ const h=await fixture();try{
+  const writes=[],dialogs=[];let accept=false;
+  const page=await h.page('?list=1',async p=>{
+   p.on('dialog',async d=>{dialogs.push(d.message());if(accept)await d.accept();else await d.dismiss()});
+   await p.route('**/api/ho-so-du-hoc*',r=>r.fulfill({json:{data:{items:[h.file],pagination}}}));
+   await p.route('**/api/ho-so-du-hoc/2/trang-thai',r=>{writes.push(r.request().postDataJSON());h.file.trang_thai=writes.at(-1).trang_thai;return r.fulfill({json:{data:h.file}})});
+  });
+  await expect(page.getByRole('link',{name:/Đổi trạng thái/})).toHaveCount(0);
+  const shortcut=page.getByRole('link',{name:'Chi tiết',exact:true});await expect(shortcut).toHaveAttribute('href','/admin/ho-so/2');
+  await expect(page.getByRole('link',{name:'Sửa',exact:true})).toHaveAttribute('href','/admin/ho-so/2/sua');
+  for(const width of [1440,390]){await page.setViewportSize({width,height:900});await shortcut.scrollIntoViewIfNeeded();await expect(shortcut).toBeInViewport();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);await page.screenshot({path:'../work/dossier-status/list-'+width+'.png',fullPage:true})}
+  await shortcut.click();await page.getByRole('tab',{name:'Thông tin & trạng thái',exact:true}).click();await expect(page.getByRole('tab',{name:'Thông tin & trạng thái',exact:true})).toHaveAttribute('aria-selected','true');
+  const select=page.getByLabel('Chuyển sang',{exact:true}),save=page.getByRole('button',{name:'Cập nhật trạng thái',exact:true});
+  await expect(page.locator('.hp-info-tab .hp-info-card').first()).toHaveClass(/hp-info-status/);
+  for(const width of [1440,390]){await page.setViewportSize({width,height:900});await select.scrollIntoViewIfNeeded();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);await page.screenshot({path:'../work/dossier-status/detail-'+width+'.png',fullPage:true})}
+  await expect(select.locator('option')).toHaveText(['Chọn trạng thái','Tạm dừng','Đã đóng','Đã hủy']);
+  await select.selectOption('TAM_DUNG');await save.click();assert.equal(dialogs.length,0);assert.equal(writes.length,0);
+  await page.getByLabel('Lý do thay đổi trạng thái *',{exact:true}).fill('Chờ giấy tờ');await save.click();assert.equal(writes.length,0);assert.match(dialogs.at(-1),/Chuyển hồ sơ MOCK-2 sang “Tạm dừng”/);
+  accept=true;await save.click();await expect(page.getByText('Đã chuyển hồ sơ sang “Tạm dừng”.',{exact:true})).toBeVisible();assert.deepEqual(writes[0],{trang_thai:'TAM_DUNG',trang_thai_hien_tai:'DANG_XU_LY',ly_do:'Chờ giấy tờ'});
+  await select.selectOption('DA_HUY');await page.getByLabel('Lý do thay đổi trạng thái *',{exact:true}).fill('Kiểm tra cảnh báo');accept=false;await save.click();assert.match(dialogs.at(-1),/Hồ sơ đã hủy không thể mở lại/);assert.equal(writes.length,1);
+  assert.deepEqual(h.errors,[]);assert.deepEqual(h.unexpected,[]);
+ }finally{await h.close()}
 })

@@ -1,0 +1,46 @@
+/* Page titles use the exact desktop/mobile type scale of Admin Overview. */
+.management-title-slot > h1,
+.admin-topbar-title .management-title-fallback {
+  font-family: inherit; font-size: 30px; font-weight: 700; line-height: 1.2;
+  letter-spacing: -.6px; margin: 0; color: #263e53; overflow-wrap: anywhere;
+}
+.management-title-slot:not(:empty) + .management-title-fallback { display: none; }
+.management-layout .admin-topbar-title { flex: 1; }
+.management-layout .admin-topbar-title > div { min-width: 0; }
+.management-layout #admin-content { padding-top: 20px; }
+.management-layout #admin-content .management-intro {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: 12px 16px; min-height: 0; margin-bottom: 16px;
+}
+.management-layout #admin-content .management-intro:empty,
+.management-layout #admin-content .management-intro > div:empty,
+.management-layout #admin-content .hp-edit-heading > div:empty { display: none; }
+.management-layout #admin-content .management-intro > p,
+.management-layout #admin-content .management-intro > div > p { margin: 0; }
+.management-layout #admin-content .management-intro > :is(a,button,.student-actions):last-child { margin-left: auto; }
+.management-layout #admin-content :is(.student-list-page .student-heading, .employee-list-page .employee-heading, .hp-school-heading, .hp-school-editor-heading, .region-heading, .industry-heading, .hp-program-heading) {
+  padding: 14px 18px; border-radius: 12px;
+}
+.management-layout #admin-content :is(.hp-edit-heading, .hp-program-editor-heading, .hp-debt-heading, .hp-intake-heading) { margin-bottom: 16px; }
+.management-layout #admin-content :is(.hp-debt-heading, .hp-intake-heading) p { margin: 0; }
+.management-layout #admin-content .hp-notifications-page { padding-top: 0; }
+:is(.management-layout, .management-workspace) .hp-notifications-page > header { margin: 12px 0 16px; }
+:is(.management-layout, .management-workspace) .hp-notifications-page > header > p { margin: 0; }
+:is(.management-layout, .management-workspace) .hp-chat-desk-title { margin-bottom: 12px; justify-content: flex-end; }
+
+/* Staff/student keep their existing navigation; only inner pages get a title bar. */
+.management-workspace .management-workspace-header { padding-top: 20px; padding-bottom: 16px; }
+.management-workspace .management-workspace-header:has(.management-title-slot:empty) { display: none; }
+.management-workspace > main > :is(.dashboard-page, .hp-notifications-page) { padding-top: 0; padding-bottom: 32px; }
+.management-workspace > main > .hp-intake { padding-top: 0; }
+.management-workspace > main > .hp-chat-desk { padding-top: 0; }
+.management-workspace .hp-intake-heading { margin-bottom: 16px; }
+.management-workspace .hp-intake-heading p { margin: 0; }
+@media (max-width: 599px) {
+  .management-title-slot > h1, .admin-topbar-title .management-title-fallback { font-size: 28px; }
+  .management-layout #admin-content { padding-top: 16px; }
+  .management-layout #admin-content :is(.student-list-page .student-heading, .employee-list-page .employee-heading, .hp-school-heading, .hp-school-editor-heading, .region-heading, .industry-heading, .hp-program-heading) { padding: 14px 16px; }
+  .management-workspace .management-workspace-header { padding-top: 16px; }
+}
+
+.management-workspace .timeline-panel > .timeline-heading { margin-bottom: 16px; gap: 12px; }

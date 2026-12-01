@@ -1,0 +1,103 @@
+/* Shared reading scale. #root keeps legacy page/media rules from shrinking text.
+   Only typography and wrapping are normalized; page grids and business UI stay intact.
+   System fonts work offline; Malgun Gothic / Apple SD Gothic Neo cover Korean glyphs. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { font-family: var(--hp-font-sans); font-size: var(--hp-text-body); line-height: 1.6; }
+button, input, select, textarea { font-family: var(--hp-font-sans); }
+#root :is(h1,h2,h3,h4,h5,h6,legend), dialog :is(h2,h3,h4,legend) {
+  font-family: var(--hp-font-sans); line-height: 1.35; letter-spacing: normal; overflow-wrap: anywhere;
+}
+#root :is(h1,.management-title-fallback) { font-size: var(--hp-text-page); font-weight: 700; font-style: normal; line-height: 1.25; }
+#root h1 :is(em,strong,span) { font-size: inherit; font-weight: inherit; }
+#root h2, dialog h2 { font-size: var(--hp-text-section); font-weight: 700; }
+#root :is(h3,h4,h5,h6,legend), dialog :is(h3,h4,legend) { font-size: var(--hp-text-card); font-weight: 600; }
+#root :is(p,li,dd,address,blockquote), dialog :is(p,li,dd) { font-size: var(--hp-text-body); line-height: 1.6; }
+#root :is(table,th,td,dt,label,.form-label,summary), dialog :is(table,th,td,dt,label,summary) { font-size: var(--hp-text-control); line-height: 1.5; }
+#root :is(th,dt,label,.form-label), dialog :is(th,dt,label) { font-weight: 600; }
+#root :is(button,.btn,input,select,textarea), dialog :is(button,input,select,textarea) {
+  font-family: var(--hp-font-sans); font-size: var(--hp-text-control); line-height: 1.5;
+}
+#root :is(input,textarea)::placeholder, dialog :is(input,textarea)::placeholder { font: inherit; color: #607486; opacity: 1; }
+#root :is(button,.btn), dialog button { white-space: normal; }
+#root :is(.form-control,.form-select), dialog :is(.form-control,.form-select) { min-width: 0; }
+#root :is(table,.table) :is(p,li,dd,strong,a:not(.btn)) { font-size: inherit; }
+#root :is(small,.small,.form-text,figcaption,time,.invalid-feedback), dialog :is(small,.small,.form-text,time,.invalid-feedback) { font-size: var(--hp-text-note); line-height: 1.5; }
+#root :is(.badge,.sp-badge,.content-status,.employee-status,.student-status,.school-status,.industry-status,.region-status,.hp-program-status,.hp-dossier-status,.dossier-state,.timeline-status,.b03-badge,.hp-finance-badge,.hp-debt-badge,.admission-state,.b04-status,.role-badge,.hp-info-status-badge) { font-size: var(--hp-text-caption); line-height: 1.5; font-weight: 600; }
+#root :is(.eyebrow,[class$='-eyebrow'],.hp-kicker,.hp-news-kicker,.hp-contact-story-label,.hp-contact-form-tag,.service-section-label,.service-nav-label,.hp-edition,.hp-row-number) { font-size: var(--hp-text-caption); line-height: 1.5; letter-spacing: .04em; }
+#root :is(.sp-help,.sp-completed,.hp-workspace-hint,.dossier-footnote,.hp-info-footnote,.hp-info-readonly,.hp-debt-caption,.hp-debt-muted,.hp-debt-stage-hint,.hp-debt-scroll-hint,.hp-finance-muted,.timeline-footnote,.timeline-warning-hint,.b03-muted,.b03-ready,.b03-result-count,.b03-row-note,.hp-stamp-auto-note,.hp-contact-privacy,.hp-contact-photo-caption,.hp-news-meta,.service-hero-note,.hp-program-scroll-note,.hp-news-editor-help,.hp-journal-actor,.hp-journal-subject,.hp-contract-reference,.hp-contract-file-meta,.hp-contract-version-meta) { font-size: var(--hp-text-note); line-height: 1.5; }
+#root :is(.sp-view,.dossier-dashboard,.timeline-panel,.b03-workspace,.b02,.hp-info-tab,.hp-journal,.hp-debt-admin,.hp-contract-workspace,.hp-finance-content,.document-notifications) { font-size: var(--hp-text-body); }
+#root :is(.sp-card-title,.hp-edit-section h2,.hp-info-heading h2,.dossier-panel-heading h2,.hp-dashboard-metric h2,.admin-stat-heading h2,.hp-workspace-card h2,.hp-payment-stage h4,.hp-contract-document-body h4,.public-school-card h2,.hp-news-card h2,.hp-reasons h2,.about-b-card h2,.hp-footer h2,.hp-footer h3) { font-size: var(--hp-text-card); font-weight: 600; }
+#root :is(.timeline-name,.b03-stage-overview strong,.b03-batch-heading,.hp-debt-installments strong,.hp-journal-event h4) { font-size: var(--hp-text-control); line-height: 1.5; font-weight: 600; }
+#root :is(.timeline-name small,.timeline-number,.hp-journal-order,.timeline-file-state,.timeline-file-code,.timeline-ratio,.hp-info-current,.hp-contract-round,.hp-finance-count,.employee-account-state) { font-size: var(--hp-text-note); }
+/* Explicit metadata avoids shrinking the surrounding body or table text. */
+#root :is(.student-email,.student-id,.employee-email,.employee-code,.school-code,.industry-code,.region-code,.hp-dossier-email,.hp-dossier-code,.hp-program-fee-unit,.banner-meta,.hp-news-meta,.hp-debt-stage,.hp-contract-file-meta) { font-size: var(--hp-text-note); line-height: 1.5; }
+#root :is(.hp-debt-table,.hp-payment-table,.b03-document-table,.dk-table,.program-table,.school-compare-table) :is(td,th)::before { font-size: var(--hp-text-control); line-height: 1.5; }
+
+/* Header, sidebar and footer share the same readable navigation scale. */
+#root :is(.nav-link,.hp-account-action,.admin-nav-link,.hp-dossier-nav a,.footer-links a,.hp-footer a,.admin-sidebar-bottom a) { font-size: var(--hp-text-control); line-height: 1.5; }
+#root :is(.topbar,.admin-topbar-caption,.admin-nav-label,.admin-brand small,.admin-account-copy>span,.hp-footer-bottom) { font-size: var(--hp-text-caption); line-height: 1.5; }
+#root :is(.admin-brand strong,.admin-account strong,.hp-footer-company) { font-size: var(--hp-text-control); font-weight: 600; }
+#root .hp-footer :is(p,li,address) { font-size: var(--hp-text-control); }
+#root .hp-footer :is([lang],.hp-footer-bottom p,.hp-footer-bottom span) { font-size: var(--hp-text-note); }
+#root :is(.notification-badge,.hp-chat-tab-count) { font-size: var(--hp-text-caption); min-width: 20px; height: auto; line-height: 1.5; }
+#root .hp-footer-main { grid-template-columns: 1.15fr .7fr .8fr 1.65fr; }
+#root .hp-footer-numbers { flex-wrap: wrap; }
+#root .hp-site-header .nav-actions { flex-wrap: wrap; }
+#root .btn-primary { --bs-btn-bg: #176fa1; --bs-btn-border-color: #176fa1; }
+#root :is(.btn-outline-primary,.btn-link) { --bs-btn-color: #176fa1; }
+#root .hp-site-header .topbar { background: #0068b9; }
+#root :is(.hp-text-link,.back-link,.public-school-back,.school-list-detail,.service-primary-link,.hp-news-read) { font-size: var(--hp-text-control); line-height: 1.5; }
+#root :is(.hp-lead,.hero-description,.hp-service-content,.hp-service-section .hp-service-content,.school-detail-prose,.school-program-cell,.school-program-industries,.school-program-dates) { font-size: var(--hp-text-body); line-height: 1.65; }
+#root :is(.hp-connection div>span,.hp-connection small,.service-contact-action>span,.service-section-label>span,.service-nav-number) { font-size: var(--hp-text-caption); }
+#root :is(.hp-connection,.school-list-card-actions,.hp-section-heading) { flex-wrap: wrap; }
+#root .school-list-names p { line-height: 1.5; }
+#root .school-list-names p[lang='ko'] { white-space: normal; overflow: visible; }
+#root [lang='ko'] { word-break: keep-all; overflow-wrap: anywhere; }
+#root :is(.hp-news-body,.hp-service-content,.public-content-body) { overflow-wrap: anywhere; }
+
+/* Shared chat: message text is body size, timestamps and receipts remain secondary. */
+#root .hp-ai-widget { font-family: var(--hp-font-sans); font-size: var(--hp-text-body); }
+#root :is(.hp-ai-heading h2,.hp-chat-desk-heading h2,.hp-ai-launcher-copy strong) { font-size: 18px; font-weight: 700; line-height: 1.35; }
+#root :is(.hp-ai-message-body,.hp-ai-message-body p,.hp-ai-result p,.hp-ai-suggestions>p,.hp-chat-auth p,.hp-ai-compose-row textarea) { font-size: var(--hp-text-body); line-height: 1.6; }
+#root :is(.hp-ai-message-label,.hp-ai-status,.hp-ai-heading .hp-ai-status,.hp-chat-time,.hp-chat-delivery,.hp-ai-launcher-copy small,.hp-ai-compose-hint,.hp-ai-privacy,.hp-ai-privacy p,.hp-ai-reference-note,.hp-chat-system,.hp-chat-system p,.hp-chat-system time,.hp-chat-row-bottom,.hp-chat-row-top time,.hp-chat-state,.hp-chat-person-meta,.hp-chat-connection) { font-size: var(--hp-text-caption); line-height: 1.5; }
+#root :is(.hp-ai-message-label,.hp-chat-system,.hp-chat-system time,.hp-ai-compose-hint,.hp-ai-privacy,.hp-ai-reference-note,.hp-chat-row-top time,.hp-chat-row-bottom,.hp-chat-person-meta,.hp-chat-connection) { color: #526b80; }
+#root .hp-ai-message--user :is(.hp-chat-time,.hp-chat-delivery) { color: #fff; }
+#root :is(.hp-chat-row-preview,.hp-chat-row-top strong,.hp-ai-tools>a,.hp-ai-tools>button,.hp-ai-school-link,.hp-chat-tabs button,.hp-chat-desk-actions button) { font-size: var(--hp-text-control); line-height: 1.5; }
+#root .hp-chat-row-preview { color: #526b80; }
+#root .hp-ai-tools { flex-wrap: wrap; }
+#root .hp-ai-compose-hint { flex-wrap: wrap; }
+#root .hp-ai-panel .hp-ai-heading { overflow-wrap: anywhere; }
+#root .hp-ai-panel .hp-ai-header { flex-wrap: wrap; }
+#root .hp-ai-panel .hp-ai-heading { flex-basis: 170px; }
+#root .hp-ai-panel .hp-ai-window-actions { margin-left: auto; }
+#root .hp-chat-desk-heading { flex-wrap: wrap; }
+#root .hp-chat-desk-actions { flex-wrap: wrap; }
+#root .hp-chat-desk .hp-ai-conversation { min-height: 100px; }
+@media(max-width: 991px) {
+  #root .hp-footer-main { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media(max-width: 600px) {
+  #root .hp-footer-main { grid-template-columns: minmax(0,1fr); }
+  #root .hp-site-header .topbar .container { flex-wrap: wrap; gap: 4px 12px; }
+  #root .hp-chat-tabs button { padding: 8px 4px; }
+  #root .hp-ai-panel .hp-ai-header { gap: 6px; }
+}
+@media(max-height: 500px) {
+  #root .hp-ai-panel .hp-ai-compose-footer { max-height: 45%; overflow-y: auto; }
+  #root .hp-ai-panel .hp-ai-conversation { min-height: 60px; }
+}
+
+/* Small labels found in the public-page audit, including narrow-screen variants. */
+#root :is(.hp-program-top,.hp-program-top span,.hp-offer-badge,.hp-language-top,.hp-language-sticker,.hp-cta-destinations,.hp-cta-destinations span,.story-caption,.login-help span,.public-school-region,.public-school-top) { font-size: var(--hp-text-caption); line-height: 1.5; }
+#root :is(.hp-class-formats>span,.hp-skill-line>span,.about-b-highlights strong) { font-size: var(--hp-text-control); line-height: 1.5; }
+#root :is(.hp-program-note,.hp-small-note) { font-size: var(--hp-text-note); line-height: 1.5; }
+#root .hp-program-top { flex-wrap: wrap; }
+
+#root .hp-chat-unread { font-size: var(--hp-text-caption); height: auto; min-height: 22px; line-height: 1.5; }
+
+#root :is(.timeline-metrics span,.hp-journal-result,.hp-journal-day>h3 span) { font-size: var(--hp-text-note); line-height: 1.5; }
+#root .hp-chat-desk-notice { color: #526b80; }
+#root .hp-ai-panel .hp-ai-header { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; }
+#root .hp-ai-panel .hp-ai-avatar { grid-column: 1; }
+#root .hp-ai-panel .hp-ai-heading { grid-column: 2; }
+#root .hp-ai-panel .hp-ai-window-actions { grid-column: 3; margin-left: 0; }

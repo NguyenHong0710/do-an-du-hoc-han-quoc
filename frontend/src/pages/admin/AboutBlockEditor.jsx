@@ -55,10 +55,10 @@ export default function AboutBlockEditor({ block, index, count, files, onChange,
           </div>
         </fieldset>)}
         <button type="button" className="btn btn-outline-primary" onClick={() => onChange({ ...block, cac_the: [...block.cac_the, { ...newCard(), tieu_de: 'Ảnh học viên đậu visa' }] })}>Thêm ảnh visa</button>
-        <p className="form-text">Không giới hạn ở 4 ảnh. Có thể lưu nhiều đợt nếu tổng dung lượng vượt giới hạn máy chủ.</p>
+
       </div>}
       {partner && <div className="about-card-editors about-partner-editors">
-        <p className="form-text">Ảnh đầu tiên nằm ở khung lớn phía trên; ba ảnh tiếp theo nằm từ trái sang phải phía dưới. Ảnh hiển thị toàn bộ để giữ rõ người và nội dung. Có thể lưu từng ảnh, vị trí chưa có ảnh sẽ được giữ trống.</p>
+        <p className="form-text">Ảnh đầu tiên hiển thị lớn; ba ảnh tiếp theo nằm phía dưới.</p>
         {block.cac_the.map((card, i) => <fieldset className="about-card-editor" key={card.id}>
           <legend>{partnerImageLabels[i] || `Ảnh hợp tác ${i + 1}`}</legend>
           <ImageEditor id={card.id} image={card.anh} file={files[card.id]} containOnly

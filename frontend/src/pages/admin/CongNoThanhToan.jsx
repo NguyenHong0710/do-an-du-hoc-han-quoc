@@ -1,3 +1,4 @@
+import ManagementPageTitle from '../../components/ManagementPageTitle.jsx'
 import { useEffect, useRef, useState } from 'react'
 import api from '../../api/client.js'
 import AdminIcon from '../../components/AdminIcon.jsx'
@@ -34,7 +35,7 @@ export default function CongNoThanhToan() {
     navigate(next); tabs.current?.querySelector(`[data-tab="${next}"]`)?.focus()
   }
   return <main className="hp-contract hp-debt-admin">
-    <header className="hp-debt-heading"><h1>Công nợ & giao dịch</h1><p>Theo dõi từng hợp đồng và tra cứu giao dịch. Tự làm mới mỗi phút khi trang hiển thị.</p></header>
+    <header className="hp-debt-heading"><ManagementPageTitle>Công nợ & giao dịch</ManagementPageTitle><p>Theo dõi từng hợp đồng và tra cứu giao dịch. Tự làm mới mỗi phút khi trang hiển thị.</p></header>
     <DebtMetrics revision={revision}/>
     <section className="hp-debt-workspace" aria-label="Quản lý công nợ và giao dịch">
       <div className="hp-debt-navigation"><div className="hp-debt-tabs" role="tablist" aria-label="Nội dung công nợ" ref={tabs} onKeyDown={tabKeys}>

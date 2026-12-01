@@ -33,6 +33,8 @@ class GiayToSqliteSchema
         foreach ([...$base, ...$extra] as $query) {
             DB::statement(str_replace('"c1_fields"', '"giay_to_ho_so"', $query['query']), $query['bindings']);
         }
+        // Current document rows reference phien_ban_hien_tai_id; paths belong to versions only.
+        Schema::table('giay_to_ho_so', fn (Blueprint $table) => $table->dropColumn('duong_dan_file'));
         if ($school) {
             TruongSqliteSchema::createCheckedTable('yeu_cau_giay_to_truong', '2026_10_11_000004_create_yeu_cau_giay_to_truong_table.php');
             GiayToTruongSqliteSchema::versions();

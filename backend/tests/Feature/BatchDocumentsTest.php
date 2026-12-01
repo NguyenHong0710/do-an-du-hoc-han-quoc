@@ -39,7 +39,7 @@ class BatchDocumentsTest extends BatchDocumentsTestCase
         $this->assertFalse(QuyTrinhBuoc03::review($this->file)['hoan_thanh']);
         foreach(Storage::disk('ho_so_private')->allFiles() as $path)$this->assertTrue(Storage::disk('ho_so_private')->exists($path));
     }
-    public function test_batch_receipt_tracks_each_type_and_quantity_and_gates_translation(): void
+    public function test_batch_receipt_tracks_total_quantity_and_gates_translation(): void
     {
         $this->api('POST','/tai-scan-theo-lo',$this->uploads([1,2]),$this->student)->assertCreated();
         $this->api('PATCH','/duyet-theo-lo',$this->reviews([1,2]))->assertOk();
@@ -47,7 +47,7 @@ class BatchDocumentsTest extends BatchDocumentsTestCase
         $this->api('PATCH','/nhan-ban-theo-lo',['items'=>[$this->receipt(1,1),$this->receipt(2,1,'BAN_SAO_CONG_CHUNG')]])->assertOk();
         $this->assertTrue(TiepNhanGiayTo::paper(GiayToHoSo::find(1))['du_ban']);
         $this->assertFalse(TiepNhanGiayTo::paper(GiayToHoSo::find(2))['du_ban']);
-        $this->assertSame('BAN_SAO_CONG_CHUNG',DB::table('ban_giay_ho_so')->where('giay_to_ho_so_id',2)->value('loai_ban'));
+        $this->assertSame(1, GiayToHoSo::find(2)->so_ban_da_nhan);
         $this->api('PATCH','/dich-thuat-cong-chung',['items'=>[$this->revision(1),$this->revision(2)],'trang_thai'=>'PROCESSING'])->assertStatus(422);
         $this->assertNull(GiayToHoSo::find(1)->dich_thuat,'Failed second row rolls back first row.');
         $receipt=$this->receipt(2,2,'BAN_SAO_CONG_CHUNG');
@@ -60,6 +60,24 @@ class BatchDocumentsTest extends BatchDocumentsTestCase
         $this->api('PATCH','/dich-thuat-cong-chung',['items'=>[$this->revision(1),$this->revision(2)],'trang_thai'=>'PROCESSING'])->assertOk();
         $this->assertSame('PROCESSING',GiayToHoSo::find(1)->dich_thuat);
         $this->assertFalse(QuyTrinhBuoc03::review($this->file)['hoan_thanh']);
+    }
+    public function test_valid_copy_count_preserves_history_and_rejects_invalid_legacy_confirmation(): void
+    {
+        $this->api('POST','/tai-scan-theo-lo',$this->uploads([2]),$this->student)->assertCreated();
+        $this->api('PATCH','/duyet-theo-lo',$this->reviews([2]))->assertOk();
+        $this->api('PATCH','/nhan-ban-theo-lo',['items'=>[[...$this->receipt(2,1),'ban_giay_hop_le'=>false]]])->assertStatus(422);
+        $this->api('PATCH','/nhan-ban-theo-lo',['items'=>[$this->receipt(2,0)]])->assertOk();
+        $this->assertFalse(GiayToHoSo::find(2)->ban_giay_hop_le);
+        $this->api('PATCH','/nhan-ban-theo-lo',['items'=>[$this->receipt(2,1)]])->assertOk();
+        $this->assertTrue(GiayToHoSo::find(2)->ban_giay_hop_le);
+        $this->assertFalse(TiepNhanGiayTo::paper(GiayToHoSo::find(2))['du_ban']);
+        $history=DB::table('lich_su_giay_to')->orderBy('id')->get()->toArray();
+        $this->api('PATCH','/nhan-ban-theo-lo',['items'=>[$this->receipt(2,0)]])->assertStatus(422);
+        $this->api('PATCH','/dich-thuat-cong-chung',['items'=>[$this->revision(2)],'trang_thai'=>'COMPLETED'])->assertStatus(422);
+        $this->api('PATCH','/nhan-ban-theo-lo',['items'=>[$this->receipt(2,2)]],$this->admin)->assertOk();
+        $this->assertTrue(TiepNhanGiayTo::paper(GiayToHoSo::find(2))['du_ban']);
+        $this->assertNull(GiayToHoSo::find(2)->dich_thuat);
+        $this->assertEquals($history,DB::table('lich_su_giay_to')->where('id','<=',end($history)->id)->orderBy('id')->get()->toArray());
     }
     public function test_permission_checks_apply_to_every_batch_api_and_document(): void
     {
@@ -119,21 +137,16 @@ class BatchDocumentsTest extends BatchDocumentsTestCase
         $this->assertSame($history,DB::table('lich_su_giay_to')->count());
         $this->assertSame('NOT_SUBMITTED',GiayToHoSo::find(3)->trang_thai);
     }
-    public function test_copy_requirements_and_original_type_are_enforced_without_discarding_history(): void
+    public function test_total_receipt_requires_validity_before_translation(): void
     {
-        $this->api('POST','/tai-scan-theo-lo',$this->uploads([1,2]),$this->student)->assertCreated();
-        $this->api('PATCH','/duyet-theo-lo',$this->reviews([1,2]))->assertOk();
-        $this->api('PATCH','/nhan-ban-theo-lo',['items'=>[$this->receipt(1,1,'BAN_SAO')]])->assertOk();
-        $this->api('PATCH','/dich-thuat-cong-chung',['items'=>[$this->revision(1)],'trang_thai'=>'PROCESSING'])->assertStatus(422);
-        $copies=[['loai_ban'=>'BAN_GOC','so_can_nop'=>1,'so_da_nhan'=>0],['loai_ban'=>'BAN_SAO_CONG_CHUNG','so_can_nop'=>1,'so_da_nhan'=>2]];
-        $this->api('PATCH','/nhan-ban-theo-lo',['items'=>[[...$this->revision(2),'ban_giay_hop_le'=>true,'ban_giay'=>$copies]]])->assertOk();
-        $this->assertFalse(TiepNhanGiayTo::paper(GiayToHoSo::find(2))['du_ban'],'Total two cannot replace the missing original.');
-        $copies[0]['so_da_nhan']=1;
-        $this->api('PATCH','/nhan-ban-theo-lo',['items'=>[[...$this->revision(2),'ban_giay_hop_le'=>true,'ban_giay'=>$copies]]])->assertOk();
-        $this->assertTrue(TiepNhanGiayTo::paper(GiayToHoSo::find(2))['du_ban']);
-        $copies[1]['so_da_nhan']=1;
-        $this->api('PATCH','/nhan-ban-theo-lo',['items'=>[[...$this->revision(2),'ban_giay_hop_le'=>true,'ban_giay'=>$copies]]])->assertStatus(422);
-        $this->assertSame(3,GiayToHoSo::find(2)->so_ban_da_nhan);
+        $this->api('POST','/tai-scan-theo-lo',$this->uploads([1]),$this->student)->assertCreated();
+        $this->api('PATCH','/duyet-theo-lo',$this->reviews([1]))->assertOk();
+        $receipt=$this->receipt(1,1);$receipt['ban_giay_hop_le']=false;
+        $this->api('PATCH','/nhan-ban-theo-lo',['items'=>[$receipt]])->assertUnprocessable();
+        $this->api('PATCH','/dich-thuat-cong-chung',['items'=>[$this->revision(1)],'trang_thai'=>'PROCESSING'])->assertUnprocessable();
+        $this->api('PATCH','/nhan-ban-theo-lo',['items'=>[$this->receipt(1,1)]])->assertOk();
+        $this->api('PATCH','/dich-thuat-cong-chung',['items'=>[$this->revision(1)],'trang_thai'=>'PROCESSING'])->assertOk();
+        $this->assertSame(1,GiayToHoSo::find(1)->so_ban_da_nhan);
     }
     public function test_scan_approval_does_not_bypass_translation_yellow_then_purple_or_final_guards(): void
     {

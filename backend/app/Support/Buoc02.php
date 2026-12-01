@@ -7,7 +7,6 @@ use App\Models\ChuongTrinhTruong;
 use App\Models\HoSoDuHoc;
 use App\Models\NguoiDung;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 class Buoc02
 {
@@ -16,9 +15,9 @@ class Buoc02
 
     public static function ready(): bool
     {
-        return Schema::hasColumns('dang_ky_truong', self::FIELDS)
-            && Schema::hasColumns('lich_su_tien_do_ho_so', ['su_kien', 'chi_tiet_truoc', 'chi_tiet_sau'])
-            && Schema::hasColumn('tien_do_ho_so', 'phien_ban');
+        return RequestSchema::remember(__METHOD__, fn () => RequestSchema::hasColumns('dang_ky_truong', self::FIELDS)
+            && RequestSchema::hasColumns('lich_su_tien_do_ho_so', ['su_kien', 'chi_tiet_truoc', 'chi_tiet_sau'])
+            && RequestSchema::hasColumn('tien_do_ho_so', 'phien_ban'));
     }
 
     public static function requireReady(): void

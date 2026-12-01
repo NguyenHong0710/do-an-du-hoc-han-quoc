@@ -9,7 +9,7 @@ function fitInput(field) {
   field.style.height = Math.min(field.scrollHeight, 96) + 'px'
 }
 
-export default function ChatComposer({ value, onChange, onSubmit, inputRef, busy = false }) {
+export default function ChatComposer({ value, onChange, onSubmit, inputRef, busy = false, placeholder = 'Bạn muốn tìm hiểu điều gì?' }) {
   const id = useId()
   useLayoutEffect(() => {
     fitInput(inputRef.current)
@@ -34,7 +34,7 @@ export default function ChatComposer({ value, onChange, onSubmit, inputRef, busy
   return <form className="hp-ai-composer" onSubmit={submit}>
     <label className="hp-ai-sr-only" htmlFor={id}>Câu hỏi của bạn</label>
     <div className="hp-ai-compose-row">
-      <textarea ref={inputRef} id={id} value={value} maxLength={MAX_CHAT_LENGTH} rows={1} disabled={busy} aria-describedby={id + '-help'} placeholder="Bạn muốn tìm hiểu điều gì?" onChange={event => onChange(event.target.value)} onKeyDown={event => {
+      <textarea ref={inputRef} id={id} value={value} maxLength={MAX_CHAT_LENGTH} rows={1} disabled={busy} aria-describedby={id + '-help'} placeholder={placeholder} onChange={event => onChange(event.target.value)} onKeyDown={event => {
         if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); submit(event) }
       }}/>
       <button type="submit" disabled={!value.trim() || value.length > MAX_CHAT_LENGTH || busy} aria-label="Gửi câu hỏi" title="Gửi câu hỏi"><ChatIcon name="send"/></button>

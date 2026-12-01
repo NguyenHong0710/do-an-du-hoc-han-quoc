@@ -369,6 +369,8 @@ class AdminNhanVienTest extends TestCase
         $token = $this->adminToken();
         $staff = $this->staff();
         $hash = $staff->nguoiDung->password;
+        $staffToken = app('tymon.jwt')->fromUser($staff->nguoiDung);
+        $session = \App\Support\PhienJwt::hienTai($staff->nguoi_dung_id);
         NhanVien::updating(function () {
             throw new RuntimeException('Simulated employee update failure');
         });
@@ -386,5 +388,53 @@ class AdminNhanVienTest extends TestCase
         $this->assertSame($staff->nguoiDung->email, $staff->nguoiDung->fresh()->email);
         $this->assertSame($hash, $staff->nguoiDung->fresh()->password);
         $this->assertSame($staff->ho_ten, $staff->fresh()->ho_ten);
+        $this->assertSame($session, \App\Support\PhienJwt::hienTai($staff->nguoi_dung_id));
+        $this->callApi('GET', '/api/me', [], $staffToken)->assertOk();
+    }
+
+    public function test_password_reset_revokes_all_old_staff_sessions_only_after_valid_save(): void
+    {
+        $admin=$this->adminToken();$staff=$this->staff();
+        $tokens=[app('tymon.jwt')->fromUser($staff->nguoiDung),app('tymon.jwt')->fromUser($staff->nguoiDung)];
+        $other=app('tymon.jwt')->fromUser($this->staff()->nguoiDung);
+        $this->callApi('PUT',self::URL.'/'.$staff->id,['password'=>'bad'],$admin)->assertUnprocessable();
+        foreach($tokens as $token)$this->callApi('GET','/api/me',[],$token)->assertOk();
+        foreach([[],['password'=>null],['password'=>''],['ghi_chu'=>'Chỉ cập nhật ghi chú']] as $input) {
+            $this->callApi('PUT',self::URL.'/'.$staff->id,$input,$admin)->assertOk();
+            foreach($tokens as $token)$this->callApi('GET','/api/me',[],$token)->assertOk();
+        }
+        $this->callApi('PUT',self::URL.'/'.$staff->id,['password'=>'MatKhauMoi@123'],$admin)->assertOk();
+        foreach($tokens as $token)$this->callApi('GET','/api/me',[],$token)->assertUnauthorized();
+        foreach([$admin,$other] as $token)$this->callApi('GET','/api/me',[],$token)->assertOk();
+        $this->assertTrue(Hash::check('MatKhauMoi@123',$staff->nguoiDung->fresh()->password));
+        $this->callApi('POST','/api/login',['email'=>$staff->nguoiDung->email,'password'=>'MatKhauTest@123'])->assertUnauthorized();
+        $new=$this->callApi('POST','/api/login',['email'=>$staff->nguoiDung->email,'password'=>'MatKhauMoi@123'])->assertOk()->json('data.token');
+        $this->callApi('GET','/api/me',[],$new)->assertOk()->assertJsonPath('data.nguoi_dung.id',$staff->nguoi_dung_id);
+        foreach($tokens as $token)$this->callApi('GET','/api/me',[],$token)->assertUnauthorized();
+    }
+
+    public static function revocationFailures(): array { return ['false'=>[false],'exception'=>[true]]; }
+
+    #[DataProvider('revocationFailures')]
+    public function test_revocation_failure_rolls_back_password_and_employee_changes(bool $throws): void
+    {
+        $admin=$this->adminToken();$staff=$this->staff();$old=app('tymon.jwt')->fromUser($staff->nguoiDung);
+        $hash=$staff->nguoiDung->password;$version=\App\Support\PhienJwt::hienTai($staff->nguoi_dung_id);
+        $store=\Illuminate\Support\Facades\Cache::store(config('jwt.cache_store'));
+        $mock=\Mockery::mock($store)->makePartial();
+        $failure=$mock->shouldReceive('forever')->once()->with('jwt:phien:'.$staff->nguoi_dung_id,\Mockery::type('string'));
+        if($throws)$failure->andThrow(new RuntimeException('Simulated session cache failure'));else $failure->andReturn(false);
+        \Illuminate\Support\Facades\Cache::shouldReceive('store')->with(config('jwt.cache_store'))->andReturn($mock);
+        $this->withoutExceptionHandling();
+        try {
+            $this->callApi('PUT',self::URL.'/'.$staff->id,['password'=>'MatKhauMoi@123','ho_ten'=>'Tên mới'],$admin);
+            $this->fail('Reset must fail when session revocation fails.');
+        } catch(RuntimeException $e) {
+            $this->assertSame($throws?'Simulated session cache failure':'Không thể thu hồi phiên đăng nhập.',$e->getMessage());
+        }
+        $this->assertSame($hash,$staff->nguoiDung->fresh()->password);
+        $this->assertSame($staff->ho_ten,$staff->fresh()->ho_ten);
+        $this->assertSame($version,\App\Support\PhienJwt::hienTai($staff->nguoi_dung_id));
+        $this->callApi('GET','/api/me',[],$old)->assertOk();
     }
 }

@@ -44,7 +44,15 @@
   --bs-primary-rgb: var(--brand-primary-rgb);
   --bs-body-color: var(--ink);
   --bs-body-bg: var(--canvas);
-  --bs-body-font-family: Arial, Helvetica, sans-serif;
+  --hp-font-sans: 'Segoe UI', 'Noto Sans', 'Noto Sans KR', 'Malgun Gothic', 'Apple SD Gothic Neo', system-ui, sans-serif;
+  --bs-body-font-family: var(--hp-font-sans);
+  --hp-text-page: clamp(28px, 2.2vw, 32px);
+  --hp-text-section: clamp(22px, 1.8vw, 24px);
+  --hp-text-card: 19px;
+  --hp-text-body: 16px;
+  --hp-text-control: 15px;
+  --hp-text-note: 14px;
+  --hp-text-caption: 13px;
   --bs-link-color: var(--brand-primary);
   --bs-link-color-rgb: var(--brand-primary-rgb);
   --bs-link-hover-color: var(--brand-primary-hover);

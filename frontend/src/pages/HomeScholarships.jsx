@@ -1,5 +1,5 @@
-import { Link } from 'react-router-dom'
 import { homeContent } from './homeContent.js'
+import { homeMedia } from './homeMedia.js'
 
 function OfferIcon({ name }) {
   const shapes = {
@@ -13,22 +13,28 @@ function OfferIcon({ name }) {
   return <svg className="hp-offer-icon" viewBox="0 0 30 30" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{shapes[name]}</svg>
 }
 
+function Offer({ offer }) {
+  return <article className={'hp-offer-card hp-offer-' + offer.id}>
+      <div className="hp-offer-heading">
+        <span className="hp-offer-symbol"><OfferIcon name={offer.id} /></span>
+        <div>{offer.id === 'registration' && <span className="hp-offer-badge">Nổi bật</span>}<h3>{offer.title}</h3></div>
+      </div>
+      <p className="hp-offer-copy">{offer.before}{offer.amount && <span className="hp-offer-value"><strong>{offer.amount}{offer.after === '.' && offer.after}</strong></span>}{offer.after !== '.' && offer.after}</p>
+    </article>
+}
+
 export default function HomeScholarships() {
   const order = ['registration', 'gpa', 'topik', 'language', 'friend', 'flight']
   const offers = [...homeContent.scholarships.items].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
-
   return <section className="hp-section hp-opportunities" aria-labelledby="hp-scholarships-title"><div className="container">
     <div className="hp-offer-intro">
       <p className="hp-kicker">03 / HỌC BỔNG &amp; ƯU ĐÃI</p>
       <h2 id="hp-scholarships-title">Đặc quyền dành riêng cho học viên HP</h2>
     </div>
-    <div className="hp-offer-orbit">{offers.map(offer => <article key={offer.id} className={'hp-offer-card hp-offer-' + offer.id}>
-      <div className="hp-offer-heading">
-        <span className="hp-offer-symbol"><OfferIcon name={offer.id} /></span>
-        <div>{offer.id === 'registration' && <span className="hp-offer-badge">Nổi bật</span>}<h3>{offer.title}</h3></div>
-      </div>
-      <p>{offer.before}{offer.amount && <span className="hp-offer-value"><strong>{offer.amount}</strong>{offer.after === '.' && offer.after}</span>}{offer.after !== '.' && offer.after}</p>
-    </article>)}</div>
-    <div className="hp-offer-source"><p>{homeContent.scholarships.notice}</p><Link className="hp-text-link" to="/lien-he">Xác nhận ưu đãi với HP <span aria-hidden="true">↗</span></Link></div>
+    <div className="hp-offer-feature">
+      <figure className="hp-offer-photo"><img src={homeMedia.scholarships.src} alt={homeMedia.scholarships.alt} loading="lazy" decoding="async" /></figure>
+      {offers.filter(offer => offer.id === 'registration').map(offer => <Offer key={offer.id} offer={offer} />)}
+    </div>
+    <div className="hp-offer-orbit">{offers.filter(offer => offer.id !== 'registration').map(offer => <Offer key={offer.id} offer={offer} />)}</div>
   </div></section>
 }

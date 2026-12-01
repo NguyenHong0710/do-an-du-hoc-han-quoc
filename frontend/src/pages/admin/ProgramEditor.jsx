@@ -1,3 +1,4 @@
+import ManagementPageTitle from '../../components/ManagementPageTitle.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import api from '../../api/client.js'
@@ -42,7 +43,7 @@ function ProgramLoader({ schoolId, id }) {
   return <section className="school-admin program-admin hp-program-editor-page">
     <header className="hp-program-editor-heading">
       <Link to={path} className="program-back">← Danh sách chương trình</Link>
-      <h1>{id ? 'Sửa chương trình tuyển sinh' : 'Thêm chương trình tuyển sinh'}</h1>
+      <ManagementPageTitle>{id ? 'Sửa chương trình tuyển sinh' : 'Thêm chương trình tuyển sinh'}</ManagementPageTitle>
       {data && <p className="program-school-name">{data.school.ten_truong}</p>}
     </header>
     {error ? <div className="alert alert-danger" role="alert">{error} <button type="button" className="btn btn-link btn-sm" onClick={() => { setError(''); setRevision((value) => value + 1) }}>Thử lại</button></div>

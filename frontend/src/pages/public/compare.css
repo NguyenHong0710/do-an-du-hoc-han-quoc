@@ -44,5 +44,14 @@ main:has(> .school-compare-page) { width: 100%; max-width: 100%; min-width: 0; }
   .school-compare-controls { padding: 18px; }
   .school-compare-actions { flex-direction: column; align-items: flex-start; gap: 10px; }
   .school-compare-table th, .school-compare-table td { padding: 12px; width: 240px; }
-  .school-compare-table tr > :first-child:not([colspan]) { width: 125px; }
+  .school-compare-table tr > :first-child:not([colspan]) { width: 125px; position:static; }
 }
+
+/* Keep long comparisons scrollable without widening the page. */
+.school-compare-page .school-compare-scroll { position:relative; height:auto; max-height:70dvh; overflow:auto; overscroll-behavior:contain; padding-bottom:1px; }
+.school-compare-page .school-compare-actions { margin:16px 0; }
+.school-compare-page .school-compare-controls { padding:16px; margin-bottom:16px; }
+.school-compare-page .school-compare-table :is(th,td) { padding:10px 14px; line-height:1.5; white-space:normal; }
+.school-compare-page .school-compare-table .public-school-image { height:112px; min-height:0; aspect-ratio:auto; object-fit:cover; }
+.school-compare-page .school-compare-table thead h2 { margin:10px 0 6px; }
+.school-compare-page .school-compare-table thead p { margin-bottom:6px; }

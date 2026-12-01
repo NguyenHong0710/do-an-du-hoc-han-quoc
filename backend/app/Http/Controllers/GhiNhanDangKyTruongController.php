@@ -76,8 +76,8 @@ class GhiNhanDangKyTruongController extends Controller
             if ($row->trang_thai === 'CHUAN_BI') {
                 app(\App\Support\DieuKienNopSauBuoc03::class)->check($file, $data['ngay_nop']);
                 app(\App\Support\DieuKienNopBuoc02::class)->check($file, $row, $data['ngay_nop'], $data['ly_do'] ?? null, !$statusOnly, (bool) ($data['xac_nhan_ngoai_lich'] ?? false), !$statusOnly);
-                $clean = collect($row->only(['ngay_nop', 'chot_giay_to_luc', 'nguoi_chot_giay_to_id', 'ngay_phong_van', 'ngay_ket_qua', 'noi_dung_ket_qua', 'ngay_rut', 'ly_do_rut']))->every(fn ($v) => $v === null);
-                if (! $clean || $row->lanNop()->exists()) {
+                $clean = collect($row->only(['ngay_nop', 'ngay_phong_van', 'ngay_ket_qua', 'noi_dung_ket_qua', 'ngay_rut', 'ly_do_rut']))->every(fn ($v) => $v === null);
+                if (! $clean) {
                     QuyenDangKyTruong::loi('Đăng ký đã có thông tin nộp/kết quả cần rà soát. Không ghi đè dữ liệu hiện có.');
                 }
                 $submitted = CarbonImmutable::parse($data['ngay_nop'])->utc();

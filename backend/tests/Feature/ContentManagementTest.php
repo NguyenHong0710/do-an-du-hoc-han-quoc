@@ -14,7 +14,7 @@ class ContentManagementTest extends TestCase
         parent::setUp();
         $this->assertSame('sqlite', DB::connection()->getDriverName());
         $this->assertSame(':memory:', DB::connection()->getDatabaseName());
-        foreach (['2026_09_18_000001_create_nguoi_dung_table.php', '2026_09_18_000017_create_danh_muc_tin_table.php',
+        foreach (['2026_09_18_000001_create_nguoi_dung_table.php',
             '2026_09_18_000019_create_dich_vu_table.php', '2026_10_15_000002_create_noi_dung_trang_table.php'] as $file) {
             (require database_path('migrations/'.$file))->up();
         }
@@ -60,40 +60,29 @@ class ContentManagementTest extends TestCase
         $this->assertDatabaseCount('noi_dung_trang', 2);
     }
 
-    public function test_category_name_is_unique_on_create_and_update_but_allows_its_own_name(): void
+    public function test_retired_category_routes_are_absent(): void
     {
         $admin = $this->token();
-        $first = $this->api('POST', '/noi-dung/danh-muc-tin', ['ten_danh_muc' => 'Danh mục A', 'duong_dan' => 'danh-muc-a', 'mo_ta' => null], $admin)->assertCreated()->json('data.id');
-        $second = $this->api('POST', '/noi-dung/danh-muc-tin', ['ten_danh_muc' => 'Danh mục B', 'duong_dan' => 'danh-muc-b', 'mo_ta' => null], $admin)->assertCreated()->json('data.id');
-        $this->api('POST', '/noi-dung/danh-muc-tin', ['ten_danh_muc' => 'Danh mục A', 'duong_dan' => 'duong-dan-khac'], $admin)
-            ->assertUnprocessable()->assertJsonValidationErrors('ten_danh_muc');
-        $this->api('PUT', '/noi-dung/danh-muc-tin/'.$second, ['ten_danh_muc' => 'Danh mục A'], $admin)
-            ->assertUnprocessable()->assertJsonValidationErrors('ten_danh_muc');
-        $this->api('PUT', '/noi-dung/danh-muc-tin/'.$first, ['ten_danh_muc' => 'Danh mục A', 'mo_ta' => null], $admin)
-            ->assertOk()->assertJsonPath('data.mo_ta', null);
-        $this->api('PUT', '/noi-dung/danh-muc-tin/'.$second, ['ten_danh_muc' => 'Danh mục B đã sửa', 'mo_ta' => null], $admin)->assertOk();
-        $this->assertDatabaseHas('danh_muc_tin', ['id' => $first, 'ten_danh_muc' => 'Danh mục A', 'mo_ta' => null]);
-        $this->assertDatabaseHas('danh_muc_tin', ['id' => $second, 'ten_danh_muc' => 'Danh mục B đã sửa', 'mo_ta' => null]);
-        $this->assertDatabaseCount('danh_muc_tin', 2);
+        $this->api('GET', '/public/danh-muc-tin')->assertNotFound();
+        $this->api('POST', '/noi-dung/danh-muc-tin', [], $admin)->assertNotFound();
     }
 
     public function test_service_and_news_pagination_nullable_edits_and_empty_last_page(): void
     {
         $admin = $this->token();
-        $category = $this->api('POST', '/noi-dung/danh-muc-tin', ['ten_danh_muc' => 'Tin du học', 'duong_dan' => 'tin-du-hoc'], $admin)->assertCreated()->json('data.id');
         foreach (['dich-vu', 'tin-tuc'] as $module) {
             $path = '/noi-dung/'.$module;
             $this->api('GET', $path, [], $admin)->assertOk()->assertJsonCount(0, 'data.items')->assertJsonPath('data.pagination.total', 0);
             $ids = [];
             for ($i = 1; $i <= 16; $i++) {
                 $payload = ['duong_dan' => 'bai-'.$i, 'tom_tat' => null, 'noi_dung' => 'Nội dung '.$i];
-                $payload += $module === 'dich-vu' ? ['ten_dich_vu' => 'Dịch vụ '.$i] : ['tieu_de' => 'Bài '.$i, 'danh_muc_tin_id' => $category];
+                $payload += $module === 'dich-vu' ? ['ten_dich_vu' => 'Dịch vụ '.$i] : ['tieu_de' => 'Bài '.$i];
                 $ids[] = $this->api('POST', $path, $payload, $admin)->assertCreated()->json('data.id');
             }
             $firstPage = $this->api('GET', $path.'?page=1', [], $admin)->assertOk()->assertJsonCount(15, 'data.items')->assertJsonPath('data.pagination.last_page', 2);
             $secondPage = $this->api('GET', $path.'?page=2', [], $admin)->assertOk()->assertJsonCount(1, 'data.items')->assertJsonPath('data.pagination.total', 16);
             $this->assertEmpty(array_intersect(array_column($firstPage->json('data.items'), 'id'), array_column($secondPage->json('data.items'), 'id')));
-            $this->api('PUT', $path.'/'.$ids[1], ['noi_dung' => 'Sửa bản ghi B', 'tom_tat' => null], $admin)->assertOk()->assertJsonPath('data.tom_tat', null);
+            $this->api('PUT', $path.'/'.$ids[1], ['noi_dung' => 'Sửa bản ghi B', 'tom_tat' => null], $admin)->assertOk()->assertJsonPath('data.tom_tat', $module === 'tin-tuc' ? 'Sửa bản ghi B' : null);
             $this->api('GET', $path.'/'.$ids[0], [], $admin)->assertOk()->assertJsonPath('data.noi_dung', 'Nội dung 1');
             $this->api('GET', $path.'/'.$ids[1], [], $admin)->assertOk()->assertJsonPath('data.noi_dung', 'Sửa bản ghi B');
             $this->api('DELETE', $path.'/'.$secondPage->json('data.items.0.id'), [], $admin)->assertOk();
@@ -125,7 +114,7 @@ class ContentManagementTest extends TestCase
         foreach ([null, 'STAFF', 'STUDENT'] as $role) {
             $token = $role ? $this->token($role) : null;
             $status = $role ? 403 : 401;
-            foreach (['trang', 'dich-vu', 'danh-muc-tin', 'tin-tuc'] as $module) {
+            foreach (['trang', 'dich-vu', 'tin-tuc'] as $module) {
                 $path = '/noi-dung/'.$module;
                 foreach ([['GET', $path], ['GET', $path.'/1'], ['POST', $path], ['PUT', $path.'/1']] as [$method, $url]) {
                     $this->api($method, $url, [], $token)->assertStatus($status);
@@ -136,7 +125,7 @@ class ContentManagementTest extends TestCase
                 $this->api('GET', '/noi-dung/trang/theo-ma/'.$code, [], $token)->assertStatus($status);
             }
         }
-        foreach (['noi_dung_trang', 'dich_vu', 'danh_muc_tin', 'tin_tuc'] as $table) $this->assertDatabaseCount($table, 0);
+        foreach (['noi_dung_trang', 'dich_vu', 'tin_tuc'] as $table) $this->assertDatabaseCount($table, 0);
     }
 
     public function test_page_content_is_admin_only_and_public_only_reads_published_rows(): void
@@ -164,12 +153,10 @@ class ContentManagementTest extends TestCase
         $this->api('DELETE', '/noi-dung/dich-vu/'.$id, [], $this->token('STAFF'))->assertForbidden();
     }
 
-    public function test_news_publishes_without_manual_time_or_active_category(): void
+    public function test_news_publishes_without_manual_time_or_category(): void
     {
         $admin = $this->token();
-        $category = $this->api('POST', '/noi-dung/danh-muc-tin', ['ten_danh_muc' => 'Du học', 'duong_dan' => 'du-hoc'], $admin)->assertCreated();
-        $categoryId = $category->json('data.id');
-        $payload = ['danh_muc_tin_id' => $categoryId, 'tieu_de' => 'Thông tin mới', 'duong_dan' => 'thong-tin-moi', 'noi_dung' => 'Nội dung bài'];
+        $payload = ['tieu_de' => 'Thông tin mới', 'duong_dan' => 'thong-tin-moi', 'noi_dung' => 'Nội dung bài'];
         $created = $this->api('POST', '/noi-dung/tin-tuc', $payload, $admin)->assertCreated();
         $id = $created->json('data.id');
         $this->api('GET', '/public/tin-tuc')->assertOk()->assertJsonCount(0, 'data.items');
@@ -177,8 +164,6 @@ class ContentManagementTest extends TestCase
         $this->api('PUT', '/noi-dung/tin-tuc/'.$id, ['trang_thai' => 'CONG_KHAI', 'xuat_ban_luc' => now()->subMinute()->format('Y-m-d H:i:s')], $admin)->assertOk();
         $this->api('GET', '/public/tin-tuc')->assertOk()->assertJsonPath('data.items.0.duong_dan', 'thong-tin-moi')->assertJsonMissingPath('data.items.0.nguoi_tao_id');
         $this->api('GET', '/public/tin-tuc/thong-tin-moi')->assertOk()->assertJsonPath('data.tieu_de', 'Thông tin mới')->assertJsonMissingPath('data.nguoi_tao_id');
-        $this->api('PUT', '/noi-dung/danh-muc-tin/'.$categoryId, ['trang_thai' => 'NGUNG_HOAT_DONG'], $admin)->assertOk();
         $this->api('GET', '/public/tin-tuc')->assertOk()->assertJsonCount(1, 'data.items');
-        $this->api('DELETE', '/noi-dung/danh-muc-tin/'.$categoryId, [], $admin)->assertConflict();
     }
 }

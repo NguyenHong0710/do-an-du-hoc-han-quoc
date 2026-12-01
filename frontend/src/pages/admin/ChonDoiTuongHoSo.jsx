@@ -9,7 +9,7 @@ export default function ChonDoiTuongHoSo({ kind, value, onChange, error, disable
   const [query, setQuery] = useState({ search: '', page: 1, revision: 0 })
   return <div className="ho-so-picker">
     <label className="form-label" htmlFor={`${kind}-search`}>Tìm {label.toLowerCase()}</label>
-    <div className="ho-so-actions">
+    <div className="ho-so-actions ho-so-picker-search">
       <input id={`${kind}-search`} className="form-control" value={search} maxLength={255} disabled={disabled} placeholder={staff ? 'Tên, mã nhân viên hoặc email' : 'Tên, email hoặc số điện thoại'} onChange={(event) => setSearch(event.target.value)} />
       <button type="button" className="btn btn-outline-primary" disabled={disabled} onClick={() => setQuery({ search: search.trim(), page: 1, revision: query.revision + 1 })}>Tìm</button>
     </div>
@@ -42,9 +42,9 @@ function Options({ staff, label, kind, value, onChange, error, disabled, query, 
     {error && <div id={`${kind}-error`} className="invalid-feedback d-block">{error[0]}</div>}
     {!result && !failure && <p role="status" className="form-text">Đang tải danh sách…</p>}
     {failure && <p className="text-danger" role="alert">{failure} <button type="button" className="btn btn-link btn-sm" disabled={disabled} onClick={() => setQuery({ ...query, revision: query.revision + 1 })}>Thử lại</button></p>}
-    {result && <div className="ho-so-actions mt-2"><span className="small text-muted">{result.pagination.total} kết quả · Trang {result.pagination.current_page}/{result.pagination.last_page}</span>
-      <button type="button" className="btn btn-outline-primary btn-sm" disabled={disabled || query.page <= 1} onClick={() => setQuery({ ...query, page: query.page - 1 })}>Trước</button>
-      <button type="button" className="btn btn-outline-primary btn-sm" disabled={disabled || query.page >= result.pagination.last_page} onClick={() => setQuery({ ...query, page: query.page + 1 })}>Sau</button>
+    {result && <div className="ho-so-actions ho-so-picker-results"><span className="small text-muted">{result.pagination.total} kết quả{result.pagination.last_page > 1 && <> · Trang {result.pagination.current_page}/{result.pagination.last_page}</>}</span>
+      {result.pagination.last_page > 1 && <><button type="button" className="btn btn-outline-primary btn-sm" disabled={disabled || query.page <= 1} onClick={() => setQuery({ ...query, page: query.page - 1 })}>Trước</button>
+      <button type="button" className="btn btn-outline-primary btn-sm" disabled={disabled || query.page >= result.pagination.last_page} onClick={() => setQuery({ ...query, page: query.page + 1 })}>Sau</button></>}
     </div>}
   </>
 }

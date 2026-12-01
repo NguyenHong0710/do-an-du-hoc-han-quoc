@@ -2,14 +2,13 @@
 
 namespace App\Support;
 
-use Illuminate\Support\Facades\Schema;
 
-/** Shared intake projection; legacy rows remain available as evidence, never rewritten. */
+/** Paper intake uses the totals recorded on each document. */
 class TiepNhanGiayTo
 {
     public static function ready(): bool
     {
-        return Schema::hasColumns('giay_to_ho_so', ['so_ban_can_nop', 'so_ban_da_nhan', 'huong_dan_nop', 'ban_giay_hop_le', 'yeu_cau_nop_luc', 'yeu_cau_nop_nguon']);
+        return RequestSchema::remember(__METHOD__, fn () => RequestSchema::hasColumns('giay_to_ho_so', ['so_ban_can_nop', 'so_ban_da_nhan', 'huong_dan_nop', 'ban_giay_hop_le', 'yeu_cau_nop_luc', 'yeu_cau_nop_nguon']));
     }
 
     public static function requireReady(): void
@@ -25,32 +24,12 @@ class TiepNhanGiayTo
 
     public static function paper($doc): array
     {
-        $legacy = $doc->banGiay()->where('ap_dung', true)->orderBy('id')->sharedLock()->get();
-        $one = $legacy->count() === 1 ? $legacy->first() : null;
-        $required = $doc->so_ban_can_nop ?? $one?->so_can_nop;
-        $received = $doc->so_ban_da_nhan ?? $one?->so_da_nhan;
-        $valid = $doc->ban_giay_hop_le;
-        // The former single-document form confirmed a total and validity without
-        // updating copy rows. Honour that recorded receipt, not stale copy counts.
-        // Typed batch receipts keep enforcing every per-type requirement.
-        $receipt = $doc->lichSu()->where('su_kien', 'NHAN_BAN')->latest('id')->sharedLock()->first();
-        $after = $receipt?->chi_tiet_sau['yeu_cau'] ?? [];
-        $before = $receipt?->chi_tiet_truoc['yeu_cau'] ?? [];
-        $confirmedTotal = $valid === true && $doc->so_ban_da_nhan !== null
-            && ($legacy->isEmpty() || $legacy->sum('so_da_nhan') !== $received)
-            && ($after['so_ban_da_nhan'] ?? null) === $received && ($after['ban_giay_hop_le'] ?? null) === true
-            && !($after['tiep_nhan_theo_lo'] ?? false)
-            && (!array_key_exists('ban_giay', $after) || ($before['ban_giay'] ?? []) === $after['ban_giay']);
-        $enough = $required !== null && ($required === 0 || ($received !== null && $received >= $required))
-            && ($confirmedTotal || $legacy->every(fn ($copy) => $copy->so_can_nop === null || ($copy->so_da_nhan ?? 0) >= $copy->so_can_nop));
+        $required = $doc->so_ban_can_nop;
+        $received = $doc->so_ban_da_nhan;
+        $enough = $required !== null && ($required === 0 || ($received !== null && $received >= $required));
         return ['so_ban_can_nop' => $required, 'so_ban_da_nhan' => $received,
-            'huong_dan_nop' => $doc->huong_dan_nop ?? ($one?->loai_ban ?? ''), 'ban_giay_hop_le' => $valid,
-            'du_ban' => $enough,
-            'xac_nhan_theo_tong' => $confirmedTotal && $legacy->isNotEmpty(),
-            'ban_giay' => $legacy->map(fn ($r) => $r->only(['loai_ban', 'so_can_nop', 'so_da_nhan']))->all(),
-            'dung_loai_xu_ly' => $confirmedTotal || $legacy->isEmpty() || $legacy->contains(fn ($r) => ($r->so_da_nhan ?? 0) > 0 && in_array($r->loai_ban, ['BAN_GOC', 'BAN_SAO_CONG_CHUNG', 'Bản gốc', 'Bản sao công chứng', 'Bản sao chứng thực', 'Bản công chứng'], true)),
-            'can_ra_soat_ban_cu' => !$confirmedTotal && $doc->so_ban_da_nhan === null && $legacy->count() > 1,
-            'ban_cu' => $legacy->map(fn ($r) => $r->only(['loai_ban', 'so_can_nop', 'so_da_nhan']))->all()];
+            'huong_dan_nop' => $doc->huong_dan_nop ?? '', 'ban_giay_hop_le' => $doc->ban_giay_hop_le,
+            'du_ban' => $enough];
     }
 
     public static function requestSource($doc): string
@@ -64,9 +43,9 @@ class TiepNhanGiayTo
         return $doc->yeu_cau_nop === true; // Saving the checklist is the scan submission request.
     }
 
-    public static function paperRequested($doc): bool
+    public static function paperRequested($doc, ?DocumentHistoryBatch $history = null): bool
     {
-        $event = $doc->lichSu()->where('su_kien', 'YEU_CAU_BAN_GIAY')->latest('id')->sharedLock()->first();
+        $event = $history ? $history->paperRequest($doc) : $doc->lichSu()->where('su_kien', 'YEU_CAU_BAN_GIAY')->latest('id')->sharedLock()->first();
         if ($event) {
             $paper = self::paper($doc);
             $request = $event->chi_tiet_sau['yeu_cau'] ?? [];
@@ -99,11 +78,11 @@ class TiepNhanGiayTo
         return null;
     }
 
-    public static function view($doc): array
+    public static function view($doc, ?DocumentHistoryBatch $history = null): array
     {
         $paper = self::paper($doc);$requested = self::requested($doc);
         $scan = XacNhanDanhSachGiayTo::classify($doc)['nhom'] === 'DAT';
-        $paperRequested = self::paperRequested($doc);
+        $paperRequested = self::paperRequested($doc, $history);
         $complete = $scan && $paper['du_ban'] && ($paper['so_ban_can_nop'] === 0 || $paper['ban_giay_hop_le'] === true);
         $state = $doc->yeu_cau_nop !== true ? 'NGOAI_DANH_SACH' : ($complete ? 'DA_NHAN_DU'
             : (($doc->phien_ban_hien_tai_id || ($paper['so_ban_da_nhan'] ?? 0) > 0) ? 'DANG_TIEP_NHAN' : ($requested ? 'DA_YEU_CAU_NOP' : 'TRONG_DANH_SACH')));

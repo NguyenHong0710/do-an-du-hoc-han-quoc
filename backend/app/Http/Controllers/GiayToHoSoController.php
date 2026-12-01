@@ -88,17 +88,13 @@ class GiayToHoSoController extends Controller
     public function receiveBatch(Request $request, string $hoSo): JsonResponse
     {
         $data = $request->validate(['items' => ['required', 'array', 'min:1', 'max:100'],
-            'items.*' => ['array:id,phien_ban_cap_nhat,so_ban_can_nop,ban_giay,ban_giay_hop_le,noi_dung'],
+            'items.*' => ['array:id,phien_ban_cap_nhat,so_ban_can_nop,so_ban_da_nhan,ban_giay_hop_le,noi_dung'],
             'items.*.id' => ['required', 'integer', 'distinct'], 'items.*.phien_ban_cap_nhat' => ['required', 'integer', 'min:0'],
             'items.*.so_ban_can_nop' => ['nullable', 'integer', 'min:1', 'max:10000'],
-            'items.*.ban_giay_hop_le' => ['required', 'boolean'], 'items.*.noi_dung' => ['nullable', 'string', 'max:4000'],
-            'items.*.ban_giay' => ['required', 'array', 'min:1', 'max:20'],
-            'items.*.ban_giay.*' => ['array:loai_ban,so_can_nop,so_da_nhan'],
-            'items.*.ban_giay.*.loai_ban' => ['required', 'string', 'max:100'],
-            'items.*.ban_giay.*.so_can_nop' => ['nullable', 'integer', 'min:0', 'max:10000'],
-            'items.*.ban_giay.*.so_da_nhan' => ['required', 'integer', 'min:0', 'max:10000']]);
+            'items.*.ban_giay_hop_le' => ['sometimes', 'boolean', 'accepted'], 'items.*.noi_dung' => ['nullable', 'string', 'max:4000'],
+            'items.*.so_ban_da_nhan' => ['required', 'integer', 'min:0', 'max:10000']]);
         \App\Support\XuLyLoGiayTo::receive($request->user(), $hoSo, $data['items']);
-        return response()->json(['success' => true, 'message' => 'Đã tiếp nhận bản giấy theo số lượng và loại bản thực tế.']);
+        return response()->json(['success' => true, 'message' => 'Đã tiếp nhận bản giấy theo số lượng thực tế.']);
     }
 
     public function uploadBatch(\App\Http\Requests\TaiLoScanRequest $request, string $hoSo): JsonResponse
@@ -145,10 +141,11 @@ class GiayToHoSoController extends Controller
             $file = QuyenDangKyTruong::hoSo($request->user())->whereKey($hoSo)->sharedLock()->firstOrFail();
             $page = $this->documentQuery($file, $request)->with(['loaiGiayTo', 'phienBanHienTai'])->withMax('lichSu', 'id')
                 ->orderBy('id')->paginate($filters['per_page'] ?? 15);
+            $history = $page->getCollection()->isNotEmpty() && \App\Support\QuyTrinhBuoc03::ready() ? \App\Support\DocumentHistoryBatch::forDocuments($page->getCollection()) : null;
 
             return response()->json(['success' => true, 'data' => [
                 'ho_so' => [...$file->only(['id', 'ma_ho_so', 'trang_thai']), 'ho_ten' => $file->hocSinh->ho_ten],
-                'items' => GiayToHoSoResource::collection($page->getCollection())->resolve($request),
+                'items' => $page->getCollection()->map(fn ($doc) => (new GiayToHoSoResource($doc))->withHistory($history)->resolve($request))->all(),
                 'pagination' => $this->pagination($page),
                 'xac_nhan_danh_sach' => null,
             ]]);

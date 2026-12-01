@@ -4,13 +4,12 @@ namespace App\Support;
 
 use App\Models\NguoiDung;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 class ChecklistGiayTo
 {
     public static function ready(): bool
     {
-        return Schema::hasColumn('giay_to_ho_so', 'yeu_cau_nop') && ThongBaoGiayTo::ready() && TiepNhanGiayTo::ready();
+        return RequestSchema::remember(__METHOD__, fn () => RequestSchema::hasColumn('giay_to_ho_so', 'yeu_cau_nop') && ThongBaoGiayTo::ready() && TiepNhanGiayTo::ready());
     }
 
     public static function selected($doc): ?bool

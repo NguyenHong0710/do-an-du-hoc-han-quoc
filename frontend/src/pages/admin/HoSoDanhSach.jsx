@@ -1,3 +1,4 @@
+import ManagementPageTitle from '../../components/ManagementPageTitle.jsx'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import api from '../../api/client.js'
@@ -10,7 +11,7 @@ export default function HoSoDanhSach() {
   const query = { search: params.get('search') || '', trang_thai: params.get('trang_thai') || '', page: Math.max(1, Number(params.get('page')) || 1) }
   const [revision, setRevision] = useState(0)
   return <section className="ho-so-admin hp-admin-dossier-list">
-    <div className="admin-page-heading ho-so-heading"><div><h1>Quản lý hồ sơ du học</h1><p>Tiếp nhận, phân công và theo dõi tiến độ hồ sơ học viên.</p></div><Link className="btn btn-primary hp-dossier-create" to={hoSoPath + '/them'}><span aria-hidden="true">+</span> Tạo hồ sơ</Link></div>
+    <div className="admin-page-heading management-intro ho-so-heading"><div><ManagementPageTitle>Quản lý hồ sơ du học</ManagementPageTitle><p>Tiếp nhận, phân công và theo dõi tiến độ hồ sơ học viên.</p></div><Link className="btn btn-primary hp-dossier-create" to={hoSoPath + '/them'}><span aria-hidden="true">+</span> Tạo hồ sơ</Link></div>
     <DossierStatistics key={revision} />
     <DanhSach key={JSON.stringify([query, revision])} query={query} setParams={setParams} reload={() => setRevision((current) => current + 1)} />
   </section>
@@ -46,7 +47,7 @@ function DanhSach({ query, setParams, reload }) {
             <td><span className={file.nhan_vien ? 'hp-dossier-staff' : 'hp-dossier-unassigned'}>{file.nhan_vien?.ho_ten || 'Chưa phân công'}</span></td>
             <td><span className="hp-dossier-date">{ngayHoSo(file.ngay_bat_dau)}</span></td>
             <td><span className={'hp-dossier-status hp-dossier-status-' + file.trang_thai}><span aria-hidden="true" />{trangThaiHoSo[file.trang_thai]}</span></td>
-            <td><div className="ho-so-actions"><Link className="btn btn-outline-primary hp-dossier-detail" to={hoSoPath + '/' + file.id}><DossierIcon name="eye" />Chi tiết</Link>{file.trang_thai !== 'DA_HUY' && <Link className="btn hp-dossier-edit" to={hoSoPath + '/' + file.id + '/sua'} aria-label="Sửa" title={'Sửa hồ sơ ' + file.ma_ho_so}><DossierIcon name="edit" /></Link>}</div></td>
+            <td><div className="ho-so-actions"><Link className="btn btn-outline-primary hp-dossier-detail" title="Xem chi tiết và quản lý trạng thái hồ sơ" to={hoSoPath + '/' + file.id}><DossierIcon name="eye" />Chi tiết</Link>{file.trang_thai !== 'DA_HUY' && <Link className="btn hp-dossier-edit" to={hoSoPath + '/' + file.id + '/sua'} aria-label="Sửa" title={'Sửa hồ sơ ' + file.ma_ho_so}><DossierIcon name="edit" /></Link>}</div></td>
           </tr>)}</tbody>
         </table></div>}
         {(result.pagination.last_page > 1 || query.page > 1) && <nav className="ho-so-actions hp-dossier-pagination" aria-label="Phân trang hồ sơ"><button type="button" className="btn btn-outline-primary" disabled={query.page <= 1} onClick={() => load({ ...query, page: query.page - 1 })}>Trang trước</button><span>Trang {result.pagination.current_page}/{result.pagination.last_page}</span><button type="button" className="btn btn-outline-primary" disabled={query.page >= result.pagination.last_page} onClick={() => load({ ...query, page: query.page + 1 })}>Trang sau</button></nav>}

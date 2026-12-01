@@ -1,3 +1,4 @@
+import ManagementPageTitle from '../../components/ManagementPageTitle.jsx'
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import api from '../../api/client.js'
@@ -31,6 +32,7 @@ function ProgramSchool({ schoolId }) {
     return () => controller.abort()
   }, [schoolId, revision])
   return <section className="school-admin program-admin hp-program-list-page">
+    <ManagementPageTitle>Chương trình tuyển sinh</ManagementPageTitle>
     {!context && <Link to={programBasePath} className="btn hp-program-context-back"><CatalogActionIcon name="back" />Về danh sách trường</Link>}
     {error ? <div className="alert alert-danger" role="alert">{error} <button className="btn btn-link btn-sm" onClick={() => { setError(''); setRevision((value) => value + 1) }}>Thử lại</button></div>
       : context ? <ProgramTable {...context} /> : <p role="status">Đang tải thông tin trường…</p>}
@@ -59,8 +61,8 @@ function ProgramTable({ school, systems }) {
   function change(event) { setFilters((current) => ({ ...current, [event.target.name]: event.target.value })) }
   const pagination = result?.pagination
   return <>
-    <div className="admin-page-heading school-heading hp-program-heading">
-      <div><p className="hp-program-eyebrow">HP · TRƯỜNG & CHƯƠNG TRÌNH</p><h1>Chương trình tuyển sinh</h1><p className="program-school-name">{school.ten_truong}</p></div>
+    <div className="admin-page-heading management-intro school-heading hp-program-heading">
+      <div><p className="program-school-name">{school.ten_truong}</p></div>
       <div className="hp-program-heading-actions"><Link to={programBasePath} className="btn hp-program-back"><CatalogActionIcon name="back" />Về danh sách trường</Link>{school.trang_thai !== 'AN' && <Link to={`${path}/them`} className="btn hp-program-add"><CatalogActionIcon name="plus" />Thêm chương trình</Link>}</div>
     </div>
     <ProgramStatistics schoolId={school.id} />

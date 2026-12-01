@@ -65,7 +65,7 @@ class GiaiDoanHoSoSeeder extends Seeder
 
         $giaiDoan = GiaiDoanHoSo::query()->firstOrCreate(
             ['ma_giai_doan' => $duLieu['ma_giai_doan']],
-            array_merge($duLieu, ['trang_thai' => 'HOAT_DONG']),
+            $duLieu,
         );
 
         if ($giaiDoan->giai_doan_cha_id === $giaiDoan->getKey()) {

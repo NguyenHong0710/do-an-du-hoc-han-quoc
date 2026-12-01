@@ -13,6 +13,7 @@ final class ConsultationRequestController extends Controller
 
     public function store(Request $request)
     {
+        abort_if(in_array(auth('api')->user()?->role, ['ADMIN', 'STAFF'], true), 403, 'Tài khoản quản lý không gửi yêu cầu tư vấn với vai trò khách hàng.');
         // Normalize only strings: malformed array/object input must still fail validation.
         $normalized = [];
         foreach (['name','phone','content'] as $key) if (is_string($request->input($key))) $normalized[$key] = trim($request->input($key));

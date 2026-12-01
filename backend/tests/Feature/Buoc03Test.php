@@ -36,11 +36,8 @@ class Buoc03Test extends \Tests\Support\TiepNhanTestCase
         $this->api('PATCH', $path.'/ghi-nhan', ['trang_thai_hien_tai'=>'CHUAN_BI','trang_thai'=>'DA_NOP',
             'phien_ban_cap_nhat'=>(int)$row->lichSu()->max('id'),'ngay_nop'=>now()->format('Y-m-d\TH:i:sP')], $this->staff)
             ->assertUnprocessable()->assertJsonValidationErrors('buoc_03');
-        $review = $this->api('GET',$path.'/lan-nop/ra-soat',[],$this->staff)->assertOk()->json('data');
-        $this->assertFalse($review['du_dieu_kien']);
-        $this->api('POST',$path.'/lan-nop',['loai'=>'LAN_DAU','ma_ra_soat'=>$review['ma_ra_soat'],
-            'ma_chong_trung'=>(string)\Illuminate\Support\Str::uuid(),'nop_luc'=>now()->format('Y-m-d\TH:i:sP'),'xac_nhan_nop_thuc_te'=>true],$this->staff)
-            ->assertUnprocessable()->assertJsonValidationErrors('buoc_03');
+        $this->api('GET',$path.'/lan-nop/ra-soat',[],$this->staff)->assertNotFound();
+        $this->api('POST',$path.'/lan-nop',[],$this->staff)->assertNotFound();
         $this->assertSame('CHUAN_BI',$row->fresh()->trang_thai); $this->assertDatabaseCount('lan_nop_ho_so_truong',0);
         $this->assertDatabaseCount('lich_su_dang_ky_truong',1); $this->assertDatabaseCount('lich_su_tien_do_ho_so',0);
     }
@@ -50,8 +47,8 @@ class Buoc03Test extends \Tests\Support\TiepNhanTestCase
         $this->choose()->assertOk();$this->requestDoc()->assertOk();$this->approvedFile();
         $this->edit(['thao_tac'=>'DICH_THUAT','trang_thai'=>'PROCESSING'])->assertUnprocessable();
         $this->requestPaper()->assertOk();$this->receive(1,true)->assertOk();$this->edit(['thao_tac'=>'DICH_THUAT','trang_thai'=>'COMPLETED'])->assertUnprocessable();
-        $this->receive(3,false)->assertOk();$this->edit(['thao_tac'=>'DICH_THUAT','trang_thai'=>'PROCESSING'])->assertUnprocessable();
-        $this->receive(3,true)->assertOk();$this->edit(['thao_tac'=>'CONG_CHUNG','trang_thai'=>'PROCESSING'])->assertUnprocessable();
+        $this->receive(3,false)->assertUnprocessable();$this->edit(['thao_tac'=>'DICH_THUAT','trang_thai'=>'PROCESSING'])->assertUnprocessable();
+        $this->edit(['thao_tac'=>'NHAN_BAN','so_ban_da_nhan'=>3])->assertOk();$this->edit(['thao_tac'=>'CONG_CHUNG','trang_thai'=>'PROCESSING'])->assertUnprocessable();
         $this->edit(['thao_tac'=>'DICH_THUAT','trang_thai'=>'PROCESSING'])->assertOk();$this->edit(['thao_tac'=>'DICH_THUAT','trang_thai'=>'COMPLETED'])->assertOk();
         $this->edit(['thao_tac'=>'CONG_CHUNG','trang_thai'=>'COMPLETED'])->assertOk();
         $this->assertSame('COMPLETED',$this->doc->fresh()->trang_thai);$this->assertSame(3,$this->doc->fresh()->so_ban_da_nhan);
@@ -65,20 +62,24 @@ class Buoc03Test extends \Tests\Support\TiepNhanTestCase
         $this->edit(['thao_tac'=>'NHAN_BAN','so_ban_da_nhan'=>3,'ban_giay_hop_le'=>true,'loai_ban'=>'Bản gốc'])->assertUnprocessable();
         config(['buoc03.quy_dinh'=>[]]);$this->assertNull($this->review()['items'][0]['can_dich_thuat']);$this->stage('HOAN_THIEN_HO_SO')->assertUnprocessable();
     }
-    public function test_receipts_preserve_files_and_legacy_multi_type_data_without_inferring_totals():void
+    public function test_receipts_preserve_files_and_explicit_totals_without_copy_classification():void
     {
-        $this->doc->banGiay()->createMany([['loai_ban'=>'Bản công chứng','so_can_nop'=>3,'so_da_nhan'=>3],['loai_ban'=>'Bản dịch','so_can_nop'=>3,'so_da_nhan'=>null]]);
-        $old=$this->doc->banGiay()->get()->toJson();$paper=\App\Support\TiepNhanGiayTo::paper($this->doc->fresh());$this->assertTrue($paper['can_ra_soat_ban_cu']);$this->assertNull($paper['so_ban_da_nhan']);
-        $this->choose()->assertOk();$this->readyPaper();$this->receive()->assertOk();$this->requestPaper()->assertOk();$this->assertSame($old,$this->doc->banGiay()->get()->toJson());$this->assertTrue($this->doc->fresh()->ban_giay_hop_le);
+        Schema::dropIfExists('ban_giay_ho_so');
+        $this->choose()->assertOk();$this->readyPaper();$this->receive()->assertOk();
+        $version=$this->doc->fresh()->phien_ban_hien_tai_id;
+        $this->requestPaper()->assertOk();
+        $this->assertSame(3,$this->doc->fresh()->so_ban_da_nhan);
+        $this->assertSame($version,$this->doc->fresh()->phien_ban_hien_tai_id);
+        $this->assertTrue($this->doc->fresh()->ban_giay_hop_le);
     }
     public function test_only_complete_academic_pair_can_be_stamped_yellow_before_purple():void
     {
-        $this->prepareAcademic();$this->stage('XIN_TEM_TIM')->assertUnprocessable();$this->stage('XIN_TEM_VANG')->assertOk();$this->stage('XIN_TEM_TIM')->assertOk();$this->stage('HOAN_THIEN_HO_SO')->assertOk();
+        $this->prepareAcademic();$this->stage('XIN_TEM_TIM')->assertUnprocessable();$this->stage('XIN_TEM_VANG')->assertOk();$this->stage('XIN_TEM_TIM')->assertOk();$this->stage('HOAN_THIEN_HO_SO')->assertUnprocessable();
         $this->assertTrue($this->review()['hoan_thanh']);$this->stage('NOP_HO_SO_TRUONG','PROCESSING')->assertStatus(503); // B02 migration is intentionally absent.
         $history=DB::table('lich_su_giay_to')->count();
         $this->receive(1)->assertUnprocessable();$this->receive(3)->assertUnprocessable();
         $this->assertTrue($this->review()['hoan_thanh']);$this->assertSame($history,DB::table('lich_su_giay_to')->count());
-        $this->assertDatabaseCount('lich_su_tien_do_ho_so',3);
+        $this->assertDatabaseCount('lich_su_tien_do_ho_so',2);
         $this->file->giayToHoSo()->update(['thuoc_bo_tem'=>false]);
         $this->assertNotSame('NOT_APPLICABLE',$this->review()['buoc']['XIN_TEM_VANG']['trang_thai']);
         $this->assertFalse($this->review()['hoan_thanh']);
@@ -109,7 +110,7 @@ class Buoc03Test extends \Tests\Support\TiepNhanTestCase
     public function test_completion_dates_and_partial_schema_remain_guarded():void
     {
         $this->prepareAcademic();$this->stage('XIN_TEM_VANG')->assertOk();$past=now()->subDay()->toIso8601String();$this->stage('XIN_TEM_TIM','COMPLETED',['ngay_bat_dau'=>$past])->assertUnprocessable();
-        Schema::table('lich_su_giay_to',fn($t)=>$t->dropColumn('chi_tiet_truoc'));$this->assertFalse(QuyTrinhBuoc03::ready());$this->stage('NOP_HO_SO_TRUONG','PROCESSING')->assertStatus(503);
+        Schema::table('lich_su_giay_to',fn($t)=>$t->dropColumn('chi_tiet_truoc'));$this->stage('NOP_HO_SO_TRUONG','PROCESSING')->assertStatus(503);$this->assertFalse(QuyTrinhBuoc03::ready());
     }
     public function test_not_applicable_processing_is_skipped_and_empty_list_cannot_complete():void
     {

@@ -1,3 +1,4 @@
+import ManagementPageTitle from '../../components/ManagementPageTitle.jsx'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import api from '../../api/client.js'
@@ -41,8 +42,8 @@ export default function EmployeeList() {
 
   const pagination = result?.pagination
   return <section className="school-admin employee-admin employee-list-page">
-    <div className="admin-page-heading school-heading employee-heading">
-      <div><p className="employee-eyebrow">HP · ĐỘI NGŨ TRUNG TÂM</p><h1>Quản lý nhân viên</h1><p className="employee-heading-note">Thông tin nhân viên và tình trạng làm việc tại trung tâm</p></div>
+    <div className="admin-page-heading management-intro school-heading employee-heading">
+      <div><ManagementPageTitle>Quản lý nhân viên</ManagementPageTitle><p className="employee-heading-note">Thông tin nhân viên và tình trạng làm việc tại trung tâm</p></div>
       <Link to={`${basePath}/them`} className="btn employee-add"><span aria-hidden="true">+</span> Thêm nhân viên</Link>
     </div>
     <EmployeeStatistics key={revision} onRetry={() => load()} />

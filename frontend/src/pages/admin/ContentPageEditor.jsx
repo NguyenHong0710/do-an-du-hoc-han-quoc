@@ -1,7 +1,9 @@
+import ManagementPageTitle from '../../components/ManagementPageTitle.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../../api/client.js'
 import './content.css'
+import './content-admin.css'
 
 const labels = { GIOI_THIEU: 'Giới thiệu', LIEN_HE: 'Liên hệ' }
 
@@ -54,8 +56,8 @@ function PageEditor({ code }) {
   }
 
   const fieldError = (name) => errors[name] && <div className="invalid-feedback d-block" role="alert">{errors[name][0]}</div>
-  return <section>
-    <div className="admin-page-heading"><div><p className="eyebrow">NỘI DUNG WEBSITE</p><h1>{labels[code]}</h1><p className="text-muted mb-0">Chỉnh sửa nội dung trang công khai.</p></div><Link className="btn btn-outline-primary btn-sm" to="/admin/noi-dung">Về nội dung website</Link></div>
+  return <section className="hp-content-admin">
+    <div className="admin-page-heading management-intro"><div><ManagementPageTitle>{labels[code]}</ManagementPageTitle></div><Link className="btn btn-outline-primary btn-sm" to="/admin/noi-dung">Về nội dung website</Link></div>
     <ContentSubnav current={code.toLowerCase().replace('_', '-')} />
     {loading ? <p role="status" className="py-4 text-muted">Đang tải nội dung…</p> : !loaded ? <div className="alert alert-danger" role="alert">{error} <button type="button" className="btn btn-outline-primary btn-sm" onClick={() => { setError(''); setLoading(true); setRevision((v) => v + 1) }}>Tải lại nội dung</button></div> : <form className="school-editor" onSubmit={submit} aria-busy={busy}>
       {notice && <div className="alert alert-success" role="status">{notice}</div>}{error && <div className="alert alert-danger" role="alert">{error}</div>}
@@ -63,8 +65,8 @@ function PageEditor({ code }) {
         <div className="col-md-8"><label className="form-label" htmlFor="page-title">Tiêu đề *</label><input id="page-title" className="form-control" name="tieu_de" value={values.tieu_de} onChange={change} maxLength={255} required />{fieldError('tieu_de')}</div>
         <div className="col-md-4"><label className="form-label" htmlFor="page-status">Trạng thái *</label><select id="page-status" className="form-select" name="trang_thai" value={values.trang_thai} onChange={change} required><option value="AN">Ẩn</option><option value="CONG_KHAI">Công khai</option></select>{fieldError('trang_thai')}</div>
         <div className="col-12"><label className="form-label" htmlFor="page-summary">Tóm tắt</label><textarea id="page-summary" className="form-control" name="tom_tat" value={values.tom_tat || ''} onChange={change} maxLength={16000} rows={3} />{fieldError('tom_tat')}</div>
-        <div className="col-12"><label className="form-label" htmlFor="page-content">Nội dung *</label><textarea id="page-content" className="form-control" name="noi_dung" value={values.noi_dung} onChange={change} maxLength={100000} rows={14} required />{fieldError('noi_dung')}<p className="form-text">Nhập văn bản thuần túy, có thể xuống dòng. Không đưa mật khẩu, token hoặc dữ liệu cá nhân vào nội dung công khai.</p></div>
-      </div><div className="d-flex flex-wrap gap-2 mt-3"><button className="btn btn-primary" type="submit">{busy ? 'Đang lưu…' : 'Lưu nội dung'}</button></div></fieldset>
+        <div className="col-12"><label className="form-label" htmlFor="page-content">Nội dung *</label><textarea id="page-content" className="form-control" name="noi_dung" value={values.noi_dung} onChange={change} maxLength={100000} rows={8} required />{fieldError('noi_dung')}</div>
+      </div><div className="content-form-actions"><Link className="btn btn-outline-primary" to="/admin/noi-dung">Hủy</Link><button className="btn btn-primary" type="submit">{busy ? 'Đang lưu…' : 'Lưu nội dung'}</button></div></fieldset>
     </form>}
   </section>
 }

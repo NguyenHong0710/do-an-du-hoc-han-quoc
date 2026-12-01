@@ -1,8 +1,10 @@
+import ManagementPageTitle from '../../components/ManagementPageTitle.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import api from '../../api/client.js'
 import './schools.css'
 import './employees.css'
+import './employee-editor.css'
 
 const basePath = '/admin/nhan-vien'
 
@@ -27,8 +29,8 @@ function EmployeeLoader({ id }) {
     return () => controller.abort()
   }, [id, revision])
 
-  return <section className="school-admin employee-admin">
-    <div className="admin-page-heading"><p className="eyebrow">NHÂN VIÊN</p><h1>{id ? 'Sửa nhân viên' : 'Thêm nhân viên'}</h1><p className="text-muted">Các trường có dấu * là bắt buộc.</p></div>
+  return <section className="school-admin employee-admin employee-editor-page">
+    <div className="admin-page-heading management-intro"><ManagementPageTitle>{id ? 'Sửa nhân viên' : 'Thêm nhân viên'}</ManagementPageTitle></div>
     {error ? <div className="alert alert-danger" role="alert">{error} <button type="button" className="btn btn-link btn-sm" onClick={() => { setError(''); setRevision((current) => current + 1) }}>Thử lại</button> <Link to={basePath}>Về danh sách</Link></div>
       : !id || employee ? <EmployeeForm employee={employee} /> : <p className="text-muted" role="status">Đang tải thông tin…</p>}
   </section>
@@ -87,28 +89,28 @@ function EmployeeForm({ employee }) {
 
   return <form className="school-editor employee-editor" onSubmit={submit} aria-busy={busy}>
     {error && <div className="alert alert-danger" role="alert">{error}</div>}
-    <fieldset disabled={busy}>
+    <div className="employee-editor-grid"><fieldset disabled={busy}>
       <legend>Thông tin tài khoản</legend>
-      {employee && <p className="text-muted small">Trạng thái tài khoản: {employee.nguoi_dung.trang_thai === 'BI_KHOA' ? 'Bị khóa' : 'Hoạt động'}.</p>}
       <div className="row g-3">
-        <div className="col-12"><label className="form-label" htmlFor="employee-email">Email *</label><input ref={emailInput} className="form-control" {...inputProps('email')} type="email" autoComplete="off" maxLength={254} required />{fieldError('email')}</div>
+        <div className={employee ? 'col-md-6' : 'col-12'}><label className="form-label" htmlFor="employee-email">Email *</label><input ref={emailInput} className="form-control" {...inputProps('email')} type="email" autoComplete="off" maxLength={254} required />{fieldError('email')}</div>
+        {employee && <div className="col-md-6"><div className="form-label">Trạng thái tài khoản</div><div className="employee-account-state"><span className={employee.nguoi_dung.trang_thai === 'BI_KHOA' ? 'is-locked' : 'is-active'}>{employee.nguoi_dung.trang_thai === 'BI_KHOA' ? 'Bị khóa' : 'Hoạt động'}</span></div></div>}
         {!employee && <>
           <div className="col-md-6"><label className="form-label" htmlFor="employee-password">Mật khẩu *</label><input className="form-control" {...inputProps('password')} type="password" autoComplete="new-password" minLength={8} maxLength={72} required aria-describedby={`employee-password-help${errors.password ? ' employee-password-error' : ''}`} /><p className="form-text" id="employee-password-help">Ít nhất 8 ký tự, gồm chữ và số; tối đa 72 byte.</p>{fieldError('password')}</div>
           <div className="col-md-6"><label className="form-label" htmlFor="employee-password_confirmation">Xác nhận mật khẩu *</label><input className="form-control" {...inputProps('password_confirmation')} type="password" autoComplete="new-password" minLength={8} maxLength={72} required />{fieldError('password_confirmation')}</div>
         </>}
       </div>
     </fieldset>
-    <fieldset disabled={busy} className="mt-4">
+    <fieldset disabled={busy} className="employee-personal-fields">
       <legend>Thông tin nhân viên</legend>
       <div className="row g-3">
-        <div className="col-md-4"><label className="form-label" htmlFor="employee-ma_nhan_vien">Mã nhân viên *</label><input className="form-control" {...inputProps('ma_nhan_vien')} maxLength={30} required />{fieldError('ma_nhan_vien')}</div>
-        <div className="col-md-8"><label className="form-label" htmlFor="employee-ho_ten">Họ tên *</label><input className="form-control" {...inputProps('ho_ten')} maxLength={255} required />{fieldError('ho_ten')}</div>
+        <div className="col-md-6"><label className="form-label" htmlFor="employee-ma_nhan_vien">Mã nhân viên *</label><input className="form-control" {...inputProps('ma_nhan_vien')} maxLength={30} required />{fieldError('ma_nhan_vien')}</div>
+        <div className="col-md-6"><label className="form-label" htmlFor="employee-ho_ten">Họ tên *</label><input className="form-control" {...inputProps('ho_ten')} maxLength={255} required />{fieldError('ho_ten')}</div>
         <div className="col-md-6"><label className="form-label" htmlFor="employee-so_dien_thoai">Số điện thoại</label><input className="form-control" {...inputProps('so_dien_thoai')} type="tel" maxLength={20} />{fieldError('so_dien_thoai')}</div>
         <div className="col-md-6"><label className="form-label" htmlFor="employee-ngay_vao_lam">Ngày vào làm</label><input className="form-control" {...inputProps('ngay_vao_lam')} type="date" min="1000-01-01" max="9999-12-31" />{fieldError('ngay_vao_lam')}</div>
-        <div className="col-md-6"><label className="form-label" htmlFor="employee-trang_thai">Trạng thái làm việc *</label><select className="form-select" {...inputProps('trang_thai')} required><option value="DANG_LAM">Đang làm</option><option value="NGHI_LAM">Nghỉ làm</option></select>{fieldError('trang_thai')}<p className="form-text">Thay đổi tình trạng làm việc không thay đổi trạng thái đăng nhập của tài khoản.</p></div>
-        <div className="col-12"><label className="form-label" htmlFor="employee-ghi_chu">Ghi chú</label><textarea className="form-control" {...inputProps('ghi_chu')} rows={4} maxLength={16000} />{fieldError('ghi_chu')}</div>
+        <div className="col-md-6"><label className="form-label" htmlFor="employee-trang_thai">Trạng thái làm việc *</label><select className="form-select" {...inputProps('trang_thai')} required><option value="DANG_LAM">Đang làm</option><option value="NGHI_LAM">Nghỉ làm</option></select>{fieldError('trang_thai')}</div>
+        <div className="col-md-6"><label className="form-label" htmlFor="employee-ghi_chu">Ghi chú</label><textarea className="form-control" {...inputProps('ghi_chu')} rows={2} placeholder="Thông tin bổ sung về nhân viên…" maxLength={16000} />{fieldError('ghi_chu')}</div>
       </div>
-      <div className="d-flex flex-wrap gap-2 mt-4"><button type="submit" className="btn btn-primary">{busy ? 'Đang lưu…' : 'Lưu nhân viên'}</button><button type="button" className="btn btn-outline-primary" onClick={() => navigate(basePath)}>Hủy / Về danh sách</button></div>
-    </fieldset>
+    </fieldset></div>
+    <div className="employee-editor-actions"><button type="button" className="btn btn-outline-primary" disabled={busy} onClick={() => navigate(basePath)}>Hủy</button><button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Đang lưu…' : 'Lưu nhân viên'}</button></div>
   </form>
 }

@@ -1,3 +1,4 @@
+import ManagementPageTitle from '../../components/ManagementPageTitle.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../../api/client.js'
@@ -58,8 +59,8 @@ export default function IndustryManagement() {
 
   const pagination = result?.pagination
   return <section className="school-admin industry-admin">
-    <div className="admin-page-heading school-heading industry-heading">
-      <div><p className="industry-eyebrow">HP · DANH MỤC TUYỂN SINH</p><h1>Quản lý ngành học</h1><p className="industry-heading-note">Quản lý danh mục ngành học sử dụng trong các chương trình tuyển sinh.</p></div>
+    <div className="admin-page-heading management-intro school-heading industry-heading">
+      <div><ManagementPageTitle>Quản lý ngành học</ManagementPageTitle><p className="industry-heading-note">Quản lý danh mục ngành học sử dụng trong các chương trình tuyển sinh.</p></div>
       <div className="industry-heading-actions"><Link to="/admin/truong-chuong-trinh" className="btn industry-back"><IndustryIcon name="back" />Về danh sách trường</Link><button ref={addButton} type="button" className="btn industry-add" disabled={Boolean(editor)} onClick={() => openEditor(null)}><IndustryIcon name="plus" />Thêm ngành học</button></div>
     </div>
     <IndustryStatistics key={revision} onRetry={() => load()} disabled={Boolean(editor)} />

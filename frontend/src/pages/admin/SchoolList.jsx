@@ -1,3 +1,4 @@
+import ManagementPageTitle from '../../components/ManagementPageTitle.jsx'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import api from '../../api/client.js'
@@ -52,8 +53,8 @@ export default function SchoolList() {
 
   const pagination = result?.pagination
   return <section className="school-admin hp-school-list-page">
-    <div className="admin-page-heading school-heading hp-school-heading">
-      <div><p className="hp-school-eyebrow">HP · DU HỌC HÀN QUỐC</p><h1>Trường & chương trình</h1><p className="hp-school-heading-note">Quản lý thông tin, hình ảnh và trạng thái công bố của trường.</p></div>
+    <div className="admin-page-heading management-intro school-heading hp-school-heading">
+      <div><ManagementPageTitle>Trường & chương trình</ManagementPageTitle><p className="hp-school-heading-note">Quản lý thông tin, hình ảnh và trạng thái công bố của trường.</p></div>
       <div className="hp-school-heading-actions"><Link to={`${basePath}/nganh-hoc`} className="btn hp-school-manage">Quản lý ngành học</Link><Link to={`${basePath}/khu-vuc`} className="btn hp-school-manage">Quản lý khu vực</Link><Link to={`${basePath}/them`} className="btn hp-school-add"><span aria-hidden="true">+</span> Thêm trường</Link></div>
     </div>
     <SchoolStatistics key={revision} onRetry={retry} />

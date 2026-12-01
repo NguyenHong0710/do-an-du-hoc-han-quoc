@@ -1,3 +1,4 @@
+import ManagementPageTitle from '../../components/ManagementPageTitle.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import api from '../../api/client.js'
@@ -25,7 +26,7 @@ function StudentLoader({ id }) {
   }, [id, revision])
 
   return <section className="student-admin">
-    <div className="admin-page-heading"><p className="eyebrow">HỌC SINH</p><h1>{id ? 'Chỉnh sửa học sinh' : 'Thêm học sinh'}</h1><p className="text-muted">Các trường có dấu * là bắt buộc. Có thể bổ sung thông tin còn thiếu sau.</p></div>
+    <div className="admin-page-heading management-intro"><ManagementPageTitle>{id ? 'Chỉnh sửa học sinh' : 'Thêm học sinh'}</ManagementPageTitle><p className="text-muted">Các trường có dấu * là bắt buộc. Có thể bổ sung thông tin còn thiếu sau.</p></div>
     {error ? <div className="alert alert-danger" role="alert">{error} <button className="btn btn-link btn-sm" onClick={() => { setError(''); setRevision((current) => current + 1) }}>Thử lại</button> <Link to={studentPath}>Về danh sách</Link></div>
       : !id || student ? <StudentForm key={revision} student={student} onReload={() => { setStudent(null); setRevision((current) => current + 1) }} /> : <p className="text-muted" role="status">Đang tải thông tin học sinh…</p>}
   </section>

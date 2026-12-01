@@ -1,3 +1,4 @@
+import { ManagementTitleContext } from '../components/ManagementTitleContext.js'
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../components/AuthContext.js'
@@ -17,6 +18,7 @@ export default function AdminLayout() {
   const logoutPending = useRef(false)
   const menuButton = useRef(null)
   const accountMenu = useRef(null)
+  const [titleTarget, setTitleTarget] = useState(null)
   const overview = pathname.replace(/\/$/, '') === '/admin'
   const currentSection = adminSections.find(({ path }) => pathname.replace(/\/$/, '') === `/admin${path ? `/${path}` : ''}` || (path && pathname.startsWith(`/admin/${path}/`)))
 
@@ -47,7 +49,7 @@ export default function AdminLayout() {
     }
   }
 
-  return <div className={'admin-shell' + (overview ? ' admin-shell-overview' : '')} onKeyDown={closeMenu}>
+  return <ManagementTitleContext.Provider value={titleTarget}><div className={'admin-shell' + (overview ? ' admin-shell-overview' : ' management-layout')} onKeyDown={closeMenu}>
     <a className="skip-link" href="#admin-content">Chuyển đến nội dung quản trị</a>
     <aside id="admin-sidebar" className={`admin-sidebar ${open ? 'is-open' : ''}`} aria-label="Thanh bên quản trị">
       <Link className="admin-brand" to="/admin" onClick={() => setOpenKey(null)} aria-label="HP — Tổng quan quản trị">
@@ -63,13 +65,12 @@ export default function AdminLayout() {
       <div className="admin-sidebar-bottom">
         <Link to="/" className="admin-nav-link"><AdminIcon name="home" /><span>Về trang chủ</span></Link>
         <LogoutButton className="admin-nav-link" busy={busy} onClick={handleLogout} busyLabel="Đang đăng xuất…" />
-        <p>HP · Du học Hàn Quốc</p>
       </div>
     </aside>
     <header className="admin-topbar">
       <div className="admin-topbar-title">
         <button ref={menuButton} className="admin-menu-toggle" type="button" aria-label={open ? 'Đóng menu quản trị' : 'Mở menu quản trị'} aria-controls="admin-sidebar" aria-expanded={open} onClick={() => setOpenKey(open ? null : locationKey)}><AdminIcon name={open ? 'close' : 'menu'} /></button>
-        <div><span className="admin-topbar-caption">Quản trị HP</span>{overview ? <h1>Tổng quan</h1> : <strong>{pathname === '/admin/thong-bao' ? 'Thông báo' : currentSection?.title || 'Không tìm thấy trang'}</strong>}</div>
+        <div><span className="admin-topbar-caption">Quản trị HP</span>{overview ? <h1>Tổng quan</h1> : <><div className="management-title-slot" ref={setTitleTarget} /><h1 className="management-title-fallback">{pathname === '/admin/thong-bao' ? 'Thông báo' : currentSection?.title || 'Không tìm thấy trang'}</h1></>}</div>
       </div>
       <div className="admin-topbar-actions"><DocumentNotifications />
         <details className="admin-account" ref={accountMenu}>
@@ -79,5 +80,5 @@ export default function AdminLayout() {
       </div>
     </header>
     <main id="admin-content" className="admin-content" tabIndex={-1}><Outlet /></main>
-  </div>
+  </div></ManagementTitleContext.Provider>
 }

@@ -13,14 +13,14 @@ class Buoc04Test extends Buoc02TestCase
     public static function admissionWindows(): array
     {
         $cases=[];
-        foreach (['manual','checklist'] as $mode) {
+        foreach (['manual'] as $mode) {
             foreach (['missing','missing_start','missing_end','future','expired','open','changed_to_future','changed_to_expired'] as $window) $cases[$mode.'_'.$window]=[$mode,$window];
         }
         return $cases;
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('admissionWindows')]
-    public function test_advisory_calendar_and_explicit_exception_are_enforced_on_both_submission_apis(string $mode, string $window): void
+    public function test_advisory_calendar_and_explicit_exception_are_enforced_on_current_submission_api(string $mode, string $window): void
     {
         $this->prepare(); $row=DangKyTruong::orderBy('id')->first();
         $today=now('Asia/Ho_Chi_Minh')->toImmutable();
@@ -31,19 +31,6 @@ class Buoc04Test extends Buoc02TestCase
         };
         DB::table('chuong_trinh_truong')->where('id',1)->update(['ngay_mo_don'=>$start?->toDateString(),'han_nop_ho_so'=>$end?->toDateString()]);
         $before=DB::table('chuong_trinh_truong')->orderBy('id')->get()->toJson();
-        $url=$this->path().'/'.$row->id.'/lan-nop';
-        if ($mode==='checklist') {
-            $documents=$this->path().'/'.$row->id.'/giay-to';
-            $docId=$this->api('POST',$documents,['ma_yeu_cau'=>'TEST','ten_yeu_cau'=>'Giấy tờ thử','yeu_cau_ban_giay'=>false,'nguon_tai_lieu'=>'CHUNG','loai_giay_to_id'=>1],$this->staff)->assertCreated()->json('data.id');
-            $doc=\App\Models\YeuCauGiayToTruong::findOrFail($docId);
-            foreach(['CHON_PHIEN_BAN','DUYET'] as $action) $this->api('PATCH',$documents.'/'.$docId.'/thao-tac',[
-                'thao_tac'=>$action,'phien_ban_cap_nhat'=>(int)$doc->lichSu()->max('id'),
-                'phien_ban_giay_to_id'=>$this->doc->fresh()->phien_ban_hien_tai_id,
-            ],$this->staff)->assertOk();
-        }
-        $review=$this->api('GET',$url.'/ra-soat',[],$this->staff)->assertOk()->json('data');
-        $this->assertTrue(collect($review['dieu_kien'])->firstWhere('ma','BUOC_02')['dat']);
-        if ($mode==='checklist') $this->assertTrue($review['du_dieu_kien']);
         // A calendar can change after the form/review was loaded: recheck on write.
         if (str_starts_with($window,'changed_to_')) {
             $window=substr($window,11);
@@ -53,10 +40,8 @@ class Buoc04Test extends Buoc02TestCase
             ]);
             $before=DB::table('chuong_trinh_truong')->orderBy('id')->get()->toJson();
         }
-        $payload=['loai'=>'LAN_DAU','ma_ra_soat'=>$review['ma_ra_soat'],'ma_chong_trung'=>(string)\Illuminate\Support\Str::uuid(),
-            'nop_luc'=>now()->toIso8601String(),'xac_nhan_nop_thuc_te'=>true];
-        $send=fn($extra=[])=>$mode==='manual' ? $this->submit($row,$extra) : $this->api('POST',$url,[...$payload,...$extra],$this->staff);
-        $reasonKey=$mode==='manual'?'ly_do':'ghi_chu_noi_bo';
+        $send=fn($extra=[])=>$this->submit($row,$extra);
+        $reasonKey='ly_do';
         $extra=[];
         if (in_array($window,['future','expired'],true)) {
             foreach ([[],[$reasonKey=>'Trường đã nhận hồ sơ'],['xac_nhan_ngoai_lich'=>true],
@@ -75,11 +60,7 @@ class Buoc04Test extends Buoc02TestCase
         $this->assertSame($before,DB::table('chuong_trinh_truong')->orderBy('id')->get()->toJson());
         $studentHistory=$this->api('GET',$this->path().'/'.$row->id.'/lich-su',[],$this->student)->assertOk()->getContent();
         $this->assertStringNotContainsString('Trường đã xác nhận nhận hồ sơ ngoài lịch.',$studentHistory);
-        if ($mode==='checklist') {
-            $send($extra)->assertOk(); // A retry retains one submission and one audit event.
-            $this->assertDatabaseCount('lan_nop_ho_so_truong',1);
-            $this->assertSame(2,$row->lichSu()->count());
-        }
+
     }
 
     public function test_actual_submission_date_is_not_restricted_to_the_displayed_calendar(): void
@@ -94,7 +75,7 @@ class Buoc04Test extends Buoc02TestCase
 
     public static function submissionModes(): array
     {
-        return ['manual'=>['manual'], 'checklist'=>['checklist']];
+        return ['manual'=>['manual']];
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('submissionModes')]
@@ -106,11 +87,7 @@ class Buoc04Test extends Buoc02TestCase
         $send=function ($row, $user=null) use ($mode) {
             $reason='Đã xác minh thực tế';
             if ($mode==='manual') return $this->submit($row,['xac_nhan_ngoai_lich'=>true,'ly_do'=>$reason],$user);
-            $url=$this->path().'/'.$row->id.'/lan-nop';
-            $review=$this->api('GET',$url.'/ra-soat',[],$this->staff)->assertOk()->json('data');
-            return $this->api('POST',$url,['loai'=>'LAN_DAU','ma_ra_soat'=>$review['ma_ra_soat'],
-                'ma_chong_trung'=>(string)\Illuminate\Support\Str::uuid(),'nop_luc'=>now()->toIso8601String(),
-                'xac_nhan_nop_thuc_te'=>true,'xac_nhan_ngoai_lich'=>true,'ghi_chu_noi_bo'=>$reason],$user??$this->staff);
+
         };
         $send($one,$this->student)->assertForbidden();
         $send($one,$this->account('STAFF'))->assertNotFound();
@@ -121,25 +98,11 @@ class Buoc04Test extends Buoc02TestCase
         DB::table('chuong_trinh_truong')->update(['han_nop_ho_so'=>now()->addDays(10)->toDateString()]);
         foreach([$one,$two] as $row)$this->act('DUYET',['dang_ky_id'=>$row->id],$this->staff)->assertOk();
         DB::table('chuong_trinh_truong')->update(['han_nop_ho_so'=>now()->subDay()->toDateString()]);
-        if ($mode==='checklist') {
-            foreach ([$one] as $row) {
-                $documents=$this->path().'/'.$row->id.'/giay-to';
-                $id=$this->api('POST',$documents,['ma_yeu_cau'=>'TEST','ten_yeu_cau'=>'Giấy tờ thử','yeu_cau_ban_giay'=>false,'nguon_tai_lieu'=>'CHUNG','loai_giay_to_id'=>1],$this->staff)->assertCreated()->json('data.id');
-                $doc=\App\Models\YeuCauGiayToTruong::findOrFail($id);
-                foreach (['CHON_PHIEN_BAN','DUYET'] as $action) $this->api('PATCH',$documents.'/'.$id.'/thao-tac',[
-                    'thao_tac'=>$action,'phien_ban_cap_nhat'=>(int)$doc->lichSu()->max('id'),
-                    'phien_ban_giay_to_id'=>$this->doc->fresh()->phien_ban_hien_tai_id,
-                ],$this->staff)->assertOk();
-            }
-        }
+
         $send($one)->assertStatus($mode==='manual'?200:201);
         if ($mode==='manual') {
             $send($two)->assertOk();
             $this->assertNotNull($two->fresh()->ngay_nop);
-        } else {
-            $send($two)->assertConflict()->assertJsonPath('message','Chưa đủ điều kiện xác nhận lần nộp. Hãy rà soát lại checklist.');
-            $this->assertNull($two->fresh()->ngay_nop);
-            $this->assertSame(1,$two->lichSu()->count());
         }
     }
 
@@ -260,7 +223,7 @@ class Buoc04Test extends Buoc02TestCase
 
     public static function unlimitedModes(): array
     {
-        return [['manual',1],['manual',2],['checklist',1],['checklist',2]];
+        return [['manual',1],['manual',2]];
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('unlimitedModes')]
@@ -282,20 +245,6 @@ class Buoc04Test extends Buoc02TestCase
                 $url=$this->path().'/'.$row->id.'/ghi-nhan';
                 $this->api('PATCH',$url,$payload,$this->staff)->assertOk();
                 $this->api('PATCH',$url,$payload,$this->staff)->assertConflict();
-            } else {
-                $documents=$this->path().'/'.$row->id.'/giay-to';
-                $id=$this->api('POST',$documents,['ma_yeu_cau'=>'TEST','ten_yeu_cau'=>'Giấy tờ thử','yeu_cau_ban_giay'=>false,'nguon_tai_lieu'=>'CHUNG','loai_giay_to_id'=>1],$this->staff)->assertCreated()->json('data.id');
-                $doc=\App\Models\YeuCauGiayToTruong::findOrFail($id);
-                foreach (['CHON_PHIEN_BAN','DUYET'] as $action) $this->api('PATCH',$documents.'/'.$id.'/thao-tac',[
-                    'thao_tac'=>$action,'phien_ban_cap_nhat'=>(int)$doc->lichSu()->max('id'),'phien_ban_giay_to_id'=>$this->doc->fresh()->phien_ban_hien_tai_id,
-                ],$this->staff)->assertOk();
-                $url=$this->path().'/'.$row->id.'/lan-nop';
-                $review=$this->api('GET',$url.'/ra-soat',[],$this->staff)->assertOk()->json('data');
-                $this->assertTrue($review['du_dieu_kien']);
-                $payload=['loai'=>'LAN_DAU','ma_ra_soat'=>$review['ma_ra_soat'],'ma_chong_trung'=>(string)\Illuminate\Support\Str::uuid(),'nop_luc'=>now()->toIso8601String(),'xac_nhan_nop_thuc_te'=>true];
-                $this->api('POST',$url,$payload,$this->staff)->assertCreated();
-                $this->api('POST',$url,$payload,$this->staff)->assertOk();
-                $this->assertSame(1,$row->lanNop()->count());
             }
             $this->assertSame(2,$row->lichSu()->count());
         }

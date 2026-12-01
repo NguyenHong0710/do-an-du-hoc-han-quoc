@@ -49,9 +49,8 @@ test('B03 real API: existing academic slots, university instructions, batch and 
     await expect(staff.getByRole('region',{name:'Dịch thuật công chứng',exact:true}).getByLabel(doc.loai_giay_to.ten_loai,{exact:true})).toBeDisabled()
     await row(staff,doc.id).getByRole('checkbox').check()
     await staff.getByRole('button',{name:'Xác nhận nhận bản giấy',exact:true}).click();dialog=staff.getByRole('dialog')
-    await dialog.getByLabel('Loại bản · '+doc.loai_giay_to.ten_loai+' · 1',{exact:true}).selectOption('BAN_SAO_CONG_CHUNG')
-    await dialog.getByLabel('Tổng đã nhận · '+doc.loai_giay_to.ten_loai+' · 1',{exact:true}).fill('2')
-    await dialog.getByLabel('Bản giấy đã nhận hợp lệ · '+doc.loai_giay_to.ten_loai,{exact:true}).check()
+    await dialog.getByLabel('Tổng bản hợp lệ đã nhận · '+doc.loai_giay_to.ten_loai,{exact:true}).fill('2')
+    await expect(dialog.getByRole('checkbox')).toHaveCount(0)
     await dialog.getByRole('button',{name:'Lưu kết quả 1 giấy tờ',exact:true}).click();await expect(dialog).toHaveCount(0)
   }
   await expect(staff.getByRole('button',{name:'Cập nhật tem vàng',exact:true})).toBeDisabled()
@@ -80,7 +79,7 @@ test('B03 real API: existing academic slots, university instructions, batch and 
   await completeStage(staff,'Cập nhật tem vàng')
   await admin.reload();await expect(admin.getByRole('region',{name:'Tiến độ tem và hoàn thiện'})).toBeVisible()
   await completeStage(admin,'Cập nhật tem tím')
-  await staff.reload();await completeStage(staff,'Cập nhật hoàn thiện hồ sơ')
+  await staff.reload() // Completion is derived automatically from the document workflow.
   for(const [role,page] of [['STAFF',staff],['ADMIN',admin],['STUDENT',student]]) {
     await page.reload()
     await expect(page.getByRole('region',{name:'Tổng quan Bước 03'})).toContainText('Hoàn thành')
@@ -109,7 +108,7 @@ test('B03 real API: existing academic slots, university instructions, batch and 
   })).status,200)
   await staff.reload();await row(staff,docs[0].id).getByRole('button').click()
   await staff.getByRole('tab',{name:'Bản giấy',exact:true}).click()
-  await expect(staff.getByRole('dialog')).toContainText('2/2 bản')
+  await expect(staff.getByRole('dialog')).toContainText(/2\s*\/\s*2 bản/)
   await staff.getByRole('button',{name:'Đóng chi tiết',exact:true}).click()
   const changed=(await h.api('STAFF','GET',base+'/quy-trinh-buoc-03')).data.data
   assert.equal(changed.hoan_thanh,false)

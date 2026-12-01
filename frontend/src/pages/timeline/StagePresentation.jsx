@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useAdminStageUI } from './StagePresentationContext.js'
 
-// Enabled only by the Admin progress tab, including its portaled history dialog.
+// Shared dossier progress presentation, including its portaled history dialog.
 const paths = {
   lock: 'M6 10V7a6 6 0 0 1 12 0v3 M4 10h16v12H4z M12 15v3',
   upload: 'M12 16V3 M7 8l5-5 5 5 M4 16v5h16v-5',
@@ -30,4 +30,8 @@ export function StageFormFrame({ disabled, message, children }) {
       {children}
     </details>
   </div>
+}
+
+export function StageNumber({ number, state }) {
+  return <span className="timeline-number" aria-label={'Bước ' + number}>{state === 'COMPLETED' ? <StageIcon name="check"/> : number}</span>
 }

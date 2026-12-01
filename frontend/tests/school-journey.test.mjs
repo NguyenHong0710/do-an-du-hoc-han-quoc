@@ -71,7 +71,7 @@ test('Staff completes multi-school timeline 04–13; visa retry and explicit cho
  const s6=await step(page,6)
  await event(school(s6,2),'Ghi nhận Invoice','2026-02-03T09:00')
  const s7=await step(page,7)
- await s7.getByRole('radio').check()
+ await s7.getByRole('combobox',{name:'Trường đóng học phí',exact:true}).selectOption('2')
  await s7.getByRole('button',{name:'Lưu lựa chọn trường',exact:true}).click()
  await expect(s7).toContainText('Đang chọn đóng học phí')
  await event(s7,'Gửi chứng từ','2026-02-04T09:00',{file:pdf('proof-staff.pdf')})
@@ -123,6 +123,20 @@ for(const role of ['ADMIN','STAFF','STUDENT'])test(role+' uploads tuition proof,
  const student=await step(page,7)
  await expect(student).toContainText('File đã tải (2)')
  await expect(student.getByRole('button',{name:'Xác nhận đã nộp học phí',exact:true})).toHaveCount(0)
+ if(role==='STUDENT'){
+  // Verify the student remains read-only after staff confirms the current proof.
+  const snapshot=(await h.api('STUDENT','GET','/quy-trinh')).data.data
+  const row=snapshot.items.find(item=>item.id===snapshot.dang_chon_id)
+  const confirmed=await h.api('STAFF','PATCH','/'+row.id+'/quy-trinh',{su_kien:'XAC_NHAN_HOC_PHI',phien_ban:row.phien_ban,phien_ban_lua_chon:snapshot.phien_ban_lua_chon,ma_yeu_cau:crypto.randomUUID(),ngay:'2026-02-05T09:00:00+07:00',trang_thai:'DA_NOP',chung_tu_id:row.quy_trinh.hoc_phi.chung_tu_id})
+  assert.equal(confirmed.status,200)
+  await page.reload();await step(page,7)
+  await expect(student.locator('form[aria-label="Gửi chứng từ"] input[type=file]')).toBeDisabled()
+  await expect(student.locator('form[aria-label="Gửi chứng từ"] button[type], form[aria-label="Gửi chứng từ"] button.btn-primary').first()).toBeDisabled()
+  await expect(student.getByRole('button',{name:'Xác nhận đã nộp học phí',exact:true})).toHaveCount(0)
+  await student.locator('.journey-files summary').click()
+  const download=page.waitForEvent('download');await student.getByRole('button',{name:'1. first.pdf',exact:true}).click()
+  assert.equal((await download).suggestedFilename(),'first.pdf')
+ }
  const s6=await step(page,6)
  await expect(s6.getByRole('button',{name:'Chọn trường chính thức',exact:true})).toHaveCount(0)
  assert.deepEqual(errors,[])
@@ -132,7 +146,7 @@ test('Admin edits Top through real API; public cards retain responsive 3/2/1 gri
  const {h,page,errors}=await setup(t)
  await page.goto(h.origin+'/__journey__/school/1?role=ADMIN')
  await page.getByLabel('Phân loại Top').selectOption('3')
- await page.getByRole('button',{name:'Lưu trường',exact:true}).click()
+ await page.getByRole('button',{name:'Lưu thay đổi',exact:true}).click()
  await expect(page).toHaveURL(/\/admin\/truong-chuong-trinh$/)
  await expect(page.locator('.school-card').filter({hasText:'Đại học thử nghiệm 1'})).toContainText('Top 3')
  await page.goto(h.origin+'/__journey__/schools')

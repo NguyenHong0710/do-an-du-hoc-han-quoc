@@ -73,7 +73,6 @@ function PaymentPanel({ hoSoId, role, children, embedded }) {
     {error && <p className="alert alert-danger" role="alert">{error}</p>}
     {!data ? <p role="status">{error ? 'Không tải được thanh toán.' : 'Đang tải thanh toán…'}</p> : !data.san_sang ? <p>Thanh toán trực tuyến chưa được mở.</p> : <>
       {['simulation', 'sandbox'].includes(data.mode) && <p className="alert alert-warning">Môi trường thử nghiệm — không chuyển tiền thật. QR mô phỏng không phải lệnh chuyển khoản ngân hàng.</p>}
-      {data.enabled && data.cap_qr_moi === false && <p role="status" className="alert alert-info">HP đang tạm ngừng cấp QR mới. Giao dịch đã chuyển vẫn được tiếp nhận và đối soát; vui lòng không chuyển thêm tiền.</p>}
       {!data.enabled && <p className="alert alert-info">Thanh toán đang tắt trên môi trường này.</p>}
       <p className="hp-finance-muted">Khoản thu theo hợp đồng HP, không phải xác nhận đóng học phí cho trường.</p>
       {data.ly_do_chua_mo && <p role="status">{data.ly_do_chua_mo}</p>}
@@ -92,7 +91,7 @@ function PaymentPanel({ hoSoId, role, children, embedded }) {
           {notice ? <p className="hp-payment-vnd">{money(notice.vnd)} VNĐ <small>Đã chốt tỷ giá</small></p> : <p className="hp-payment-vnd hp-finance-muted">Chưa phát hành thông báo<small>Số tiền hiển thị theo thông báo được phát hành.</small></p>}
           {status?.ly_do && state !== 'DA_THANH_TOAN' && <p role="status" className="hp-payment-reason">{status.ly_do}</p>}
           {notice?.can_doi_soat && <p className="hp-payment-warning">Có giao dịch cần HP kiểm tra. Không chuyển thêm tiền.</p>}
-          {notice?.trang_thai === 'CHO_THANH_TOAN' && notice.co_the_thanh_toan === false && <p className="hp-payment-reason">QR tạm khóa. Vui lòng liên hệ HP kiểm tra.</p>}
+          {notice?.trang_thai === 'CHO_THANH_TOAN' && (notice.co_the_thanh_toan === false || (data.enabled && data.cap_qr_moi === false)) && <p className="hp-payment-reason">Tạm ngừng cấp QR. Nếu đã chuyển tiền, chờ HP đối soát; không chuyển thêm.</p>}
           {notice?.cho_webhook && <p role="status" className="hp-payment-warning">Đang tìm webhook thất lạc. Không chuyển thêm tiền.</p>}
           <div className="hp-payment-stage-actions">
             {notice && canPay(notice) && <button type="button" className="btn btn-primary" disabled={processing} onClick={() => pay(notice)}>{processing ? 'Đang xử lý…' : role === 'STUDENT' ? 'Thanh toán ngay' : 'Xem hướng dẫn thanh toán'}</button>}

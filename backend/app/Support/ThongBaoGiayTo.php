@@ -4,13 +4,12 @@ namespace App\Support;
 
 use App\Models\NguoiDung;
 use App\Models\ThongBao;
-use Illuminate\Support\Facades\Schema;
 
 class ThongBaoGiayTo
 {
     public static function ready(): bool
     {
-        return Schema::hasColumn('thong_bao', 'lich_su_giay_to_id');
+        return RequestSchema::remember(__METHOD__, fn () => RequestSchema::hasColumn('thong_bao', 'lich_su_giay_to_id'));
     }
 
     // Called inside the same transaction as the document/history change.

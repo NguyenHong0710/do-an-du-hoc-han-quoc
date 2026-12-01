@@ -86,8 +86,6 @@ export default function PublicSchoolCompare() {
           <thead><tr><th scope="col">Tiêu chí</th>{columns.map((column) => <th scope="col" key={column.id}>
             {column.school ? <><SchoolImage school={column.school} /><h2>{column.school.ten_truong}</h2>
               {column.school.ten_tieng_han && <p lang="ko">{column.school.ten_tieng_han}</p>}
-              <p>{textOrUnknown(column.school.khu_vuc?.ten_khu_vuc)}</p>
-              {column.choice?.program && <p className="school-compare-intake">{intakeLabel(column.choice.program)}</p>}
               <Link to={comparisonLink(`${schoolPath}/${column.id}`, params)}>Xem chi tiết</Link>
             </> : <><h2>Trường #{column.id}</h2><p role={column.error ? 'alert' : 'status'}>{errorCell(column)}</p>{column.retryable && <button className="btn btn-outline-primary btn-sm" onClick={retry}>Thử lại</button>}</>}
             <button className="btn btn-link btn-sm" onClick={() => toggle(column.id)} aria-label={`Bỏ ${column.school?.ten_truong || `trường #${column.id}`} khỏi so sánh`}>Bỏ trường</button>

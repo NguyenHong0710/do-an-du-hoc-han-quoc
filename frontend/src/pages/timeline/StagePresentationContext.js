@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
 
-// Only the Admin progress tab opts in; portals inherit this context.
+// Presentation only, shared by dossier progress views; never grants role permissions.
 export const AdminStageContext = createContext(false)
 export const useAdminStageUI = () => useContext(AdminStageContext)

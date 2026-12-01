@@ -87,3 +87,8 @@
   .employee-list-page .employee-eyebrow { letter-spacing: 0; }
   .employee-mobile-card { padding: 18px; }
 }
+/* Match create/edit controls while preserving the completed list layout. */
+.employee-list-page .btn, .employee-list-page .employee-filters .btn { min-height: 42px; padding: 8px 13px; }
+.employee-list-page .form-label { font-size: 14px; margin-bottom: 6px; color: #425d72; }
+.employee-list-page :is(.form-control,.form-select) { height: 42px; min-height: 42px; padding: 8px 11px; font-size: 15px; line-height: 1.5; }
+.employee-list-page .form-select { padding-right: 34px; }

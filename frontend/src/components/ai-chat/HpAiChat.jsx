@@ -38,6 +38,7 @@ export default function HpAiChat() {
   function dismiss() { setOpen(false); requestAnimationFrame(() => launcher.current?.focus({ preventScroll: true })) }
   const query = new URLSearchParams(location.search); query.set('hp_chat','1')
   const returnTo = location.pathname + '?' + query.toString() + location.hash
+  if (status === 'loading' || ['ADMIN', 'STAFF'].includes(user?.role)) return null
   return <div className="hp-ai-widget" style={viewport}>
     <button ref={launcher} className="hp-ai-launcher" hidden={open} onClick={() => setOpen(true)} aria-label="Mở Trợ lý AI Du học HP" aria-expanded={open} aria-controls="hp-ai-panel"><span className="hp-ai-launcher-icon"><ChatIcon/></span><span className="hp-ai-launcher-copy"><strong>Trợ lý AI HP</strong><small>Khám phá du học Hàn Quốc</small></span></button>
     {open && <section id="hp-ai-panel" className={'hp-ai-panel' + (!user ? ' hp-chat-auth-panel' : '')} role="dialog" aria-labelledby="hp-ai-title" onKeyDown={e => { if(e.key === 'Escape') { e.stopPropagation(); dismiss() } }}>

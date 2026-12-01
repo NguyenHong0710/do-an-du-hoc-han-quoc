@@ -13,7 +13,7 @@ $harness=new class('testBridge') extends \Tests\Support\BatchDocumentsTestCase {
   $names=['CCCD','Học bạ','Giấy khai sinh','Bằng tốt nghiệp','Hộ chiếu','Chứng chỉ TOPIK','Chứng minh tài chính','Nghề nghiệp bố mẹ','Thông tin lưu trú','Đơn giải trình'];
   foreach($names as $i=>$name)DB::table('loai_giay_to')->where('id',$i+1)->update(['ten_loai'=>$name]);
   if(getenv('BATCH_TEST_SCENARIO')==='ready') {
-   DB::table('ban_giay_ho_so')->insert(['giay_to_ho_so_id'=>1,'loai_ban'=>'BAN_SAO_CONG_CHUNG','so_can_nop'=>4,'so_da_nhan'=>0,'ap_dung'=>true]);
+   DB::table('giay_to_ho_so')->where('id',1)->update(['so_ban_can_nop'=>4]);
    $this->api('POST','/tai-scan-theo-lo',$this->uploads([1,2,4]),$this->student)->assertCreated();
    $this->api('PATCH','/duyet-theo-lo',$this->reviews([1,2,4]))->assertOk();
    $this->api('PATCH','/1/buoc-03',['phien_ban_cap_nhat'=>$this->revision(1)['phien_ban_cap_nhat'],'thao_tac'=>'NHAN_BAN','so_ban_da_nhan'=>4,'ban_giay_hop_le'=>true,'noi_dung'=>'Đã đối chiếu 4/4 bản sao công chứng.'])->assertOk();

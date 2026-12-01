@@ -17,13 +17,13 @@ export async function buoc03UiHarness({ adminPresentation = false } = {}) {
           import { MemoryRouter, Routes, Route } from 'react-router-dom'; import { AuthContext } from '/src/components/AuthContext.js';
           import NotificationsPage from '/src/pages/Notifications.jsx';
           import Notifications from '/src/components/DocumentNotifications.jsx'; import api from '/src/api/client.js'; import Panel from '/src/pages/documents/GiayToHoSoPanel.jsx';
-          import 'bootstrap/dist/css/bootstrap.min.css'; import '/src/index.css'; import '/src/pages/admin/ho-so-detail.css';
+          import 'bootstrap/dist/css/bootstrap.min.css'; import '/src/index.css'; import '/src/pages/admin/ho-so-detail.css'; import '/src/layouts/public-shell.css'; import '/src/pages/timeline/role-dossier.css';
           api.defaults.baseURL='/api'; const role=new URLSearchParams(location.search).get('role');
           const h=React.createElement;
           createRoot(document.getElementById('root')).render(h(React.StrictMode,null,h(MemoryRouter,null,
-            h(AuthContext.Provider,{value:{user:{role}}},h('main',{style:{maxWidth:1200,margin:'auto',padding:16},className:role==='ADMIN'?'dossier-dashboard':''},
+            h(AuthContext.Provider,{value:{user:{role}}},h('div',{className:role==='ADMIN'?'':'hp-workspace-shell'},h('main',{style:{maxWidth:1200,margin:'auto',padding:16},className:role==='ADMIN'?'dossier-dashboard':'role-document-page'},
               h('h1',{style:{fontSize:26,margin:'16px 0'}},'Hồ sơ thử nghiệm · '+(role==='ADMIN'?'Admin':role==='STAFF'?'Nhân viên':'Học sinh')),
-              h(Notifications), h(Routes,null,h(Route,{path:'/:role/thong-bao',element:h(NotificationsPage)}),h(Route,{path:'*',element:h(Panel,{hoSoId:2,embedded:role==='ADMIN',adminPresentation:role==='ADMIN'&&${JSON.stringify(adminPresentation)}})})))))));`
+              h(Notifications), h(Routes,null,h(Route,{path:'/:role/thong-bao',element:h(NotificationsPage)}),h(Route,{path:'*',element:h(Panel,{hoSoId:2,embedded:role==='ADMIN',adminPresentation:${JSON.stringify(adminPresentation)}})}))))))));`
       },
       configureServer(vite) {
         vite.middlewares.use('/__b03_ui__', async (_req, res, next) => {

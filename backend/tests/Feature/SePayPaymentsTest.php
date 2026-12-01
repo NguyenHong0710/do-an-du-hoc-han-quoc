@@ -67,6 +67,20 @@ class SePayPaymentsTest extends TiepNhanTestCase
             'HTTP_X_SEPAY_TIMESTAMP' => $timestamp, 'HTTP_X_SEPAY_SIGNATURE' => $signature], $raw);
     }
 
+    public function test_retired_hpk_codes_never_credit_contract_without_acceptance_table(): void
+    {
+        $this->assertFalse(Schema::hasTable('sepay_nghiem_thu'));
+        $id = $this->sendNotice();
+        $payload = $this->payload($id, ['code'=>'HPK12345678', 'content'=>'HPK12345678', 'transferAmount'=>5000]);
+        $this->webhook($payload)->assertOk();
+        $this->webhook($payload)->assertOk();
+        $this->assertDatabaseCount('giao_dich_sepay', 1);
+        $this->assertDatabaseCount('thu_hop_dong', 0);
+        $this->assertDatabaseHas('giao_dich_sepay', ['ly_do'=>'ACCEPTANCE_ONLY', 'trang_thai'=>'CAN_DOI_SOAT']);
+        $this->webhook($this->payload($id, ['id'=>999999, 'referenceCode'=>'NORMAL-AFTER-HPK']))->assertOk();
+        $this->assertDatabaseCount('thu_hop_dong', 1);
+    }
+
     private function milestone(string $code): void
     {
         $row = $this->file->tienDoHoSo()->whereHas('giaiDoanHoSo', fn ($q) => $q->where('ma_giai_doan', $code))->firstOrFail();

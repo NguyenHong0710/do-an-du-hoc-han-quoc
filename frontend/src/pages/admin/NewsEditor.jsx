@@ -56,7 +56,7 @@ export default function NewsEditor({ initialBody, urls, onChange, onFiles, onBus
  <button type="button" disabled={disabled || imageBusy} onMouseDown={e=>e.preventDefault()} onClick={()=>{remember();replacing.current=null;picker.current.multiple=true;picker.current.click()}}>Chèn ảnh</button>
  <input ref={picker} type="file" accept=".jpg,.jpeg,.png,.webp" multiple hidden aria-label="Chọn ảnh nội dung" onChange={e=>insert([...e.target.files])}/>
  </div>
- <p className="hp-news-editor-help">Đặt con trỏ rồi chọn Chèn ảnh. Bấm vào ảnh để thay, xóa hoặc thêm mô tả. JPG/PNG/WebP, tối đa 4 MB/ảnh; tổng ảnh mới mỗi lần lưu tối đa 12 MB.</p>
+ <p className="hp-news-editor-help">Chọn ảnh trong bài để chỉnh sửa · tối đa 4 MB/ảnh, 12 MB mỗi lần lưu.</p>
  {imageError && <p className="alert alert-danger" role="alert">{imageError}</p>}
  <div ref={root} id="post-content" role="textbox" aria-label="Nội dung *" aria-multiline="true" contentEditable={!disabled && !imageBusy} suppressContentEditableWarning className="hp-news-body hp-news-editable"
  onInput={emit} onKeyUp={remember} onMouseUp={remember} onBlur={remember} onPaste={paste} onDrop={e=>e.preventDefault()}

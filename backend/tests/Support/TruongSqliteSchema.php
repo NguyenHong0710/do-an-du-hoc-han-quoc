@@ -49,6 +49,10 @@ class TruongSqliteSchema
         if ($submissionHistory) {
             $queries = NopTruongSqliteSchema::history($queries);
         }
+        if ($table === 'tin_tuc') {
+            foreach ($queries as &$query) $query['query'] = str_replace(['"danh_muc_tin_id" integer not null, ', ', foreign key("danh_muc_tin_id") references "danh_muc_tin"("id") on delete restrict on update restrict', '"danh_muc_tin_id", '], '', $query['query']);
+            unset($query);
+        }
         foreach ($queries as $query) {
             DB::statement($query['query'], $query['bindings']);
         }

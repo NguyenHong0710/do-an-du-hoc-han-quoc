@@ -7,8 +7,8 @@ use Tests\Support\BatchDocumentsTestCase;
 
 class BatchDocumentsRefinementTest extends BatchDocumentsTestCase
 {
-    public function test_legacy_confirmed_four_of_four_uses_receipt_history_without_rewriting_copy_rows(): void {
-        DB::table('ban_giay_ho_so')->insert(['giay_to_ho_so_id'=>1,'loai_ban'=>'BAN_SAO_CONG_CHUNG','so_can_nop'=>4,'so_da_nhan'=>0,'ap_dung'=>true]);
+    public function test_confirmed_four_of_four_preserves_totals_and_history(): void {
+        DB::table('giay_to_ho_so')->where('id',1)->update(['so_ban_can_nop'=>4]);
         $this->api('POST','/tai-scan-theo-lo',$this->uploads([1]),$this->student)->assertCreated();
         $this->api('PATCH','/duyet-theo-lo',$this->reviews([1]))->assertOk();
         $copies=DB::table('ban_giay_ho_so')->get()->toJson();
@@ -16,7 +16,7 @@ class BatchDocumentsRefinementTest extends BatchDocumentsTestCase
         $history=DB::table('lich_su_giay_to')->get()->toJson();
         foreach([$this->admin,$this->staff,$this->student] as $user){
             $this->api('GET','/1',[],$user)->assertOk()->assertJsonPath('data.tiep_nhan.so_ban_da_nhan',4)->assertJsonPath('data.tiep_nhan.so_ban_can_nop',4)
-                ->assertJsonPath('data.tiep_nhan.trang_thai_ban_giay_hieu_luc','DA_NHAN_DU')->assertJsonPath('data.tiep_nhan.xac_nhan_theo_tong',true);
+                ->assertJsonPath('data.tiep_nhan.trang_thai_ban_giay_hieu_luc','DA_NHAN_DU');
             $items=$this->api('GET','',[],$user)->assertOk()->json('data.items');$this->assertSame('DA_NHAN_DU',collect($items)->firstWhere('id',1)['tiep_nhan']['trang_thai_ban_giay_hieu_luc']);
             $work=$this->api('GET','/quy-trinh-buoc-03',[],$user)->assertOk()->json('data');$doc=collect($work['items'])->firstWhere('id',1);
             $this->assertTrue($doc['co_the_dich_cong_chung']);$this->assertSame('NOT_STARTED',$doc['dich_thuat_cong_chung']);$this->assertFalse($doc['hoan_thanh']);$this->assertFalse($work['hoan_thanh']);

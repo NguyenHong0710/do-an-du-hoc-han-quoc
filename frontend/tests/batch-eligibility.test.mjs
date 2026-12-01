@@ -46,9 +46,9 @@ for(const role of ['ADMIN','STAFF']) test(role+': mixed selection submits only e
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
  }
  await batch(page).getByRole('button',{name:'Xác nhận nhận bản giấy',exact:true}).click()
- await dialog(page).getByLabel('Loại bản · Bằng tốt nghiệp · 1',{exact:true}).selectOption('BAN_GOC')
- await dialog(page).getByLabel('Tổng đã nhận · Bằng tốt nghiệp · 1',{exact:true}).fill('1')
- await dialog(page).getByLabel('Bản giấy đã nhận hợp lệ · Bằng tốt nghiệp',{exact:true}).check()
+
+ await dialog(page).getByLabel('Tổng bản hợp lệ đã nhận · Bằng tốt nghiệp',{exact:true}).fill('1')
+ await expect(dialog(page).getByRole('checkbox')).toHaveCount(0)
  await dialog(page).getByRole('button',{name:'Lưu kết quả 1 giấy tờ',exact:true}).click()
  await expect(dialog(page)).toHaveCount(0)
  await expect(row(page,4).getByRole('checkbox')).toBeDisabled()

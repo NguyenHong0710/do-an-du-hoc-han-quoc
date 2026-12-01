@@ -1,4 +1,5 @@
 @import './theme.css';
+@import './typography.css';
 
 :root {
   font-family: var(--bs-body-font-family);
@@ -38,7 +39,7 @@ main { flex: 1; }
 .home-hero { padding: 62px 0 65px; overflow: hidden; background: var(--surface); }
 .hero-copy { padding-right: 35px; }
 .tiny-line { width: 22px; height: 1px; background: var(--accent); display: inline-block; vertical-align: middle; margin-right: 9px; }
-.hero-copy h1 { font-family: 'Times New Roman', Times, serif; font-size: clamp(44px, 4.7vw, 65px); font-weight: 500; line-height: 1.2; letter-spacing: -2px; margin-bottom: 24px; }
+.hero-copy h1 { font-family: var(--hp-font-sans); font-size: clamp(44px, 4.7vw, 65px); font-weight: 500; line-height: 1.2; letter-spacing: -2px; margin-bottom: 24px; }
 .hero-copy h1 em { color: var(--accent); font-weight: 400; }
 .hero-description { color: var(--muted); line-height: 1.9; font-size: 15px; max-width: 450px; margin-bottom: 30px; }
 .hero-note { display: flex; align-items: center; gap: 10px; font-size: 11px; color: var(--muted); margin-top: 32px; }
@@ -55,7 +56,7 @@ main { flex: 1; }
 .journey-section { padding: 46px 0 65px; border-top: 1px solid var(--border); background: var(--surface-soft); scroll-margin-top: 20px; }
 .section-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 28px; }
 .section-heading .eyebrow { margin-bottom: 8px; }
-.section-heading h2 { font-family: 'Times New Roman', Times, serif; font-size: 29px; margin: 0; }
+.section-heading h2 { font-family: var(--hp-font-sans); font-size: 29px; margin: 0; }
 .section-heading > p { color: var(--muted); font-size: 12px; line-height: 1.7; margin: 0; }
 .journey-card { height: 100%; border-top: 1px solid var(--border-strong); padding: 22px 14px 0 0; }
 .step-number { color: var(--accent); font-size: 12px; letter-spacing: 1px; display: block; margin-bottom: 14px; }
@@ -73,7 +74,7 @@ main { flex: 1; }
 .login-panel { max-width: 1000px; margin: auto; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--surface); box-shadow: 0 15px 45px var(--shadow-panel); }
 .login-story { background: var(--surface-tint); position: relative; padding: 44px 38px 0; overflow: hidden; }
 .login-story .eyebrow { font-size: 8px; margin-bottom: 14px; }
-.login-story h2 { font-family: 'Times New Roman', Times, serif; font-size: 32px; line-height: 1.4; letter-spacing: -.6px; }
+.login-story h2 { font-family: var(--hp-font-sans); font-size: 32px; line-height: 1.4; letter-spacing: -.6px; }
 .login-story > p:not(.eyebrow) { color: var(--muted); line-height: 1.8; font-size: 13px; }
 .login-story .seoul-art { display: block; width: calc(100% + 76px); margin-left: -38px; height: 320px; object-fit: cover; object-position: center 65%; margin-top: 20px; }
 .story-caption { position: absolute; bottom: 24px; left: 0; right: 0; text-align: center; color: var(--ink); font-size: 9px; letter-spacing: 2px; }
@@ -81,7 +82,7 @@ main { flex: 1; }
 .login-form-wrap { padding: 36px 43px; }
 .back-link { text-decoration: none; color: var(--brand-primary); font-size: 12px; }
 .login-form-wrap .eyebrow { font-size: 9px; margin-bottom: 10px; }
-.login-form-wrap h1 { font-family: 'Times New Roman', Times, serif; font-size: 32px; letter-spacing: -.6px; }
+.login-form-wrap h1 { font-family: var(--hp-font-sans); font-size: 32px; letter-spacing: -.6px; }
 .login-form-wrap > .text-muted { font-size: 13px; line-height: 1.8; }
 .form-label { font-size: 13px; font-weight: 600; margin-bottom: 10px; }
 .form-control { min-height: 49px; background: var(--surface); border-color: var(--border-strong); font-size: 13px; border-radius: 5px; padding: 12px 14px; }
@@ -95,7 +96,7 @@ main { flex: 1; }
 .login-help span { color: var(--muted); font-size: 11px; }
 .alert { font-size: 13px; line-height: 1.7; }
 .state-page { padding-top: 100px; padding-bottom: 120px; }
-.state-page h1, .dashboard-page > h1 { font-family: 'Times New Roman', Times, serif; }
+.state-page h1, .dashboard-page > h1 { font-family: var(--hp-font-sans); }
 .dashboard-page { padding-top: 65px; padding-bottom: 90px; }
 .dashboard-card { max-width: 650px; margin-top: 32px; padding: 32px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
 .role-badge { display: inline-block; font-size: 11px; color: var(--brand-primary); background: var(--surface-tint); padding: 6px 12px; border-radius: 20px; }

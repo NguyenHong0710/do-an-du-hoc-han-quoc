@@ -112,6 +112,13 @@ class SchoolJourneyTest extends SchoolJourneyTestCase
         $this->event(1,'XAC_NHAN_HOC_PHI',['ngay'=>'2026-02-05T09:00:00+07:00','chung_tu_id'=>$s['files'][0]['id']])->assertUnprocessable();
         $this->event(1,'XAC_NHAN_HOC_PHI',['ngay'=>'2026-02-05T09:00:00+07:00','chung_tu_id'=>$s['chung_tu_id']])->assertOk();
         $this->assertTrue(QuyTrinhTruong::choiceLocked($this->file->fresh()));
+        // Students retain read access after confirmation, but cannot upload another proof.
+        $this->journey('GET','/quy-trinh',[],$this->student)->assertOk()->assertJsonPath('data.items.0.quy_trinh.hoc_phi.trang_thai','DA_NOP');
+        $this->journey('GET','/1/quy-trinh/tep/'.$s['files'][0]['id'],[],$this->student)->assertOk()->assertStreamedContent("%PDF-1.4\nv0");
+        $this->journey('GET','/1/quy-trinh/tep/'.$s['files'][0]['id'].'?xem=1',[],$this->student)->assertOk()->assertStreamedContent("%PDF-1.4\nv0");
+        $historyCount=DB::table('lich_su_dang_ky_truong')->count();
+        $this->event(1,'CHUNG_TU_HOC_PHI',['ngay'=>'2026-02-06T09:00:00+07:00','file'=>$this->pdf()],$this->student)->assertUnprocessable();
+        $this->assertDatabaseCount('lich_su_dang_ky_truong',$historyCount);
         $this->invoice(2); $this->choose(2)->assertStatus(409);
         $this->event(1,'CHUNG_TU_HOC_PHI',['ngay'=>'2026-02-06T09:00:00+07:00','file'=>$this->pdf()])->assertUnprocessable();
         $this->assertCount(3,DangKyTruong::find(1)->quy_trinh['hoc_phi']['files']);

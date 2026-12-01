@@ -20,7 +20,6 @@ class LuuTinTucRequest extends FormRequest
     {
         $required = $this->isMethod('PUT') ? ['sometimes', 'required'] : ['required'];
         return [
-            'danh_muc_tin_id' => ['sometimes', 'required', 'integer', 'exists:danh_muc_tin,id'],
             'tieu_de' => [...$required, 'string', 'max:255'],
             'duong_dan' => ['sometimes', 'required', 'string', 'max:191', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', Rule::unique('tin_tuc', 'duong_dan')->ignore($this->route('id'))],
             'tom_tat' => ['nullable', 'string', 'max:16000'],

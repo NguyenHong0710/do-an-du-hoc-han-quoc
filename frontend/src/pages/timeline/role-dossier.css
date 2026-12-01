@@ -1,0 +1,21 @@
+/* Reuse Admin's dossier/stage/document styles inside these two role surfaces only.
+   Counter public-shell decoration here; contract and journal panels stay outside. */
+.role-progress.dossier-dashboard { margin-top: 18px; }
+.role-progress.dossier-dashboard #dossier-panel-progress { padding: 0; }
+.role-progress .dossier-timeline.timeline-panel { --tl-ink: #243b53; --tl-muted: #617487; --tl-line: #e6ecf1; --tl-blue: #236a9b; border-radius: 0; box-shadow: none; }
+.role-progress.dossier-dashboard .btn { border-radius: 6px; }
+.role-progress.dossier-dashboard .btn-primary { background-image: none; border-color: var(--bs-btn-border-color); }
+.role-progress.dossier-dashboard .btn-primary:hover { background-image: none; border-color: var(--bs-btn-hover-border-color); }
+.role-progress.dossier-dashboard .btn-outline-primary { --bs-btn-border-color: #d6e0e8; }
+.role-progress #dossier-panel-progress .hp-stage-documents { display: inline-flex; align-items: center; gap: 7px; }
+.role-document-page .hp-admin-documents.b03-workspace { border-radius: 12px; border-color: #dce6ef; box-shadow: none; }
+.role-document-page .hp-admin-documents.b03-workspace .btn-primary { --bs-btn-bg: #246b98; --bs-btn-border-color: #246b98; --bs-btn-hover-bg: #1c5579; --bs-btn-hover-border-color: #1c5579; background-image: none; border-color: var(--bs-btn-border-color); }
+.role-document-page .hp-admin-documents.b03-workspace .btn-primary:hover { background-image: none; border-color: var(--bs-btn-hover-border-color); }
+.role-document-page .hp-admin-documents.b03-workspace .btn-outline-primary { --bs-btn-color: #526b80; --bs-btn-border-color: #d6e0e8; --bs-btn-hover-bg: #edf3f7; --bs-btn-hover-color: #243c53; --bs-btn-hover-border-color: #bccbd7; }
+.role-document-page .hp-admin-documents.b03-workspace .btn { padding: 8px 12px; }
+.role-document-page .hp-admin-documents.b03-workspace .b03-document-table .btn { padding: 6px 9px; }
+.role-document-page .hp-admin-documents.b03-workspace .dk-heading h2 { font-size: 17px; font-weight: 650; line-height: 1.2; }
+@media (max-width: 575.98px) {
+  .role-document-page .hp-admin-documents.b03-workspace { padding: 14px; }
+}
+.role-document-page .hp-admin-documents.b03-workspace .hp-stamp-pair h4 { color: #243c53; }

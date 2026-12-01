@@ -9,14 +9,13 @@ use App\Models\NguoiDung;
 use App\Models\TienDoHoSo;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 class CapNhatTienDoHoSo
 {
     public static function ready(): bool
     {
-        return Schema::hasColumns('tien_do_ho_so', ['noi_dung_cong_khai', 'phien_ban']) && Schema::hasTable('lich_su_tien_do_ho_so');
+        return RequestSchema::remember(__METHOD__, fn () => RequestSchema::hasColumns('tien_do_ho_so', ['noi_dung_cong_khai', 'phien_ban']) && RequestSchema::hasTable('lich_su_tien_do_ho_so'));
     }
 
     public static function requireReady(): void

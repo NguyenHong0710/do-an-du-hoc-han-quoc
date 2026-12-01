@@ -9,6 +9,7 @@ export default function useConversation({ enabled, id = null }) {
   const denied = useRef(false)
   const latest = useRef(data), mounted = useRef(true), sendingRef = useRef(false), actionRef = useRef(null)
   const attempt = useRef(null), sendController = useRef(null), sendEpoch = useRef(0)
+  const readRequest = useRef(false), confirmedRead = useRef(0)
   const base = id ? '/chat/manage/' + id : '/chat'
   const historyUrl = id ? base : base + '/conversation'
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; sendController.current?.abort() } }, [])
@@ -26,7 +27,12 @@ export default function useConversation({ enabled, id = null }) {
     const merged = new Map(previous.messages.map(m => [m.id, m]))
     for (const message of snapshot.messages) if (fresh || !merged.has(message.id)) merged.set(message.id, message)
     if (fresh) for (const update of snapshot.deliveries || []) if (merged.has(update.id)) merged.set(update.id, { ...merged.get(update.id), delivery: update.delivery })
-    const next = { thread: fresh ? snapshot.thread : previous.thread, messages: [...merged.values()].sort((a,b) => a.id-b.id), criteria: fresh ? snapshot.criteria : previous.criteria,
+    const incoming = fresh ? { ...snapshot.thread,
+      staff_read_id: Math.max(snapshot.thread.staff_read_id || 0, previous.thread?.staff_read_id || 0),
+      customer_read_id: Math.max(snapshot.thread.customer_read_id || 0, previous.thread?.customer_read_id || 0),
+    } : { ...previous.thread }
+    if (incoming.staff_read_id >= incoming.last_message_id) { incoming.unread_count = 0; incoming.new_customer_message = false }
+    const next = { thread: incoming, messages: [...merged.values()].sort((a,b) => a.id-b.id), criteria: fresh ? snapshot.criteria : previous.criteria,
       hasOlder: kind === 'initial' || kind === 'older' ? snapshot.has_older : previous.hasOlder }
     latest.current = next; setData(next)
   }, [])
@@ -101,8 +107,28 @@ export default function useConversation({ enabled, id = null }) {
     } catch (failure) { if (mounted.current) { setError(chatError(failure)); if ([401,403,404].includes(failure.response?.status)) revoke() } }
     finally { if (mounted.current) setActionBusy(false) }
   }
-  const markRead = useCallback(through => {
-    if (through && !document.hidden) api.post(base + '/read', { through }).catch(() => {})
-  }, [base])
+  const markRead = useCallback(async through => {
+    const key = id ? 'staff_read_id' : 'customer_read_id'
+    const known = Math.max(confirmedRead.current, latest.current.thread?.[key] || 0)
+    if (!through || through <= known || readRequest.current || document.hidden || !document.hasFocus() || denied.current) return
+    readRequest.current = true
+    try {
+      const { data: result } = await api.post(base + '/read', { through })
+      const acknowledged = result.data?.[key]
+      if (!Number.isSafeInteger(acknowledged)) return
+      if (!mounted.current || denied.current) return
+      confirmedRead.current = Math.max(confirmedRead.current, acknowledged)
+      const previous = latest.current
+      if (!previous.thread || acknowledged <= (previous.thread[key] || 0)) return
+      const thread = { ...previous.thread, [key]: Math.max(previous.thread[key] || 0, acknowledged) }
+      // Only clear locally after acknowledgement and if no newer messages arrived meanwhile.
+      if (acknowledged >= thread.last_message_id) {
+        if (id) { thread.unread_count = 0; thread.new_customer_message = false }
+        else thread.new_reply = false
+      }
+      latest.current = { ...previous, thread }; setData(latest.current)
+    } catch { /* Keep unread state; a later visible snapshot retries the acknowledgement. */ }
+    finally { readRequest.current = false }
+  }, [base, id])
   return { ...data, loading, error, accessDenied, pending, sending, actionBusy, olderBusy, older, send, action, markRead }
 }

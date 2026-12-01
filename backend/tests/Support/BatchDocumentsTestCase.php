@@ -27,10 +27,10 @@ abstract class BatchDocumentsTestCase extends TestCase
             'hoc_sinh' => ['#nguoi_dung_id','ho_ten'],
             'ho_so_du_hoc' => ['#hoc_sinh_id','#nhan_vien_id','ma_ho_so','trang_thai','chot_giay_to_luc','#nguoi_chot_giay_to_id'],
             'loai_giay_to' => ['ma_loai','ten_loai','mo_ta'],
-            'giay_to_ho_so' => ['#ho_so_du_hoc_id','#loai_giay_to_id','trang_thai','duong_dan_file','ngay_nop','noi_dung_yeu_cau_bo_sung','ly_do_khong_yeu_cau',
+            'giay_to_ho_so' => ['#ho_so_du_hoc_id','#loai_giay_to_id','trang_thai','ngay_nop','noi_dung_yeu_cau_bo_sung','ly_do_khong_yeu_cau',
                 '#nguoi_cap_nhat_id','#phien_ban_hien_tai_id','trang_thai_ban_giay','ngay_nhan_ban_giay','#nguoi_nhan_ban_giay_id','ghi_chu',
                 '#yeu_cau_nop','#so_ban_can_nop','#so_ban_da_nhan','huong_dan_nop','#ban_giay_hop_le','yeu_cau_nop_luc','yeu_cau_nop_nguon',
-                'cau_hinh_ban_giay_luc','#can_dich_thuat','#can_cong_chung','#thuoc_bo_tem','dich_thuat','cong_chung','dich_thuat_nguon','cong_chung_nguon'],
+                '#thuoc_bo_tem','dich_thuat','cong_chung','dich_thuat_nguon','cong_chung_nguon'],
             'phien_ban_giay_to' => ['#giay_to_ho_so_id','#yeu_cau_giay_to_truong_id','#so_phien_ban','disk','duong_dan_file','ten_file_goc','mime_type','#kich_thuoc','sha256','trang_thai_duyet','#nguoi_tai_len_id','#nguoi_duyet_id','duyet_luc','ly_do_tu_choi'],
             'lich_su_giay_to' => ['#giay_to_ho_so_id','#phien_ban_giay_to_id','su_kien','trang_thai_truoc','trang_thai_sau','ban_giay_truoc','ban_giay_sau','ngay_nhan_truoc','ngay_nhan_sau','noi_dung_cong_khai','ghi_chu_noi_bo','#nguoi_thuc_hien_id','chi_tiet_truoc','chi_tiet_sau'],
             'ban_giay_ho_so' => ['#giay_to_ho_so_id','loai_ban','#so_can_nop','#so_da_nhan','#ap_dung'],
@@ -80,6 +80,6 @@ abstract class BatchDocumentsTestCase extends TestCase
             'thao_tac'=>$action,'noi_dung'=>$action==='DUYET'?'File hợp lệ.':'Ảnh mờ, vui lòng chụp lại.','so_ban_can_nop'=>$id===2?2:1,'huong_dan_nop'=>'Bản gốc hoặc bản sao công chứng.'],$ids)];
     }
     protected function receipt(int $id, int $count, string $type='BAN_GOC'): array {
-        return [...$this->revision($id),'ban_giay_hop_le'=>true,'ban_giay'=>[['loai_ban'=>$type,'so_da_nhan'=>$count,'so_can_nop'=>null]]];
+        return [...$this->revision($id),'so_ban_da_nhan'=>$count];
     }
 }

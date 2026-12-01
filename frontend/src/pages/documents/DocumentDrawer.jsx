@@ -1,11 +1,13 @@
 import { useAdminDocumentUI } from './DocumentPresentationContext.js'
 import { cloneElement, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import './document-detail.css'
 
 // A native modal dialog provides an inert background and keyboard focus containment.
 export default function DocumentDrawer({ title, onClose, onReload, sourceChanged, compact = false, children }) {
   const admin = useAdminDocumentUI()
   const dialog = useRef(null)
+  const [footerTarget, setFooterTarget] = useState(null)
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
   const [invalidated, setStale] = useState(false)
@@ -46,15 +48,16 @@ export default function DocumentDrawer({ title, onClose, onReload, sourceChanged
     window.addEventListener('beforeunload', unload)
     return () => window.removeEventListener('beforeunload', unload)
   }, [dirty, saving])
-  const controls = { guard, setBusy, stale, blockWrites: () => setStale(true), markDirty: () => setDirty(true), clearDirty: () => setDirty(false), reload: () => guard(onReload) }
+  const controls = { footerTarget, guard, setBusy, stale, blockWrites: () => setStale(true), markDirty: () => setDirty(true), clearDirty: () => setDirty(false), reload: () => guard(onReload) }
   return createPortal(<dialog ref={dialog} className={'document-drawer' + (admin ? ' hp-document-dialog' : '') + (compact ? ' document-drawer-compact' : '')} aria-labelledby={titleId}
     onKeyDown={trapFocus} onCancel={event => { event.preventDefault(); guard(onClose) }}>
-    <header className="document-drawer-heading"><div><p>GIẤY TỜ HỒ SƠ</p><h2 id={titleId}>{title}</h2></div>
+    <header className="document-drawer-heading"><div><h2 id={titleId}>{title}</h2></div>
       <button type="button" data-drawer-close className="btn btn-outline-secondary" disabled={saving} onClick={() => guard(onClose)} aria-label="Đóng chi tiết">Đóng <span aria-hidden="true">×</span></button>
     </header>
     {stale && <div className="alert alert-warning" role="alert">Dữ liệu hoặc quyền truy cập có thể đã thay đổi. Bản nhập chưa lưu được giữ lại; hãy tải lại trước khi tiếp tục cập nhật. <button type="button" className="btn btn-link" onClick={controls.reload}>Tải lại dữ liệu</button></div>}
-    <div className="document-drawer-body" onChangeCapture={event => { if (event.target.closest('form')) setDirty(true) }}>
+    <div className="document-drawer-body" onDropCapture={event => { if(event.target.closest('.scan-input') && !saving) setDirty(true) }} onClickCapture={event => { if(event.target.closest('.scan-file-actions button') && !saving) setDirty(true) }} onChangeCapture={event => { if (event.target.closest('form')) setDirty(true) }}>
       {cloneElement(children, { controls })}
     </div>
+    <div className="document-drawer-footer" ref={setFooterTarget}/>
   </dialog>, document.body)
 }

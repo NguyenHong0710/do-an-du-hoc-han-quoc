@@ -38,3 +38,31 @@
   .notifications-full-page li { padding: 16px; }
   .notification-filters button { padding: 8px 12px; }
 }
+
+/* Compact rows shared by Admin, Staff and Student. */
+.document-notifications .notification-tools { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.document-notifications .notification-unread-total { color:#176fa1; font-weight:600; }
+.document-notifications-panel > ul { margin:16px 0; display:grid; gap:0; }
+.document-notifications-panel > ul > li { display:grid; grid-template-columns:38px minmax(0,1fr) auto; align-items:start; gap:12px; padding:14px; border:0; border-bottom:1px solid #dce6ef; border-radius:0; background:#fff; }
+.document-notifications-panel > ul > li.is-unread { background:#eff7fd; border-left:0; }
+.document-notifications-panel li > .notification-copy { display:block; margin:0; min-width:0; }
+.document-notifications-panel .notification-copy strong { font-size:var(--hp-text-control); font-weight:600; }
+.document-notifications-panel .notification-copy p { margin:4px 0 0; line-height:1.5; }
+.notification-type { width:36px; height:36px; display:grid; place-items:center; border-radius:10px; color:#276c98; background:#e7f1f8; }
+.notification-type-payment { color:#1f7356; background:#eaf6ef; }
+.notification-type-contract { color:#6b53a5; background:#f1edfa; }
+.notification-unread-dot { display:inline-block; width:8px; height:8px; margin-left:8px; border-radius:50%; background:#2189c3; }
+.document-notifications-panel li > .notification-meta { display:flex; flex-direction:column; align-items:flex-end; gap:6px; margin:0; max-width:245px; }
+.notification-meta time { font-size:var(--hp-text-note); color:#526b80; }
+.notification-row-actions { display:flex; justify-content:flex-end; align-items:center; flex-wrap:wrap; gap:6px 12px; }
+.notification-row-actions .btn-link { padding:0; }
+.notifications-full-page .document-notifications-panel { padding:16px; }
+.hp-notifications-page > header { margin:12px 0; }
+@media(max-width:760px) {
+.document-notifications-panel > ul > li { grid-template-columns:32px minmax(0,1fr); gap:8px; padding:12px 8px; }
+.document-notifications-panel li > .notification-meta { grid-column:2; align-items:flex-start; max-width:none; }
+.notification-row-actions { justify-content:flex-start; }
+.notification-type { width:30px; height:30px; }
+}
+
+.document-notifications > .notification-bell { min-width:44px; min-height:44px; flex-shrink:0; }

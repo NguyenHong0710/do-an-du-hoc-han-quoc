@@ -2,7 +2,7 @@
 // Keep provenance and validity separate from presentation for a future Admin editor.
 export const homeContent = {
   source: { url: 'https://www.trungtamduhochp.com/', reviewedOn: '2026-10-19' },
-  features: { news: false }, // Re-enable both Home rendering and its public news request when ready.
+  features: { news: true },
   reasons: [
     { id: 'direction', title: 'Lộ trình theo bạn', text: 'Tư vấn theo học lực, tài chính và mục tiêu của từng học viên.' },
     { id: 'connection', title: 'Đồng hành ở hai đầu', text: 'Hỗ trợ hồ sơ tại Việt Nam và các thủ tục khi sang Hàn Quốc.' },
@@ -17,12 +17,12 @@ export const homeContent = {
     validity: 'unconfirmed',
     // Text and arrangement follow the official HP section and the supplied reference screenshot.
     items: [
-      { id: 'language', title: 'TẶNG KHÓA TIẾNG HÀN', before: 'Tặng khóa tiếng Hàn trọn gói gồm bài giảng online/offline, giáo trình soạn thảo riêng, tài liệu luyện thi TOPIK chọn lọc và luyện phỏng vấn với ĐSQ/Trường' },
-      { id: 'friend', title: 'RỦ BẠN CÙNG BAY TẶNG 05 TRIỆU ĐỒNG /BẠN', before: 'Khi rủ bạn cùng đăng ký du học tại Trung Tâm HP, được tặng ngay ', amount: '5.000.000 VNĐ/bạn', after: '.' },
-      { id: 'topik', title: 'HỌC BỔNG TOPIK TỚI 03 TRIỆU ĐỒNG', before: 'Khi thi đỗ Topik 1-4, bạn sẽ nhận được học bổng tiền mặt từ Trung Tâm lên tới ', amount: '3.000.000 VNĐ' },
-      { id: 'registration', title: 'HỌC BỔNG 05 TRIỆU ĐỒNG', before: 'Nhận ngay học bổng ', amount: '5.000.000 VNĐ', after: ' khi đăng ký du học trực tiếp tại Trung Tâm HP' },
-      { id: 'gpa', title: 'HỌC BỔNG GPA 3 TRIỆU ĐỒNG', before: 'GPA 3 năm lớn hơn 7.5 bạn sẽ được tặng ngay học bổng trị giá tới ', amount: '3.000.000 VNĐ' },
-      { id: 'flight', title: 'TẶNG VÉ MÁY BAY TỚI HÀN QUỐC', before: 'Tặng ngay vé máy bay tới Hàn Quốc cho các bạn học sinh đăng ký du học. Hỗ trợ đưa-đón trực tiếp tại Hàn Quốc!' },
+      { id: 'language', title: 'Tặng khóa tiếng Hàn', before: 'Tặng khóa tiếng Hàn trọn gói gồm bài giảng online/offline, giáo trình soạn thảo riêng, tài liệu luyện thi TOPIK chọn lọc và luyện phỏng vấn với ĐSQ/Trường' },
+      { id: 'friend', title: 'Rủ bạn cùng bay', before: 'Khi rủ bạn cùng đăng ký du học tại Trung Tâm HP, được tặng ngay ', amount: '5.000.000 VNĐ/bạn', after: '.' },
+      { id: 'topik', title: 'Học bổng TOPIK', before: 'Khi thi đỗ Topik 1-4, bạn sẽ nhận được học bổng tiền mặt từ Trung Tâm lên tới ', amount: '3.000.000 VNĐ' },
+      { id: 'registration', title: 'Học bổng đăng ký', before: 'Nhận ngay học bổng ', amount: '5.000.000 VNĐ', after: ' khi đăng ký du học trực tiếp tại Trung Tâm HP' },
+      { id: 'gpa', title: 'Học bổng GPA', before: 'GPA 3 năm lớn hơn 7.5 bạn sẽ được tặng ngay học bổng trị giá tới ', amount: '3.000.000 VNĐ' },
+      { id: 'flight', title: 'Tặng vé máy bay', before: 'Tặng ngay vé máy bay tới Hàn Quốc cho các bạn học sinh đăng ký du học. Hỗ trợ đưa-đón trực tiếp tại Hàn Quốc!' },
     ],
     notice: 'Website HP có giới thiệu các chương trình hỗ trợ. Chưa xác minh được thời hạn và điều kiện hiện hành; vui lòng liên hệ HP để cập nhật trước khi đăng ký.',
   },

@@ -1,0 +1,25 @@
+.employee-editor-page { max-width: 1100px; margin-inline: auto; color: #304b60; font-size: 15px; line-height: 1.5; }
+.employee-editor-page .employee-editor { padding: 20px; border: 1px solid #dce5ed; border-radius: 12px; background: #fff; }
+.employee-editor-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.employee-editor-grid > fieldset { min-width: 0; }
+.employee-editor-grid > fieldset:first-child { padding-bottom: 16px; border-bottom: 1px solid #e6ecf1; }
+.employee-editor-page .row { --bs-gutter-y: 12px; --bs-gutter-x: 16px; }
+.employee-editor-page legend { font-size: 19px; font-weight: 650; line-height: 1.4; color: #294e68; margin-bottom: 14px; }
+.employee-editor-page .form-label { display: block; font-size: 14px; line-height: 1.5; font-weight: 600; color: #425d72; margin-bottom: 6px; }
+.employee-editor-page :is(.form-control,.form-select) { width: 100%; min-width: 0; min-height: 42px; padding: 8px 11px; font-size: 15px; line-height: 1.5; border: 1px solid #becfdb; border-radius: 8px; color: #304b60; background-color: #fff; }
+.employee-editor-page :is(input.form-control,.form-select) { height: 42px; }
+.employee-editor-page .form-select { padding-right: 34px; }
+.employee-editor-page textarea { resize: vertical; }
+.employee-editor-page .form-text { font-size: 13px; margin: 6px 0 0; color: #607486; line-height: 1.5; }
+.employee-editor-page .form-control::placeholder { color: #677c8b; }
+.employee-editor-page :is(.form-control,.form-select):focus { border-color: #2787be; box-shadow: 0 0 0 3px #2787be1a; }
+.employee-editor-page :is(.form-control,.form-select)[aria-invalid=true] { border-color: #dc3545; }
+.employee-editor-page .employee-editor-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; padding-top: 16px; margin-top: 16px; border-top: 1px solid #e6ecf1; }
+.employee-editor-page .btn { min-height: 42px; padding: 8px 13px; border-radius: 8px; font-size: 15px; font-weight: 600; line-height: 1.5; }
+.employee-editor-page .btn-primary { background: #1c719f; border-color: #1c719f; }
+.employee-editor-page .btn-primary:hover { background: #155b82; border-color: #155b82; }
+.employee-editor-page .btn-outline-primary { background: #fff; color: #526c80; border-color: #cfdae3; }
+.employee-account-state { display: flex; align-items: center; min-height: 42px; color: #607486; font-size: 14px; }
+.employee-account-state span { padding: 3px 9px; border-radius: 7px; font-weight: 500; background: #eef2f5; color: #536575; }
+.employee-account-state .is-active { background: #eaf6ef; color: #276344; }
+@media(max-width: 767px) { .employee-editor-page .employee-editor { padding: 16px; } }

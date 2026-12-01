@@ -17,6 +17,8 @@ class PhienJwt
 
     public static function thuHoi(int|string $id): void
     {
-        Cache::store(config('jwt.cache_store'))->forever('jwt:phien:'.$id, (string) Str::uuid());
+        if (! Cache::store(config('jwt.cache_store'))->forever('jwt:phien:'.$id, (string) Str::uuid())) {
+            throw new \RuntimeException('Không thể thu hồi phiên đăng nhập.');
+        }
     }
 }

@@ -1,3 +1,4 @@
+import ManagementPageTitle from '../../components/ManagementPageTitle.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import api from '../../api/client.js'
@@ -32,8 +33,8 @@ function SchoolLoader({ id }) {
   }, [id, revision])
 
   return <section className="school-admin hp-school-editor-page">
-    <div className="admin-page-heading hp-school-editor-heading">
-      <div><p className="hp-school-editor-eyebrow">HP · TRƯỜNG & CHƯƠNG TRÌNH</p><h1 id="school-editor-title">{id ? 'Chỉnh sửa thông tin trường' : 'Thêm trường'}</h1>
+    <div className="admin-page-heading management-intro hp-school-editor-heading">
+      <div><ManagementPageTitle id="school-editor-title">{id ? 'Chỉnh sửa thông tin trường' : 'Thêm trường'}</ManagementPageTitle>
         {id && data?.school ? <p className="hp-school-editor-name">{data.school.ten_truong}</p> : <p className="hp-school-editor-note">{id ? 'Cập nhật thông tin trường học.' : 'Bổ sung trường học vào danh mục tuyển sinh.'}</p>}
       </div>
       <Link to={basePath} className="btn hp-school-editor-back"><CatalogActionIcon name="back" />Về danh sách trường</Link>

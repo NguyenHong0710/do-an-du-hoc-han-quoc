@@ -9,6 +9,7 @@ import { useGiayToFiles } from './useGiayToFiles.js'
 import { mainStatus } from './buoc03View.js'
 import ScanVersionFiles from './ScanVersionFiles.jsx'
 import ScanFilesInput from './ScanFilesInput.jsx'
+import ScanUploadFooter from './ScanUploadFooter.jsx'
 
 export default function DocumentDetail({ base, role, editable, allowManagerUpload = false, onUploaded, onSaved, workflowReady, tab, loadHistory, initialAction, controls }) {
   const admin = useAdminDocumentUI()
@@ -104,21 +105,21 @@ export default function DocumentDetail({ base, role, editable, allowManagerUploa
     {error && <div className="alert alert-danger" role="alert">{error} <button className="btn btn-link" disabled={busy} onClick={controls.reload}>Tải lại giấy tờ</button></div>}
     {!doc ? <p role="status">{error ? 'Chưa tải được chi tiết.' : 'Đang tải chi tiết…'}</p> : <>
       {tab === 'file' && <GiayToPreview preview={preview} onClose={() => setPreview(null)} />}
-      {tab === 'file' && <><div className={admin ? 'hp-doc-info' : undefined}>{admin && <h3>Thông tin giấy tờ</h3>}<p>{doc.loai_giay_to.mo_ta}</p><p className="b03-guidance">{doc.tiep_nhan?.huong_dan_nop}</p><p><strong>{mainStatus(doc)}</strong></p>
+      {tab === 'file' && <><div className={admin ? 'hp-doc-info' : undefined}><dl className="hp-doc-fields">{doc.loai_giay_to.mo_ta && <div><dt>Mô tả</dt><dd>{doc.loai_giay_to.mo_ta}</dd></div>}<div><dt>Trạng thái duyệt</dt><dd><span className={'b03-badge hp-file-state state-' + doc.trang_thai}>{mainStatus(doc)}</span></dd></div></dl>
       {doc.noi_dung_yeu_cau_bo_sung && <p className="dk-text"><strong>Yêu cầu bổ sung: </strong>{doc.noi_dung_yeu_cau_bo_sung}</p>}
       {doc.ly_do_khong_yeu_cau && <p className="dk-text"><strong>Lý do miễn: </strong>{doc.ly_do_khong_yeu_cau}</p>}
       {manager && doc.ghi_chu && <p className="dk-text"><strong>Ghi chú nội bộ: </strong>{doc.ghi_chu}</p>}
       {doc.can_ra_soat_file_cu && <div className="alert alert-warning">File cũ cần được người quản trị rà soát trước khi cập nhật.</div>}
       </div><div className={admin ? 'hp-doc-files' : undefined}>
-      {doc.phien_ban_hien_tai ? <div className="mb-3"><h3>File hiện hành</h3><p>Phiên bản {doc.phien_ban_hien_tai.so_phien_ban} · {doc.phien_ban_hien_tai.files?.length || 1} file · {trangThaiPhienBan[doc.phien_ban_hien_tai.trang_thai_duyet]}</p>{fileButtons(doc.phien_ban_hien_tai)}</div> : <p>Chưa nộp · Chưa có file được tải lên.</p>}
+      {doc.phien_ban_hien_tai ? <div className="mb-3"><h3>File hiện hành</h3><div className="hp-doc-file-meta"><span>Phiên bản {doc.phien_ban_hien_tai.so_phien_ban} · {doc.phien_ban_hien_tai.files?.length || 1} file</span><span className={'b03-badge hp-file-state state-' + doc.phien_ban_hien_tai.trang_thai_duyet}>{trangThaiPhienBan[doc.phien_ban_hien_tai.trang_thai_duyet]}</span></div>{fileButtons(doc.phien_ban_hien_tai)}</div> : <p>Chưa nộp · Chưa có file được tải lên.</p>}
       {(canWrite || canUpload) && <div className="b03-file-actions" aria-label="Thao tác giấy tờ">
         {canUpload && <button type="button" className="btn btn-outline-primary btn-sm" disabled={controlsDisabled} aria-pressed={action === 'UPLOAD'} onClick={() => chooseAction('UPLOAD')}>{manager ? 'Tải file lên' : 'Tải file scan'}</button>}
         {canWrite && manager && thaoTacChoPhep(doc).filter(key => !['BAN_GIAY', 'MIEN', 'BO_MIEN', 'XU_LY'].includes(key)).map(key => <button type="button" key={key} className="btn btn-outline-primary btn-sm" disabled={controlsDisabled} aria-pressed={action === key} onClick={() => chooseAction(key)}>{thaoTacGiayTo[key]}</button>)}
       </div>}
       {allowManagerUpload && doc.ly_do_khoa_tai_file && <p className="small text-muted">{doc.ly_do_khoa_tai_file}</p>}
-      {canUpload && action === 'UPLOAD' && <form key={action} className="gt-form dk-subpanel" onSubmit={(event) => mutate(event, true)}><fieldset disabled={controlsDisabled}><legend className="h5">{manager ? 'Tải file thay học viên' : 'Tải file scan'}</legend>
+      {canUpload && action === 'UPLOAD' && <form key={action} id={`single-scan-${doc.id}`} className="gt-form dk-subpanel scan-upload-form" onSubmit={(event) => mutate(event, true)}><fieldset disabled={controlsDisabled}><legend className="h5">{manager ? 'Tải file thay học viên' : 'Tải file scan'}</legend>
         <ScanFilesInput id={`gt-file-${doc.id}`} files={files} onChange={setFiles} disabled={controlsDisabled} />
-        <p className="small text-muted">Gửi một bộ scan để HP duyệt chung. Phiên bản cũ được giữ lại.</p><button className="btn btn-primary" disabled={!files.length}>{busy ? 'Đang lưu…' : 'Tải lên'}</button>
+        <ScanUploadFooter target={controls.footerTarget} form={`single-scan-${doc.id}`} disabled={controlsDisabled} busy={busy} count={files.length?1:0} single/>
       </fieldset></form>}
       {canWrite && manager && thaoTacChoPhep(doc).includes(action) && (!workflowReady || action !== 'BAN_GIAY') && <form key={action} className="gt-form dk-subpanel" onSubmit={mutate}><fieldset disabled={controlsDisabled}><legend className="h5">{thaoTacGiayTo[action]}</legend>
         {canChiRoPhienBan(action) && <p className="mt-2">Áp dụng cho phiên bản {doc.phien_ban_hien_tai.so_phien_ban}: {doc.phien_ban_hien_tai.ten_file_goc}.</p>}

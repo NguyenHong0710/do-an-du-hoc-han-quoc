@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import api from '../../api/client.js'
-import { displayStudentField, studentGroups } from '../admin/students.js'
+import { studentGroups } from '../admin/students.js'
 import './student-profile.css'
+import AdminIcon from '../../components/AdminIcon.jsx'
+import { ProfileCard, ProfilePermissionStatus, StudentSummary, StudentProfileLayout } from '../../components/StudentProfileView.jsx'
 import WorkspaceOverview from '../../components/WorkspaceOverview.jsx'
 
 const endpoint = '/student/ho-so-ca-nhan'
@@ -30,11 +32,10 @@ export default function StudentProfile() {
     setRevision((current) => current + 1)
   }
 
-  return <><WorkspaceOverview student/><section className="container student-profile" aria-label="Thông tin cá nhân">
-    <header><h2>Thông tin cá nhân</h2><p className="text-muted">Xem và bổ sung thông tin của bạn khi được Admin mở quyền chỉnh sửa.</p></header>
+  return <div className="student-overview"><WorkspaceOverview student/><section className="container student-profile sp-view" aria-label="Thông tin cá nhân">
     {error ? <div className="alert alert-danger" role="alert">{error} <button className="btn btn-link" onClick={reload}>Thử lại</button></div>
       : !student ? <p role="status">Đang tải hồ sơ…</p> : <ProfileContent key={revision} initialStudent={student} onReload={reload} />}
-  </section></>
+  </section></div>
 }
 
 function ProfileContent({ initialStudent, onReload }) {
@@ -122,20 +123,17 @@ function ProfileContent({ initialStudent, onReload }) {
     </div>
   }
 
+  const permission = <ProfileCard title="Quyền chỉnh sửa hồ sơ cá nhân" icon="folder">
+    <ProfilePermissionStatus student={student} blocked={blocked} />
+    <p className="sp-help">Hoàn tất thông tin không có nghĩa là Admin đã xác minh. Nếu cần sửa khi đang bị khóa, vui lòng liên hệ Admin. Email đăng nhập được quản lý riêng bởi Admin.</p>
+    <div className="profile-actions">
+      
+      <button type="button" className="btn btn-outline-primary" disabled={busy} onClick={reload}>Tải lại hồ sơ</button>
+    </div>
+  </ProfileCard>
+
   return <>
-    <section className="profile-panel">
-      <h2>Tình trạng hồ sơ</h2>
-      <dl className="profile-grid">
-        <div><dt>Email đăng nhập</dt><dd>{student.nguoi_dung.email}</dd></div>
-        <div><dt>Quyền chỉnh sửa</dt><dd>{blocked ? 'Cần tải lại để kiểm tra quyền hiện tại' : student.cho_phep_chinh_sua ? 'Được chỉnh sửa' : 'Chỉ được xem'}</dd></div>
-        <div><dt>Thông tin cá nhân</dt><dd>{student.hoan_tat_luc ? `Đã hoàn tất lúc ${new Date(student.hoan_tat_luc).toLocaleString('vi-VN')}` : 'Chưa hoàn tất'}</dd></div>
-      </dl>
-      <p className="text-muted small mt-3">Hoàn tất thông tin không có nghĩa là Admin đã xác minh. Nếu cần sửa khi đang bị khóa, vui lòng liên hệ Admin. Email đăng nhập được quản lý riêng bởi Admin.</p>
-      <div className="profile-actions">
-        {!editing && editable && <button className="btn btn-primary" onClick={() => { setEditing(true); setNotice('') }}>Chỉnh sửa</button>}
-        <button className="btn btn-outline-primary" disabled={busy} onClick={reload}>Tải lại hồ sơ</button>
-      </div>
-    </section>
+    <div className="student-identity-panel"><div className="student-card-heading"><h2><AdminIcon name="staff" />Hồ sơ cá nhân</h2>{!editing && editable && <button type="button" className="btn btn-primary" onClick={() => { setEditing(true); setNotice('') }}>Chỉnh sửa</button>}</div><StudentSummary student={student} /></div>
     {notice && <div className="alert alert-success" role="status">{notice}</div>}
     {error && <div className="alert alert-danger" role="alert" tabIndex={-1} ref={errorSummary}>{error}
       {Object.keys(errors).length > 0 && <ul className="mb-0 mt-2">{Object.entries(errors).map(([name, messages]) => <li key={name}><a href={`#profile-${name}`}>{studentGroups.flatMap(({ fields }) => fields).find((field) => field.name === name)?.label || name}: {messages[0]}</a></li>)}</ul>}
@@ -143,25 +141,22 @@ function ProfileContent({ initialStudent, onReload }) {
     {blocked && <div className="alert alert-warning">Thông tin đang nhập được giữ trên màn hình để bạn sao chép, nhưng không thể lưu tiếp từ bản này. Hãy tải lại hồ sơ để xem dữ liệu và quyền hiện tại.</div>}
     {editing ? <form noValidate onSubmit={(event) => { event.preventDefault(); save(false) }} aria-busy={busy}>
       <p className="text-muted">Dấu * là thông tin cần có khi Hoàn tất. Bạn có thể lưu nháp trước để bổ sung sau. Khai báo học vấn và nguyện vọng đúng thực tế; nếu chưa tốt nghiệp, chưa có TOPIK hoặc chưa xác định ngành, có thể để trống.</p>
-      {studentGroups.map((group) => <fieldset className="profile-panel" key={group.title} disabled={busy || blocked}>
-        <legend>{group.title}</legend>
+      <StudentProfileLayout student={student} permission={permission} renderGroup={(group, _index, icon) => <fieldset className="profile-panel sp-card" key={group.title} disabled={busy || blocked}>
+        <legend className="sp-card-title"><AdminIcon name={icon} />{group.title}</legend>
         {group.help && <p className="text-muted small">{group.help}</p>}
         {group.title === 'Nguyện vọng du học' && <>
           {catalogError && <div className="alert alert-warning">{catalogError} <button type="button" className="btn btn-link btn-sm" onClick={() => { setCatalogError(''); setCatalogRevision((current) => current + 1) }}>Thử tải danh mục</button></div>}
           <p className="text-muted small">Danh mục ngừng hoạt động chỉ hiển thị lựa chọn cũ, không thể chọn mới.</p>
         </>}
         <div className="profile-grid">{group.fields.map(renderField)}</div>
-      </fieldset>)}
-      <div className="profile-actions">
+      </fieldset>} />
+      <div className="profile-actions profile-save-actions">
         <button type="submit" className="btn btn-outline-primary" disabled={busy || !editable}>{busy ? 'Đang lưu…' : 'Lưu nháp'}</button>
         <button type="button" className="btn btn-primary" disabled={busy || !editable} onClick={() => save(true)}>Hoàn tất thông tin</button>
         {!blocked && <button type="button" className="btn btn-link" disabled={busy} onClick={() => {
           if (window.confirm('Bỏ thay đổi chưa lưu và trở về chế độ xem?')) { setEditing(false); setValues(profileValues(student)); setError(''); setErrors({}) }
         }}>Hủy chỉnh sửa</button>}
       </div>
-    </form> : studentGroups.map((group,index) => <details className="profile-panel" key={group.title} open={index===0}>
-      <summary>{group.title}</summary><dl className="profile-grid mt-3">{group.fields.filter(field=>student[field.name]!=null && student[field.name]!=='').map((field) => <div key={field.name}><dt>{field.label}</dt><dd>{displayStudentField(student, field)}</dd></div>)}</dl>
-      {!group.fields.some(field=>student[field.name]!=null && student[field.name]!=='') && <p className="text-muted">Chưa có thông tin được cập nhật.</p>}
-    </details>)}
+    </form> : <StudentProfileLayout student={student} permission={permission} />}
   </>
 }

@@ -1,3 +1,4 @@
+import ManagementPageTitle from '../../components/ManagementPageTitle.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import api from '../../api/client.js'
@@ -23,16 +24,18 @@ function Detail({ id }) {
   const { state, hash } = useLocation()
   const progress = useDossierProgress(id)
   const schoolReady = progress.data?.buoc_02?.san_sang === true
-  const hashTab = hash === '#hop-dong-thanh-toan' ? 'contract' : hash === '#giay-to-ho-so' ? 'documents' : hash === '#dang-ky-truong' && !schoolReady ? 'registrations' : 'progress'
+  const hashTab = hash === '#trang-thai-ho-so' ? 'info' : hash === '#hop-dong-thanh-toan' ? 'contract' : hash === '#giay-to-ho-so' ? 'documents' : hash === '#dang-ky-truong' && !schoolReady ? 'registrations' : 'progress'
   const [view, setView] = useState({ tab: hashTab, hash })
   const requestedTab = view.hash === hash ? view.tab : hashTab
   const tab = schoolReady && requestedTab === 'registrations' ? 'progress' : requestedTab
-  const [historyVisited, setHistoryVisited] = useState(false)
+  const [visitedTabs, setVisitedTabs] = useState(() => new Set([tab]))
+  // Keep a visited panel mounted so switching tabs preserves drafts and subscriptions.
+  // Also handle direct hash navigation without mounting every hidden panel.
+  if (!visitedTabs.has(tab)) setVisitedTabs(new Set([...visitedTabs, tab]))
   const tabsRef = useRef(null)
-  const tabs = [['progress', 'Tiến độ'], ['documents', 'Giấy tờ'], ['contract', 'Hợp đồng & Thanh toán'], ...(!schoolReady ? [['registrations', 'Đăng ký trường']] : []), ['history', 'Nhật ký hồ sơ'], ['info', 'Thông tin hồ sơ']]
+  const tabs = [['progress', 'Tiến độ'], ['documents', 'Giấy tờ'], ['contract', 'Hợp đồng & Thanh toán'], ...(!schoolReady ? [['registrations', 'Đăng ký trường']] : []), ['history', 'Nhật ký hồ sơ'], ['info', 'Thông tin & trạng thái']]
   function activate(next, focus = false) {
     setView({ tab: next, hash })
-    if (next === 'history') setHistoryVisited(true)
     if (focus) tabsRef.current?.querySelector('[data-tab="' + next + '"]')?.focus({ preventScroll: true })
   }
   function tabKeys(event) {
@@ -53,12 +56,13 @@ function Detail({ id }) {
   }, [id, revision])
   function reload() { setFile(null); setError(''); setRevision((current) => current + 1); progress.reload() }
   return <section className="ho-so-admin dossier-dashboard hp-dossier-detail">
+    <ManagementPageTitle>Chi tiết hồ sơ du học</ManagementPageTitle>
     <header className="dossier-header">
       <Link className="dossier-back" to={hoSoPath}><span aria-hidden="true">←</span> Danh sách hồ sơ</Link>
       <div className="dossier-identity">
         <span className="dossier-avatar" aria-hidden="true">{file?.hoc_sinh?.ho_ten?.trim().split(/\s+/).slice(-2).map(word => word[0]).join('').toLocaleUpperCase('vi-VN') || 'HP'}</span>
         <div className="dossier-identity-text">
-          <h1>{file ? <Link to={'/admin/hoc-sinh/' + file.hoc_sinh_id}>{file.hoc_sinh.ho_ten}</Link> : 'Chi tiết hồ sơ'}</h1>
+          <h2>{file ? <Link to={'/admin/hoc-sinh/' + file.hoc_sinh_id}>{file.hoc_sinh.ho_ten}</Link> : 'Chi tiết hồ sơ'}</h2>
           {file && <>
             <p className="dossier-code">Mã hồ sơ: <strong>{file.ma_ho_so}</strong></p>
             <div className="dossier-person"><span><AdminIcon name="staff" /> Phụ trách: <strong>{file.nhan_vien?.ho_ten || 'Chưa phân công'}</strong></span><span className={'dossier-state dossier-state-' + file.trang_thai}>{trangThaiHoSo[file.trang_thai]}</span></div>
@@ -74,25 +78,27 @@ function Detail({ id }) {
         <div className="dossier-workspace">
           <div className="dossier-tabs" role="tablist" aria-label="Các mục hồ sơ" ref={tabsRef} onKeyDown={tabKeys}>{tabs.map(([key, label]) => <button type="button" role="tab" key={key} id={`dossier-tab-${key}`} data-tab={key} aria-selected={tab === key} aria-controls={`dossier-panel-${key}`} tabIndex={tab === key ? 0 : -1} onClick={() => activate(key)}><AdminIcon name={{ progress: 'overview', documents: 'folder', contract: 'content', registrations: 'school', history: 'refresh', info: 'students' }[key]} />{label}</button>)}</div>
           <div className="dossier-tab-content" role="tabpanel" id="dossier-panel-progress" aria-labelledby="dossier-tab-progress" hidden={tab !== 'progress'} tabIndex={0}>
-            <DossierTimeline key={`${file.id}-${file.trang_thai}-${file.nhan_vien_id}`} hoSoId={file.id} progress={progress} onHistory={() => activate('history', true)} onOfficialChanged={() => setRevision(current => current + 1)} />
+            {visitedTabs.has('progress') && <DossierTimeline key={`${file.id}-${file.trang_thai}-${file.nhan_vien_id}`} hoSoId={file.id} progress={progress} onHistory={() => activate('history', true)} onOfficialChanged={() => setRevision(current => current + 1)} />}
           </div>
           <div className="dossier-tab-content" role="tabpanel" id="dossier-panel-documents" aria-labelledby="dossier-tab-documents" hidden={tab !== 'documents'} tabIndex={0}>
-            <GiayToHoSoPanel adminPresentation embedded key={`giay-to-${file.id}-${file.trang_thai}-${file.nhan_vien_id}`} hoSoId={file.id} />
+            {visitedTabs.has('documents') && <GiayToHoSoPanel adminPresentation embedded key={`giay-to-${file.id}-${file.trang_thai}-${file.nhan_vien_id}`} hoSoId={file.id} />}
           </div>
           {!schoolReady && <div className="dossier-tab-content" role="tabpanel" id="dossier-panel-registrations" aria-labelledby="dossier-tab-registrations" hidden={tab !== 'registrations'} tabIndex={0}>
-            <DangKyTruongPanel embedded key={`${file.id}-${file.trang_thai}-${file.nhan_vien_id}`} hoSoId={file.id} onOfficialChanged={() => setRevision(current => current + 1)} />
+            {visitedTabs.has('registrations') && <DangKyTruongPanel embedded key={`${file.id}-${file.trang_thai}-${file.nhan_vien_id}`} hoSoId={file.id} onOfficialChanged={() => setRevision(current => current + 1)} />}
           </div>}
           <div className="dossier-tab-content" role="tabpanel" id="dossier-panel-history" aria-labelledby="dossier-tab-history" hidden={tab !== 'history'} tabIndex={0}>
-            {historyVisited && <DossierJournal hoSoId={file.id} />}
+            {visitedTabs.has('history') && <DossierJournal hoSoId={file.id} />}
           </div>
           <div className="dossier-tab-content" role="tabpanel" id="dossier-panel-contract" aria-labelledby="dossier-tab-contract" hidden={tab !== 'contract'} tabIndex={0}>
             {tab === 'contract' && <HopDongPanel key={`${file.id}-${file.trang_thai}`} hoSoId={file.id} />}
           </div>
           <div className="dossier-tab-content hp-info-tab" role="tabpanel" id="dossier-panel-info" aria-labelledby="dossier-tab-info" hidden={tab !== 'info'} tabIndex={0}>
-            <DossierInfo file={file}/>
+            {visitedTabs.has('info') && <>
             {(file.so_buoc_tien_do !== 18 || !file.so_giay_to) && <div className="alert alert-warning">Hồ sơ chưa đủ dữ liệu khởi tạo. Cần rà soát danh sách giấy tờ và tiến độ.</div>}
             {!file.nhan_vien?.du_dieu_kien && <div className="alert alert-warning">Nhân viên phụ trách hiện tại không đủ điều kiện hoặc chưa được phân công. Hãy chọn nhân viên đang làm việc, tài khoản hoạt động trước khi mở lại.</div>}
             <StatusForm key={`${revision}-${file.trang_thai}`} file={file} onSaved={updated => { setFile(updated); setNotice(`Đã chuyển hồ sơ sang “${trangThaiHoSo[updated.trang_thai]}”.`); progress.reload() }} reload={reload} />
+            <DossierInfo file={file}/>
+            </>}
 
           </div>
         </div>

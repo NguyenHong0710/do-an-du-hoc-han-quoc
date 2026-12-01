@@ -34,9 +34,9 @@ test('Admin: all pages, truthful metrics, filters, responsive list and scoped de
     await translation.locator('summary').click(); await layout(page,`fixture-expanded-${width}`); await translation.locator('summary').click()
     await row(page,11).getByRole('button',{name:'Mở CCCD',exact:true}).click()
     const modal = page.getByRole('dialog'); await expect(modal).toHaveClass(/hp-document-dialog/)
-    await expect(modal.getByRole('heading',{name:'Thông tin giấy tờ',exact:true})).toBeVisible()
+    await expect(modal.getByText('Trạng thái duyệt',{exact:true})).toBeVisible()
     await layout(page,`fixture-detail-${width}`,true)
-    await modal.getByRole('tab',{name:'Bản giấy',exact:true}).click(); await expect(modal).toContainText('2/3 bản'); await layout(page,`fixture-paper-${width}`,true)
+    await modal.getByRole('tab',{name:'Bản giấy',exact:true}).click(); await expect(modal).toContainText('2 / 3 bản'); await layout(page,`fixture-paper-${width}`,true)
     await modal.getByRole('tab',{name:'Lịch sử',exact:true}).click(); await expect(modal).toContainText('Bộ scan 1'); await layout(page,`fixture-history-${width}`,true)
     await modal.getByRole('button',{name:'Đóng chi tiết',exact:true}).click()
   }
@@ -81,13 +81,28 @@ test('Admin: upload draft survives file/paper/history tabs and canceled close; b
   assert.equal(f.requests.filter(r=>r.method!=='GET').length,0)
   assert.deepEqual(f.errors,[])
 })
-test('Shared staff/student UI stays unchanged; closed dossier explains read-only controls', {timeout:60000},async t=>{
+test('Staff/student share Admin presentation while preserving role and closed-dossier controls', {timeout:60000},async t=>{
+  const reference=await harness.fixture('ADMIN'); t.after(reference.close)
+  const presentation=page=>page.evaluate(()=>['.hp-doc-metric dt','.b03-section-heading h3','.b03-document-table th','[data-document-id="11"] .b03-badge','.b03-document-table .btn','.hp-stamp-pair h4'].map(selector=>{
+    const style=getComputedStyle(document.querySelector(selector))
+    return Object.fromEntries(['fontFamily','fontSize','fontWeight','lineHeight','color','backgroundColor','borderRadius','padding'].map(key=>[key,style[key]]))
+  }))
+  const adminStyles=await presentation(reference.page)
   for(const role of ['STAFF','STUDENT']) {
     const f=await harness.fixture(role); t.after(f.close)
-    await expect(f.page.locator('.hp-admin-documents')).toHaveCount(0)
-    await expect(f.page.locator('section.b03-translation')).toHaveCount(1)
+    await expect(f.page.locator('.hp-admin-documents')).toHaveCount(1)
+    await expect(f.page.locator('details.b03-translation')).toHaveCount(1)
+    assert.deepEqual(await presentation(f.page),adminStyles,role+' document styles match Admin')
+    for (const width of [1440,768,390]) { await f.page.setViewportSize({width,height:1000}); await layout(f.page,`${role}-documents-${width}`) }
+    if (role === 'STUDENT') {
+      await expect(f.page.getByRole('button',{name:'Chọn giấy tờ cần nộp',exact:true})).toHaveCount(0)
+      await expect(f.page.getByRole('button',{name:/Cập nhật tem/})).toHaveCount(0)
+    }
     await row(f.page,11).getByRole('button',{name:'Mở CCCD',exact:true}).click()
-    await expect(f.page.getByRole('dialog')).not.toHaveClass(/hp-document-dialog/)
+    await expect(f.page.getByRole('dialog')).toHaveClass(/hp-document-dialog/)
+    await layout(f.page,`${role}-document-dialog-390`,true)
+    if (role === 'STUDENT') await expect(f.page.getByRole('dialog').getByRole('button',{name:'Tải file lên',exact:true})).toHaveCount(0)
+    assert.deepEqual(f.unexpected,[]); assert.equal(f.requests.filter(r=>r.method!=='GET').length,0)
     assert.deepEqual(f.errors,[])
   }
   const f=await harness.fixture('ADMIN',390,{closed:true}); t.after(f.close)

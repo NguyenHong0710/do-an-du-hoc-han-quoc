@@ -9,7 +9,6 @@ use App\Models\PhienBanGiayTo;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -24,8 +23,8 @@ class QuyTrinhTruong
 
     public static function ready(): bool
     {
-        return Schema::hasColumns('dang_ky_truong',['quy_trinh','phien_ban_quy_trinh'])
-            && Schema::hasColumns('lich_su_dang_ky_truong',['ma_yeu_cau','phien_ban','dau_vao_sha256','truoc','sau']);
+        return RequestSchema::remember(__METHOD__, fn () => RequestSchema::hasColumns('dang_ky_truong',['quy_trinh','phien_ban_quy_trinh'])
+            && RequestSchema::hasColumns('lich_su_dang_ky_truong',['ma_yeu_cau','phien_ban','dau_vao_sha256','truoc','sau']));
     }
 
     public static function guardLegacyWrite(HoSoDuHoc $file, DangKyTruong $row): void
@@ -223,8 +222,7 @@ class QuyTrinhTruong
         $event = $data['su_kien'];
         if ($event === 'NOP_HO_SO') {
             self::ensure($row->trang_thai === 'CHUAN_BI' && !$row->ngay_nop,'Trường đã được nộp hoặc không còn chờ nộp.');
-            self::ensure(collect($row->only(['ngay_phong_van','ngay_ket_qua','noi_dung_ket_qua','ngay_rut','ly_do_rut','chot_giay_to_luc']))->every(fn ($v)=>$v===null), 'Đăng ký đã có dữ liệu xử lý cần rà soát; không ghi đè.');
-            if (Schema::hasTable('lan_nop_truong')) self::ensure(!$row->lanNop()->exists(),'Đăng ký đã có lịch sử nộp.');
+            self::ensure(collect($row->only(['ngay_phong_van','ngay_ket_qua','noi_dung_ket_qua','ngay_rut','ly_do_rut']))->every(fn ($v)=>$v===null), 'Đăng ký đã có dữ liệu xử lý cần rà soát; không ghi đè.');
             $date = self::date($data);
             app(DieuKienNopSauBuoc03::class)->check($file,$date);
             app(DieuKienNopBuoc02::class)->check($file,$row,$date,null,false,false,false);

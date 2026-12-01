@@ -36,7 +36,7 @@ async function fixture(t) {
   const current = { id:1,ho_ten:'Nguyễn Minh Anh',ma_nhan_vien:'NV001',nguoi_dung:{email:'minhanh@hp.example'} }
   const other = { id:2,ho_ten:'Trần Hoàng Nam',ma_nhan_vien:'NV002',nguoi_dung:{email:'hoangnam@hp.example'} }
   const file = { id:2,ma_ho_so:'HP-2026-00128',hoc_sinh:{id:3,ho_ten:'Nguyễn Thảo Linh'},nhan_vien_id:1,nhan_vien:current,ghi_chu:'Học sinh dự kiến nhập học kỳ tháng 9. Ưu tiên các trường tại Seoul.',ma_cap_nhat:'version-1',trang_thai:'DANG_XU_LY' }
-  const state = { many:false, failStaff:false, saveStatus:200, searches:[], saves:[], errors:[], unexpected:[] }
+  const state = { studentMany:false, studentSearches:[], creates:[], many:false, failStaff:false, saveStatus:200, searches:[], saves:[], errors:[], unexpected:[] }
   page.on('pageerror', e => state.errors.push(e.message))
   await page.route('**/*', async route => {
     const request=route.request(), url=new URL(request.url())
@@ -44,7 +44,17 @@ async function fixture(t) {
     if(!url.pathname.startsWith('/api/')) return route.continue()
     const send=(data,status=200)=>route.fulfill({json:{data},status})
     if(url.pathname==='/api/thong-bao') return send({items:[],chua_doc:0,pagination:{last_page:1}})
-    if(url.pathname==='/api/hoc-sinh') return send({items:[],pagination:{total:0,current_page:1,last_page:1}})
+    if(url.pathname==='/api/hoc-sinh') {
+      const query=Object.fromEntries(url.searchParams); state.studentSearches.push(query)
+      const items=[{id:3,ho_ten:'Nguyễn Thảo Linh',email:'linh@hp.example'},{id:4,ho_ten:'Trần An',email:'an@hp.example'}]
+      const pageNumber=Number(query.page), pool=state.studentMany?[items[pageNumber-1]]:items
+      return send({items:pool.filter(item=>(item.ho_ten+' '+item.email).toLowerCase().includes((query.search||'').toLowerCase())),pagination:{total:state.studentMany?16:2,current_page:pageNumber,last_page:state.studentMany?2:1}})
+    }
+    if(url.pathname==='/api/ho-so-du-hoc' && request.method()==='POST') {
+      state.creates.push(request.postDataJSON())
+      if(state.saveStatus===422) return route.fulfill({status:422,json:{errors:{hoc_sinh_id:['Học sinh đã có hồ sơ đang xử lý.']}}})
+      return send(file)
+    }
     if(url.pathname==='/api/admin/nhan-vien') {
       const query=Object.fromEntries(url.searchParams); state.searches.push(query)
       assert.equal(query.trang_thai,'DANG_LAM'); assert.equal(query.trang_thai_tai_khoan,'HOAT_DONG'); assert.equal(query.per_page,'15')
@@ -75,6 +85,7 @@ test('Dossier editor: responsive layout, search, pagination, keyboard, notes and
   const note=page.getByLabel('Ghi chú tổng quát',{exact:true})
   const initialHeight=await note.evaluate(el=>el.clientHeight)
   assert(initialHeight<=110)
+  await expect(page.locator('.hp-edit-help, .hp-edit-guidance, .hp-edit-conditions')).toHaveCount(0)
   for(const width of [1440,820,390,320]) {
     await page.setViewportSize({width,height:1000})
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
@@ -119,7 +130,7 @@ test('Dossier editor: responsive layout, search, pagination, keyboard, notes and
   assert.deepEqual(state.saves,[{ma_cap_nhat:'version-1',nhan_vien_id:2,ghi_chu:'Ghi chú đã cập nhật'}])
   await page.goto(origin+'/__editor__?create=1')
   await expect(page.getByRole('heading',{name:'Tạo hồ sơ du học'})).toBeVisible()
-  await expect(page.locator('.hp-dossier-editor')).toHaveCount(0)
+  await expect(page.locator('.hp-dossier-create-form')).toHaveCount(1)
   await expect(page.getByRole('button',{name:'Tìm',exact:true})).toHaveCount(2)
   assert.deepEqual(state.errors,[]); assert.deepEqual(state.unexpected,[])
 })
@@ -145,5 +156,69 @@ test('Dossier editor: validation, blocked save, reload, cancelled file and navig
   file.trang_thai='DA_HUY'; await page.reload()
   await expect(page.getByText('Hồ sơ đã hủy chỉ được tra cứu.')).toBeVisible()
   await expect(combo).toHaveCount(0)
+  assert.deepEqual(state.errors,[]); assert.deepEqual(state.unexpected,[])
+})
+
+
+test('Dossier create: compact columns, responsive controls, selection, pagination and unchanged payload', {timeout:60000}, async t=>{
+  const {page,state,origin}=await fixture(t)
+  await page.goto(origin+'/__editor__?create=1')
+  await expect(page.locator('#hoc_sinh-id option')).toHaveCount(3)
+  await expect(page.locator('#nhan_vien-id option')).toHaveCount(3)
+  assert.equal(state.studentSearches.length,1); assert.equal(state.searches.length,1)
+  await expect(page.getByText(/Trang 1\/1/)).toHaveCount(0)
+  await expect(page.locator('.hp-edit-guidance, .hp-edit-conditions')).toHaveCount(0)
+  await expect(page.getByRole('button',{name:'Sau',exact:true})).toHaveCount(0)
+  await expect(page.getByRole('button',{name:'Trước',exact:true})).toHaveCount(0)
+  await expect(page.locator('.admin-content h1')).toHaveCount(0)
+  await expect(page.locator('.management-title-slot h1',{hasText:'Tạo hồ sơ du học'})).toHaveCount(1)
+  await mkdir(output,{recursive:true})
+  for(const width of [1440,1366,820,390,320]) {
+    await page.setViewportSize({width,height:width>=1024?768:1000})
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+    const boxes=await page.locator('.hp-edit-section').evaluateAll(els=>els.map(el=>{const r=el.getBoundingClientRect();return {top:r.top,width:r.width}}))
+    assert(width>=768 ? boxes[0].top===boxes[1].top && Math.abs(boxes[0].width-boxes[1].width)<1 : boxes[0].top<boxes[1].top)
+    for(const search of await page.locator('.ho-so-picker-search').all()) {
+      const input=await search.locator('input').boundingBox(),button=await search.locator('button').boundingBox()
+      assert.equal(input.y,button.y); assert.equal(input.height,42); assert.equal(button.height,42)
+    }
+    for(const select of await page.locator('select').all()) assert.equal((await select.boundingBox()).height,42)
+    const form=await page.locator('form.hp-edit-card').boundingBox(),create=await page.getByRole('button',{name:'Tạo hồ sơ',exact:true}).boundingBox()
+    assert(create.y+create.height<form.y+form.height)
+    if(width>=1024) assert(form.y+form.height<=768)
+    await page.screenshot({path:output+'create-'+width+'.png',fullPage:true})
+  }
+  await page.setViewportSize({width:1366,height:768})
+  const student=page.locator('#hoc_sinh-id'), staff=page.locator('#nhan_vien-id')
+  await student.selectOption('3'); await staff.selectOption('1')
+  const studentPanel=page.getByRole('region',{name:'Thông tin học sinh'}),staffPanel=page.getByRole('region',{name:'Nhân viên phụ trách'})
+  const before=state.studentSearches.length
+  await page.locator('#hoc_sinh-search').fill('  Trần  ')
+  assert.equal(state.studentSearches.length,before)
+  await studentPanel.getByRole('button',{name:'Tìm',exact:true}).click()
+  await expect(student.locator('option')).toHaveCount(3); await expect(student).toHaveValue('3')
+  assert.equal(state.studentSearches.at(-1).search,'Trần')
+  state.studentMany=true; state.many=true
+  await page.locator('#hoc_sinh-search').fill('')
+  await studentPanel.getByRole('button',{name:'Tìm',exact:true}).click()
+  await staffPanel.getByRole('button',{name:'Tìm',exact:true}).click()
+  for(const panel of [studentPanel,staffPanel]) {
+    await expect(panel.getByRole('button',{name:'Sau',exact:true})).toBeEnabled()
+    await panel.getByRole('button',{name:'Sau',exact:true}).click()
+    await expect(panel.getByText('16 kết quả · Trang 2/2')).toBeVisible()
+    await expect(panel.getByRole('button',{name:'Sau',exact:true})).toBeDisabled()
+  }
+  await expect(student).toHaveValue('3'); await expect(staff).toHaveValue('1')
+  await student.selectOption('4'); await staff.selectOption('2')
+  await page.getByLabel('Ghi chú tổng quát').fill('  Dự kiến kỳ tháng 9  ')
+  state.saveStatus=422
+  await page.getByRole('button',{name:'Tạo hồ sơ',exact:true}).click()
+  await expect(student).toHaveAttribute('aria-invalid','true')
+  await expect(page.getByRole('button',{name:'Tạo hồ sơ',exact:true})).toBeEnabled()
+  await expect(page.locator('.hp-edit-actions a')).toHaveAttribute('href','/admin/ho-so')
+  state.saveStatus=200
+  await page.getByRole('button',{name:'Tạo hồ sơ',exact:true}).click()
+  await expect(page.getByRole('heading',{name:'Chi tiết hồ sơ',exact:true})).toBeVisible()
+  assert.deepEqual(state.creates,[{hoc_sinh_id:4,nhan_vien_id:2,ghi_chu:'Dự kiến kỳ tháng 9'},{hoc_sinh_id:4,nhan_vien_id:2,ghi_chu:'Dự kiến kỳ tháng 9'}])
   assert.deepEqual(state.errors,[]); assert.deepEqual(state.unexpected,[])
 })
