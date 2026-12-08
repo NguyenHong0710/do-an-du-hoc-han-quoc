@@ -74,4 +74,22 @@ class DocumentPerformanceTest extends BatchDocumentsTestCase
         $this->assertFalse(TiepNhanGiayTo::paperRequested($doc));
         $this->assertFalse(TiepNhanGiayTo::paperRequested($doc, $fresh));
     }
+
+    public function test_document_uploaders_are_batched_and_next_request_reads_new_names(): void
+    {
+        foreach (GiayToHoSo::all() as $doc) {
+            $v=\App\Models\PhienBanGiayTo::forceCreate(['giay_to_ho_so_id'=>$doc->id,'so_phien_ban'=>1,'ten_file_goc'=>'scan.pdf','mime_type'=>'application/pdf','kich_thuoc'=>1,'nguoi_tai_len_id'=>$this->student->id]);
+            $doc->forceFill(['phien_ban_hien_tai_id'=>$v->id])->save();
+        }
+        DB::enableQueryLog(); DB::flushQueryLog();
+        $this->api('GET','?per_page=1')->assertOk(); $one=count(DB::getQueryLog());
+        DB::flushQueryLog();
+        $r=$this->api('GET','?per_page=10')->assertOk()->assertJsonCount(10,'data.items');
+        $this->assertSame($one,count(DB::getQueryLog()),'One and ten documents should use the same number of queries.');
+        foreach ($r->json('data.items') as $doc) $this->assertSame('Student fixture',$doc['phien_ban_hien_tai']['nguoi_tai_len']);
+        DB::disableQueryLog();
+        DB::table('hoc_sinh')->where('id',1)->update(['ho_ten'=>'Updated student']);
+        $this->api('GET','?per_page=10')->assertOk()->assertJsonPath('data.items.0.phien_ban_hien_tai.nguoi_tai_len','Updated student');
+        $this->api('GET','?per_page=10',[],$this->otherStudent)->assertNotFound();
+    }
 }

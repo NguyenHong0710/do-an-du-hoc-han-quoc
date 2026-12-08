@@ -9,7 +9,6 @@ use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -18,7 +17,7 @@ class ThanhToanHp
     /** Read the existing confirmed receipt; never confirm or write a payment here. */
     public static function receptionCompletedAt(HoSoDuHoc $file): ?CarbonImmutable
     {
-        if (! Schema::hasTable('hop_dong') || ! Schema::hasTable('thu_hop_dong')) return null;
+        if (! RequestSchema::hasTable('hop_dong') || ! RequestSchema::hasTable('thu_hop_dong')) return null;
         $contract = HopDong::where('ho_so_du_hoc_id', $file->id)->latest('id')->first();
         if (! $contract || $contract->trang_thai !== 'HOAN_TAT' || ! $contract->hoan_tat_luc) return null;
         $confirmed = DB::table('thu_hop_dong')->where('hop_dong_id', $contract->id)->where('dot', 1)
@@ -31,8 +30,8 @@ class ThanhToanHp
 
     public static function ready(): bool
     {
-        return Schema::hasTable('thong_bao_thanh_toan') && Schema::hasTable('thu_hop_dong') && Schema::hasTable('giao_dich_sepay')
-            && Schema::hasTable('lich_su_thanh_toan') && Schema::hasColumn('thong_bao', 'lich_su_thanh_toan_id');
+        return RequestSchema::hasTable('thong_bao_thanh_toan') && RequestSchema::hasTable('thu_hop_dong') && RequestSchema::hasTable('giao_dich_sepay')
+            && RequestSchema::hasTable('lich_su_thanh_toan') && RequestSchema::hasColumn('thong_bao', 'lich_su_thanh_toan_id');
     }
 
     public static function enabled(): bool

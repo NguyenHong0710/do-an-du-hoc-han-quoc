@@ -139,7 +139,7 @@ class GiayToHoSoController extends Controller
 
         return DB::transaction(function () use ($request, $hoSo, $filters) {
             $file = QuyenDangKyTruong::hoSo($request->user())->whereKey($hoSo)->sharedLock()->firstOrFail();
-            $page = $this->documentQuery($file, $request)->with(['loaiGiayTo', 'phienBanHienTai'])->withMax('lichSu', 'id')
+            $page = $this->documentQuery($file, $request)->with(['loaiGiayTo', 'phienBanHienTai.nguoiTaiLen.nhanVien', 'phienBanHienTai.nguoiTaiLen.hocSinh'])->withMax('lichSu', 'id')
                 ->orderBy('id')->paginate($filters['per_page'] ?? 15);
             $history = $page->getCollection()->isNotEmpty() && \App\Support\QuyTrinhBuoc03::ready() ? \App\Support\DocumentHistoryBatch::forDocuments($page->getCollection()) : null;
 
@@ -156,7 +156,7 @@ class GiayToHoSoController extends Controller
     {
         return DB::transaction(function () use ($request, $hoSo, $giayTo) {
             $file = QuyenDangKyTruong::hoSo($request->user())->whereKey($hoSo)->sharedLock()->firstOrFail();
-            $doc = $this->documentQuery($file, $request)->with(['loaiGiayTo', 'phienBanHienTai'])->withMax('lichSu', 'id')->findOrFail($giayTo);
+            $doc = $this->documentQuery($file, $request)->with(['loaiGiayTo', 'phienBanHienTai.nguoiTaiLen.nhanVien', 'phienBanHienTai.nguoiTaiLen.hocSinh'])->withMax('lichSu', 'id')->findOrFail($giayTo);
 
             $data = (new GiayToHoSoResource($doc))->resolve($request);
             if (in_array($request->user()->role, ['ADMIN', 'STAFF'], true)) {
@@ -193,7 +193,7 @@ class GiayToHoSoController extends Controller
         $filters = $this->filters($request);
         $file = QuyenDangKyTruong::hoSo($request->user())->findOrFail($hoSo);
         $doc = $this->documentQuery($file, $request)->findOrFail($giayTo);
-        $page = $doc->phienBan()->with('nguoiTaiLen')->orderByDesc('so_phien_ban')->paginate($filters['per_page'] ?? 15);
+        $page = $doc->phienBan()->with(['nguoiTaiLen.nhanVien', 'nguoiTaiLen.hocSinh'])->orderByDesc('so_phien_ban')->paginate($filters['per_page'] ?? 15);
 
         return response()->json(['success' => true, 'data' => [
             'items' => PhienBanGiayToResource::collection($page->getCollection())->resolve($request), 'pagination' => $this->pagination($page),

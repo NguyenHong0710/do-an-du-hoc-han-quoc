@@ -6,14 +6,13 @@ use App\Models\HopDong;
 use App\Models\HoSoDuHoc;
 use App\Models\NguoiDung;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 class QuyTrinhHopDong
 {
     public static function ready(): bool
     {
-        return Schema::hasTable('hop_dong') && Schema::hasTable('tep_hop_dong')
-            && Schema::hasTable('lich_su_hop_dong') && Schema::hasColumn('thong_bao', 'lich_su_hop_dong_id');
+        return RequestSchema::hasTable('hop_dong') && RequestSchema::hasTable('tep_hop_dong')
+            && RequestSchema::hasTable('lich_su_hop_dong') && RequestSchema::hasColumn('thong_bao', 'lich_su_hop_dong_id');
     }
 
     public static function dossier(NguoiDung $user, string $id): HoSoDuHoc
