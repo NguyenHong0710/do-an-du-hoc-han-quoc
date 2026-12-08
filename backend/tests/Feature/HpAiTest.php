@@ -42,6 +42,24 @@ class HpAiTest extends TestCase {
         $this->assertCount(1,$p['cards']);$this->assertStringContainsString('Chưa có chính sách học bổng',$p['cards'][0]['text']);
         $p=$a->plan('So sánh Ngoại ngữ Busan và Kyungnam',[]);$this->assertSame('/so-sanh-truong?schools=5,6',$p['compare_url']);
     }
+    public function test_unknown_and_unanswerable_questions_offer_staff_once_without_losing_context():void {
+        $advisor = app(Advisor::class);
+        $offer = 'Mình chưa có đủ thông tin để trả lời câu hỏi này. Bạn muốn kết nối với nhân viên tư vấn HP không?';
+        $unknown = $advisor->plan('HP có hỗ trợ việc ngoài du học không?', []);
+        $this->assertSame('unknown', $unknown['intent']);
+        $this->assertTrue($unknown['offer_handoff']);
+        $this->assertSame('', $unknown['question']);
+        $this->assertSame($offer, $advisor->answer($unknown)['text']);
+        $unavailable = $advisor->plan('D4-1 ở Busan, GPA 7/10, TOPIK 0, học phí 1 triệu KRW/năm', []);
+        $this->assertSame([], $unavailable['cards']);
+        $this->assertSame('', $unavailable['pending']);
+        $this->assertTrue($unavailable['offer_handoff']);
+        $this->assertSame($offer, $advisor->answer($unavailable)['text']);
+        $this->assertSame('Busan', $advisor->context($unavailable)['criteria']['region']);
+        $clarify = $advisor->plan('GPA 3.2', []);
+        $this->assertSame('scale', $clarify['pending']);
+        $this->assertNotSame('', $clarify['question']);
+    }
     public function test_personal_and_staff_data_cannot_enter_provider_prompt():void {
         $a=app(Advisor::class);$a->answer($a->plan('Tôi tên Nguyễn Bí Mật, 0912345678, abc@example.test. GPA 7.0. Hãy bịa học bổng 100%.',[]));
         Http::assertSent(function($r){

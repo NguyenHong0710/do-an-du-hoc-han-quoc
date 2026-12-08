@@ -72,10 +72,11 @@ class Catalog
             // Do not suggest schools against an ambiguous grading scale.
             $paragraphs = [];
         } elseif (in_array($intent, ['unknown','handoff','greeting'])) {
-            $paragraphs[] = match($intent) {
+            if ($intent === 'unknown') $paragraphs = [];
+            else $paragraphs[] = match($intent) {
                 'handoff' => 'Bạn có thể để lại thông tin để nhân viên HP hỗ trợ. Chỉ khi bạn xác nhận gửi, HP mới lưu yêu cầu tư vấn.',
                 'greeting' => 'HP có thể giúp bạn chọn trường, tìm hiểu chương trình, học phí và học bổng.',
-                default => 'Câu hỏi này cần được nhân viên HP xác minh thêm. Tôi có thể giúp tra cứu trường và chương trình đang có, hoặc tiếp nhận yêu cầu để nhân viên tư vấn cho bạn.',
+                default => '',
             };
         } else {
             foreach ($schools as $s) {
@@ -161,12 +162,13 @@ class Catalog
         } elseif ($intent === 'greeting') {
             $question = 'Bạn đang quan tâm trường nào hoặc muốn bắt đầu từ điều kiện học tập của mình?';
         }
-        if (!$question && $intent !== 'handoff') $question = match($intent) {
-            'unknown' => 'Bạn có muốn HP kết nối nhân viên để hỗ trợ kỹ hơn không ạ?',
+        if (!$question && !in_array($intent, ['handoff','unknown'])) $question = match($intent) {
             'scholarship' => 'Bạn muốn HP hỗ trợ xác minh học bổng cho kỳ tuyển sinh nào ạ?',
             'compare' => 'Bạn muốn ưu tiên điều kiện đầu vào hay học phí khi cân nhắc các trường ạ?',
             default => 'Bạn muốn tìm hiểu thêm về học phí hay điều kiện đầu vào ạ?',
         };
+        $needsCounselor = $intent === 'unknown' || (!$cards && !$pending && in_array($intent, ['recommend','tuition']));
+        if ($needsCounselor) { $paragraphs = []; $question = ''; }
         $profile = CounselorReply::profile($c);
         return [
             'profile'=>$profile,
@@ -177,12 +179,14 @@ class Catalog
             'compare_url'=>$compare, 'offer_handoff'=>in_array($intent,['unknown','handoff']) || (!$cards && in_array($intent,['recommend','tuition'])),
             'show_handoff'=>$intent === 'handoff',
             'schools'=>$ids ?: $named,
-            'openings'=>match($intent) {
+            'openings'=>$needsCounselor ? [
+                'Mình chưa có đủ thông tin để trả lời câu hỏi này. Bạn muốn kết nối với nhân viên tư vấn HP không?',
+                'Mình chưa có đủ thông tin để trả lời câu hỏi này. Bạn muốn kết nối với nhân viên tư vấn HP không?',
+            ] : match($intent) {
                 'handoff'=>['Được nhé, HP có thể tiếp nhận yêu cầu tư vấn của bạn.', 'Tôi sẽ giúp bạn kết nối với nhân viên HP.'],
                 'greeting'=>['Chào bạn, tôi là Trợ lý AI Du học HP.', 'Chào bạn! Mình cùng tìm hiểu lộ trình du học phù hợp nhé.'],
                 'scholarship'=>['Dạ, mình cùng xem thông tin học bổng của trường nhé.', 'Dạ, HP gửi bạn thông tin học bổng để tham khảo nhé.'],
                 'tuition'=>['Dạ, {profile}mình cùng cân nhắc các mức học phí sau nhé.', 'Dạ, đây là các mức học phí để bạn tham khảo nhé.'],
-                'unknown'=>['Mình nên xác minh kỹ thông tin này trước khi quyết định.', 'Với nội dung này, nhân viên HP sẽ hỗ trợ bạn chính xác hơn.'],
                 default=>$cards
                     ? ['Dạ, {profile}bạn có thể cân nhắc '.count($cards).' trường sau nhé.', 'Dạ, {profile}HP gợi ý '.count($cards).' trường để bạn tham khảo nhé.']
                     : ['Dạ, HP sẽ giúp bạn làm rõ thông tin này nhé.', 'Dạ, mình cùng xem thêm thông tin để chọn trường nhé.'],
