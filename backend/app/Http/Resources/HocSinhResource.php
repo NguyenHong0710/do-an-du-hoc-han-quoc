@@ -18,7 +18,6 @@ class HocSinhResource extends JsonResource
                 'khu_vuc_mong_muon_id', 'ghi_chu_nguyen_vong', 'created_at', 'updated_at',
             ]),
             'ngay_sinh' => $this->ngay_sinh?->format('Y-m-d'),
-            'cho_phep_chinh_sua' => $this->cho_phep_chinh_sua,
             'hoan_tat_luc' => $this->hoan_tat_luc?->toIso8601String(),
             'phien_ban_ho_so' => $this->phien_ban_ho_so,
             'thoi_diem_khai_bao' => $this->thoi_diem_khai_bao?->format('Y-m-d'),

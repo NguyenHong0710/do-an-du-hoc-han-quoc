@@ -19,7 +19,7 @@ class AssignedStudentReadTest extends DangKyTruongTestCase
         $this->api('GET',$path)->assertUnauthorized();
         $this->api('GET','/hoc-sinh/'.$student->id,[],$this->staff)->assertForbidden();
         $this->api('PUT','/hoc-sinh/'.$student->id,['ho_ten'=>'Không được sửa'],$this->staff)->assertForbidden();
-        $this->api('PATCH','/hoc-sinh/'.$student->id.'/quyen-chinh-sua',['cho_phep_chinh_sua'=>true],$this->staff)->assertForbidden();
+        $this->api('PATCH','/hoc-sinh/'.$student->id.'/quyen-chinh-sua',['cho_phep_chinh_sua'=>true],$this->staff)->assertNotFound();
         $this->assertSame($before,$student->fresh()->toArray());
         $this->file->update(['nhan_vien_id'=>null]);
         $this->api('GET',$path,[],$this->staff)->assertNotFound();

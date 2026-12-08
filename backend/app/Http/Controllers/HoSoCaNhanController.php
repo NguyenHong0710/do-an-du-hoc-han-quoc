@@ -9,7 +9,6 @@ use App\Models\HocSinh;
 use App\Support\QuyTacHoSoHocSinh;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\UniqueConstraintViolationException;
-use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -47,13 +46,6 @@ class HoSoCaNhanController extends Controller
                 if ($account->role !== 'STUDENT' || $account->trang_thai !== 'HOAT_DONG') {
                     throw new AuthenticationException(guards: ['api']);
                 }
-                if (! $hocSinh->cho_phep_chinh_sua) {
-                    throw new HttpResponseException(response()->json([
-                        'success' => false,
-                        'message' => 'Quyền chỉnh sửa hồ sơ đã bị khóa. Bạn vẫn có thể xem hồ sơ; thông tin vừa nhập chưa được lưu.',
-                        'errors' => null,
-                    ], 403));
-                }
                 QuyTacHoSoHocSinh::kiemTraPhienBan($hocSinh, (int) $data['phien_ban_hien_tai']);
                 $fields = Arr::only($data, array_keys(QuyTacHoSoHocSinh::rules()));
                 $state = array_replace($hocSinh->getAttributes(), $fields);
@@ -74,7 +66,8 @@ class HoSoCaNhanController extends Controller
                 $hocSinh->fill($fields);
                 if ($hoanTat) {
                     $hocSinh->hoan_tat_luc = now();
-                    $hocSinh->cho_phep_chinh_sua = false;
+                } elseif ($hocSinh->hoan_tat_luc && ! Validator::make($state, QuyTacHoSoHocSinh::hoanTatRules($hocSinh->id))->passes()) {
+                    $hocSinh->hoan_tat_luc = null;
                 }
                 $hocSinh->phien_ban_ho_so++;
                 $hocSinh->save();
@@ -86,7 +79,7 @@ class HoSoCaNhanController extends Controller
         }
 
         return $this->response($hocSinh, $hoanTat
-            ? 'Đã hoàn tất thông tin và khóa chỉnh sửa. Thông tin chưa được Admin xác minh.'
+            ? 'Đã hoàn tất thông tin. Bạn vẫn có thể chỉnh sửa khi cần.'
             : 'Đã lưu nháp hồ sơ cá nhân.');
     }
 

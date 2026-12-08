@@ -104,7 +104,6 @@ Route::prefix('hoc-sinh')->middleware(['auth:api', 'jwt.hoat_dong', 'vai_tro:ADM
     Route::get('/{id}', [HocSinhController::class, 'show'])->whereNumber('id');
     Route::put('/{id}', [HocSinhController::class, 'update'])->whereNumber('id');
     Route::patch('/{id}/trang-thai', [HocSinhController::class, 'capNhatTrangThai'])->whereNumber('id');
-    Route::patch('/{id}/quyen-chinh-sua', [HocSinhController::class, 'capNhatQuyenChinhSua'])->whereNumber('id');
 });
 
 Route::prefix('student/ho-so-ca-nhan')->middleware(['auth:api', 'jwt.hoat_dong', 'vai_tro:STUDENT'])->group(function () {

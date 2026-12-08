@@ -56,12 +56,6 @@ class HoSoCaNhanTest extends TestCase
         return $this->json($method, '/api'.$path, $data, $token ? ['Authorization' => 'Bearer '.$token] : []);
     }
 
-    private function permission(bool $allow, int $version): TestResponse
-    {
-        return $this->api('PATCH', '/hoc-sinh/'.$this->student->id.'/quyen-chinh-sua', [
-            'cho_phep_chinh_sua' => $allow, 'phien_ban_hien_tai' => $version,
-        ], $this->adminToken);
-    }
 
     private function draft(array $data, int $version): TestResponse
     {
@@ -80,11 +74,11 @@ class HoSoCaNhanTest extends TestCase
             'nguoi_lien_he' => 'Nguyễn Bình', 'so_dien_thoai_nguoi_lien_he' => '0987654321'];
     }
 
-    public function test_student_reads_only_own_profile_even_when_editing_is_locked(): void
+    public function test_student_reads_and_edits_only_own_profile_despite_legacy_lock(): void
     {
         $other = $this->account('STUDENT')->hocSinh()->create(['ho_ten' => 'Người khác', 'cccd' => 'PRIVATE']);
         $response = $this->api('GET', self::PROFILE, [], $this->studentToken)->assertOk()
-            ->assertJsonPath('data.id', $this->student->id)->assertJsonPath('data.cho_phep_chinh_sua', false)
+            ->assertJsonPath('data.id', $this->student->id)->assertJsonMissingPath('data.cho_phep_chinh_sua')
             ->assertJsonPath('data.hoan_tat_luc', null)->assertJsonPath('data.phien_ban_ho_so', 0)
             ->assertHeader('Cache-Control', 'no-store, private');
         $this->assertStringNotContainsString('PRIVATE', $response->getContent());
@@ -96,9 +90,9 @@ class HoSoCaNhanTest extends TestCase
             }
         }
         $this->api('GET', self::PROFILE.'/'.$other->id, [], $this->studentToken)->assertNotFound();
-        $this->draft(['ho_ten' => 'Not saved'], 0)->assertForbidden();
-        $this->complete($this->personal(), 0)->assertForbidden();
-        $this->assertSame('Nguyễn An', $this->student->fresh()->ho_ten);
+        $this->draft(['ho_ten' => 'Updated'], 0)->assertOk();
+        $this->complete($this->personal(), 1)->assertOk();
+        $this->assertSame('Người khác', $other->fresh()->ho_ten);
     }
 
     public function test_guest_admin_and_staff_cannot_use_student_endpoints(): void
@@ -110,7 +104,7 @@ class HoSoCaNhanTest extends TestCase
         }
         $path = '/hoc-sinh/'.$this->student->id.'/quyen-chinh-sua';
         foreach ([null, $this->studentToken, app('tymon.jwt')->fromUser($this->account('STAFF'))] as $token) {
-            $this->api('PATCH', $path, ['cho_phep_chinh_sua' => true, 'phien_ban_hien_tai' => 0], $token)->assertStatus($token ? 403 : 401);
+            $this->api('PATCH', $path, ['cho_phep_chinh_sua' => true, 'phien_ban_hien_tai' => 0], $token)->assertNotFound();
         }
     }
 
@@ -123,123 +117,94 @@ class HoSoCaNhanTest extends TestCase
         $this->assertDatabaseCount('hoc_sinh', 1);
     }
 
-    public function test_admin_controls_permission_without_revoking_jwt_or_losing_drafts(): void
+    public function test_legacy_permission_values_do_not_control_student_edits(): void
     {
         $accountBefore = $this->student->nguoiDung->getAttributes();
-        $this->permission(true, 0)->assertOk()->assertJsonPath('data.phien_ban_ho_so', 1);
-        $this->permission(true, 1)->assertOk()->assertJsonPath('data.phien_ban_ho_so', 1);
-        $this->draft(['dia_chi' => 'Bản nháp'], 1)->assertOk()->assertJsonPath('data.phien_ban_ho_so', 2);
-        $this->draft(['nguoi_lien_he' => 'Người thân'], 2)->assertOk()->assertJsonPath('data.dia_chi', 'Bản nháp')
-            ->assertJsonPath('data.phien_ban_ho_so', 3)->assertJsonPath('data.hoan_tat_luc', null);
-        $this->permission(false, 3)->assertOk()->assertJsonPath('data.phien_ban_ho_so', 4);
-        $this->draft(['dia_chi' => 'Đang nhập khi Admin khóa'], 3)->assertForbidden()->assertJsonPath('success', false);
-        $this->complete($this->personal(), 3)->assertForbidden();
-        $this->permission(false, 4)->assertOk()->assertJsonPath('data.phien_ban_ho_so', 4);
+        foreach ([false, true] as $version => $legacyValue) {
+            $this->student->forceFill(['cho_phep_chinh_sua' => $legacyValue])->save();
+            $this->draft(['dia_chi' => 'Draft '.$version], $version)->assertOk();
+            $this->assertSame($legacyValue, $this->student->fresh()->cho_phep_chinh_sua);
+        }
         $this->api('GET', '/me', [], $this->studentToken)->assertOk();
-        $this->api('GET', self::PROFILE, [], $this->studentToken)->assertOk()->assertJsonPath('data.dia_chi', 'Bản nháp');
         $this->assertSame($accountBefore, $this->student->nguoiDung->fresh()->getAttributes());
     }
 
     public function test_completion_requires_each_personal_field_and_validation_is_atomic(): void
     {
-        $this->permission(true, 0)->assertOk();
+        $this->draft([], 0)->assertOk();
         foreach (QuyTacHoSoHocSinh::BAT_BUOC_HOAN_TAT as $field) {
             $data = array_replace($this->personal(), [$field => null, 'ghi_chu_nguyen_vong' => 'Must not be saved']);
             $this->complete($data, 1)->assertUnprocessable()->assertJsonValidationErrors($field);
             $this->assertNull($this->student->fresh()->ghi_chu_nguyen_vong);
             $this->assertNull($this->student->fresh()->hoan_tat_luc);
             $this->assertSame(1, $this->student->fresh()->phien_ban_ho_so);
-            $this->assertTrue($this->student->fresh()->cho_phep_chinh_sua);
+            $this->assertFalse($this->student->fresh()->cho_phep_chinh_sua);
         }
     }
 
-    public function test_completion_saves_final_edits_locks_and_reopening_allows_completion_again(): void
+    public function test_completion_allows_immediate_further_edits_without_admin_approval(): void
     {
-        $this->permission(true, 0)->assertOk();
-        $this->draft($this->personal(), 1)->assertOk();
-        $response = $this->complete(['dia_chi' => 'Địa chỉ cuối cùng'], 2)->assertOk()
-            ->assertJsonPath('data.dia_chi', 'Địa chỉ cuối cùng')->assertJsonPath('data.cho_phep_chinh_sua', false)
-            ->assertJsonPath('data.phien_ban_ho_so', 3)->assertJsonPath('data.nam_tot_nghiep', null)
-            ->assertJsonPath('data.trinh_do_topik', null)->assertJsonPath('data.nganh_mong_muon_id', null);
-        $this->assertNotNull($response->json('data.hoan_tat_luc'));
-        $this->draft(['ho_ten' => 'Sửa lén'], 3)->assertForbidden();
-        $this->complete([], 3)->assertForbidden();
-        $this->api('GET', '/me', [], $this->studentToken)->assertOk();
-        $this->permission(true, 3)->assertOk()->assertJsonPath('data.hoan_tat_luc', null)
-            ->assertJsonPath('data.dia_chi', 'Địa chỉ cuối cùng')->assertJsonPath('data.phien_ban_ho_so', 4);
-        $this->complete(['nguoi_lien_he' => 'Người liên hệ mới'], 4)->assertOk()
-            ->assertJsonPath('data.cho_phep_chinh_sua', false)->assertJsonPath('data.phien_ban_ho_so', 5);
+        $this->draft($this->personal(), 0)->assertOk();
+        $timestamp = $this->complete(['dia_chi' => 'Final address'], 1)->assertOk()
+            ->assertJsonPath('data.phien_ban_ho_so', 2)->json('data.hoan_tat_luc');
+        $this->assertNotNull($timestamp);
+        $this->draft(['dia_chi' => 'Updated after completion'], 2)->assertOk()
+            ->assertJsonPath('data.hoan_tat_luc', $timestamp);
+        $this->complete(['nguoi_lien_he' => 'New contact'], 3)->assertOk();
+        $this->draft(['ho_ten' => 'Updated again'], 4)->assertOk();
+        $this->assertFalse($this->student->fresh()->cho_phep_chinh_sua);
     }
 
-    public function test_admin_valid_profile_changes_email_only_and_noop_preserve_completion_time(): void
+    public function test_admin_email_only_and_noop_preserve_completion_and_personal_data(): void
     {
-        $this->permission(true, 0)->assertOk();
-        $timestamp = $this->complete($this->personal(), 1)->assertOk()->json('data.hoan_tat_luc');
-        $this->travel(1)->hours();
+        $timestamp = $this->complete($this->personal(), 0)->assertOk()->json('data.hoan_tat_luc');
         $path = '/hoc-sinh/'.$this->student->id;
-        $this->api('PUT', $path, ['email' => 'changed@profile.test', 'phien_ban_hien_tai' => 2], $this->adminToken)
-            ->assertOk()->assertJsonPath('data.hoan_tat_luc', $timestamp)->assertJsonPath('data.phien_ban_ho_so', 3);
-        $this->api('PUT', $path, [...$this->personal(), 'phien_ban_hien_tai' => 3], $this->adminToken)
-            ->assertOk()->assertJsonPath('data.hoan_tat_luc', $timestamp)->assertJsonPath('data.phien_ban_ho_so', 3);
-        $this->api('PUT', $path, ['dia_chi' => 'Admin bổ sung', 'phien_ban_hien_tai' => 3], $this->adminToken)
-            ->assertOk()->assertJsonPath('data.hoan_tat_luc', $timestamp)->assertJsonPath('data.cho_phep_chinh_sua', false)
-            ->assertJsonPath('data.phien_ban_ho_so', 4);
-        $this->draft(['dia_chi' => 'Student'], 4)->assertForbidden();
+        $this->api('PUT', $path, ['email' => 'changed@profile.test', 'phien_ban_hien_tai' => 1], $this->adminToken)
+            ->assertOk()->assertJsonPath('data.hoan_tat_luc', $timestamp)->assertJsonPath('data.phien_ban_ho_so', 2);
+        $this->api('PUT', $path, ['phien_ban_hien_tai' => 2], $this->adminToken)
+            ->assertOk()->assertJsonPath('data.phien_ban_ho_so', 2);
+        $this->draft(['dia_chi' => 'Student update'], 2)->assertOk();
     }
 
-    public function test_admin_removing_each_nullable_required_field_clears_completion_and_restoring_it_completes_again(): void
+    public function test_student_can_update_completed_profile_and_complete_missing_data_again(): void
     {
-        $this->permission(true, 0)->assertOk();
-        $this->complete($this->personal(), 1)->assertOk();
-        $version = 2;
+        $this->complete($this->personal(), 0)->assertOk();
+        $version = 1;
         foreach (array_diff(QuyTacHoSoHocSinh::BAT_BUOC_HOAN_TAT, ['ho_ten']) as $field) {
-            $this->api('PUT', '/hoc-sinh/'.$this->student->id, [$field => null, 'phien_ban_hien_tai' => $version++], $this->adminToken)
-                ->assertOk()->assertJsonPath('data.'.$field, null)->assertJsonPath('data.hoan_tat_luc', null)
-                ->assertJsonPath('data.cho_phep_chinh_sua', false)->assertJsonPath('data.phien_ban_ho_so', $version);
-            $this->travel(1)->hours();
-            $this->api('PUT', '/hoc-sinh/'.$this->student->id, [$field => $this->personal()[$field], 'phien_ban_hien_tai' => $version++], $this->adminToken)
-                ->assertOk()->assertJsonPath('data.hoan_tat_luc', now()->toIso8601String())
-                ->assertJsonPath('data.cho_phep_chinh_sua', false)->assertJsonPath('data.phien_ban_ho_so', $version);
+            $this->draft([$field => null], $version++)->assertOk()->assertJsonPath('data.hoan_tat_luc', null);
+            $this->complete([$field => $this->personal()[$field]], $version++)->assertOk();
+            $this->assertNotNull($this->student->fresh()->hoan_tat_luc);
         }
-        // Name remains non-nullable under the existing update validation and DB schema.
-        $before = $this->student->fresh()->getAttributes();
-        $this->api('PUT', '/hoc-sinh/'.$this->student->id, ['ho_ten' => null, 'phien_ban_hien_tai' => $version], $this->adminToken)
-            ->assertUnprocessable()->assertJsonValidationErrors('ho_ten');
-        $this->assertSame($before, $this->student->fresh()->getAttributes());
-        $this->api('PUT', '/hoc-sinh/'.$this->student->id, ['dia_chi' => '   ', 'phien_ban_hien_tai' => $version], $this->adminToken)
+        $this->draft(['ho_ten' => null], $version)->assertUnprocessable();
+    }
+
+    public function test_admin_cannot_update_any_student_declaration_even_with_email(): void
+    {
+        foreach ([false, true] as $completed) {
+            if ($completed) $this->complete($this->personal(), 0)->assertOk();
+            $before = $this->student->fresh()->getAttributes();
+            $accountBefore = $this->student->nguoiDung->fresh()->getAttributes();
+            foreach (array_keys(QuyTacHoSoHocSinh::rules()) as $field) {
+                foreach ([null, $this->personal()[$field] ?? 'Changed'] as $value) {
+                    $this->api('PUT', '/hoc-sinh/'.$this->student->id, [
+                        $field => $value, 'email' => 'not-saved@profile.test', 'phien_ban_hien_tai' => (int) $completed,
+                    ], $this->adminToken)->assertUnprocessable()->assertJsonValidationErrors($field);
+                    $this->assertSame($before, $this->student->fresh()->getAttributes());
+                    $this->assertSame($accountBefore, $this->student->nguoiDung->fresh()->getAttributes());
+                }
+            }
+        }
+    }
+
+    public function test_email_only_does_not_complete_a_student_draft(): void
+    {
+        $this->draft($this->personal(), 0)->assertOk();
+        $this->api('PUT', '/hoc-sinh/'.$this->student->id, ['email' => 'email-only@profile.test', 'phien_ban_hien_tai' => 1], $this->adminToken)
             ->assertOk()->assertJsonPath('data.hoan_tat_luc', null);
+        $this->complete([], 2)->assertOk();
     }
 
-    public function test_admin_completes_an_incomplete_profile_without_opening_student_permission(): void
-    {
-        $this->travelTo(now()->startOfSecond());
-        $this->api('PUT', '/hoc-sinh/'.$this->student->id, [...$this->personal(), 'phien_ban_hien_tai' => 0], $this->adminToken)
-            ->assertOk()->assertJsonPath('data.hoan_tat_luc', now()->toIso8601String())
-            ->assertJsonPath('data.cho_phep_chinh_sua', false)->assertJsonPath('data.phien_ban_ho_so', 1)
-            ->assertJsonPath('data.trinh_do_topik', null)->assertJsonPath('data.nam_tot_nghiep', null)
-            ->assertJsonPath('data.nganh_mong_muon_id', null);
-        $this->draft(['dia_chi' => 'Not allowed'], 1)->assertForbidden();
-        $before = $this->student->fresh()->getAttributes();
-        $this->api('PUT', '/hoc-sinh/'.$this->student->id, ['dia_chi' => null, 'phien_ban_hien_tai' => 0], $this->adminToken)->assertConflict();
-        $this->assertSame($before, $this->student->fresh()->getAttributes());
-    }
-
-    public function test_reopening_still_requires_student_completion_and_email_only_does_not_complete_a_draft(): void
-    {
-        $this->api('PUT', '/hoc-sinh/'.$this->student->id, [...$this->personal(), 'phien_ban_hien_tai' => 0], $this->adminToken)->assertOk();
-        $this->permission(true, 1)->assertOk()->assertJsonPath('data.hoan_tat_luc', null)
-            ->assertJsonPath('data.dia_chi', $this->personal()['dia_chi'])->assertJsonPath('data.cho_phep_chinh_sua', true);
-        $this->api('PUT', '/hoc-sinh/'.$this->student->id, [...$this->personal(), 'email' => 'email-only@profile.test', 'phien_ban_hien_tai' => 2], $this->adminToken)
-            ->assertOk()->assertJsonPath('data.hoan_tat_luc', null)->assertJsonPath('data.phien_ban_ho_so', 3);
-        $this->api('PUT', '/hoc-sinh/'.$this->student->id, [...$this->personal(), 'phien_ban_hien_tai' => 3], $this->adminToken)
-            ->assertOk()->assertJsonPath('data.hoan_tat_luc', null)->assertJsonPath('data.phien_ban_ho_so', 3);
-        $this->draft(['dia_chi' => 'Bổ sung sau khi mở lại'], 3)->assertOk()->assertJsonPath('data.hoan_tat_luc', null);
-        $this->travel(1)->hours();
-        $this->complete([], 4)->assertOk()->assertJsonPath('data.hoan_tat_luc', now()->toIso8601String())
-            ->assertJsonPath('data.cho_phep_chinh_sua', false)->assertJsonPath('data.phien_ban_ho_so', 5);
-    }
-
-    public function test_admin_invalid_values_are_rejected_without_changing_completion_data_or_version(): void
+    public function test_student_invalid_values_are_rejected_without_changing_completion_data_or_version(): void
     {
         $invalidCases = [
             ['ngay_sinh' => '2999-01-01'], ['gioi_tinh' => 'INVALID'], ['so_dien_thoai' => str_repeat('1', 21)],
@@ -250,33 +215,36 @@ class HoSoCaNhanTest extends TestCase
         foreach ([0, 1] as $version) {
             $before = $this->student->fresh()->getAttributes();
             foreach ($invalidCases as $invalid) {
-                $this->api('PUT', '/hoc-sinh/'.$this->student->id, [...$this->personal(), ...$invalid, 'phien_ban_hien_tai' => $version], $this->adminToken)
+                $this->draft([...$this->personal(), ...$invalid], $version)
                     ->assertUnprocessable();
                 $this->assertSame($before, $this->student->fresh()->getAttributes());
             }
             if ($version === 0) {
-                $this->api('PUT', '/hoc-sinh/'.$this->student->id, [...$this->personal(), 'phien_ban_hien_tai' => 0], $this->adminToken)->assertOk();
+                $this->complete($this->personal(), 0)->assertOk();
             }
         }
     }
 
-    public function test_admin_does_not_mark_complete_when_unchanged_legacy_data_is_invalid(): void
+    public function test_student_must_correct_invalid_legacy_data_before_completion(): void
     {
         $this->student->forceFill([...$this->personal(), 'ngay_sinh' => '2999-01-01'])->save();
-        $this->api('PUT', '/hoc-sinh/'.$this->student->id, ['dia_chi' => 'Admin sửa trường khác', 'phien_ban_hien_tai' => 0], $this->adminToken)
-            ->assertOk()->assertJsonPath('data.hoan_tat_luc', null)->assertJsonPath('data.cho_phep_chinh_sua', false);
-        $this->api('PUT', '/hoc-sinh/'.$this->student->id, ['ngay_sinh' => $this->personal()['ngay_sinh'], 'phien_ban_hien_tai' => 1], $this->adminToken)
-            ->assertOk()->assertJsonPath('data.hoan_tat_luc', now()->toIso8601String());
+        $this->complete([], 0)->assertUnprocessable()->assertJsonValidationErrors('ngay_sinh');
+        $this->complete(['ngay_sinh' => $this->personal()['ngay_sinh']], 0)->assertOk();
     }
 
-    public function test_completion_before_admin_lock_requires_refresh_and_manual_lock_preserves_completion(): void
+    public function test_removed_permission_endpoint_cannot_mutate_data_or_completion(): void
     {
-        $this->permission(true, 0)->assertOk();
-        $timestamp = $this->complete($this->personal(), 1)->assertOk()->json('data.hoan_tat_luc');
-        $this->permission(false, 1)->assertConflict();
-        $this->permission(false, 2)->assertOk()->assertJsonPath('data.hoan_tat_luc', $timestamp)
-            ->assertJsonPath('data.phien_ban_ho_so', 2)->assertJsonPath('data.cho_phep_chinh_sua', false);
-        $this->api('GET', self::PROFILE, [], $this->studentToken)->assertOk()->assertJsonPath('data.hoan_tat_luc', $timestamp);
+        $this->complete($this->personal(), 0)->assertOk();
+        $before = $this->student->fresh()->getAttributes();
+        foreach ([null, $this->adminToken, $this->studentToken, app('tymon.jwt')->fromUser($this->account('STAFF'))] as $token) {
+            foreach ([false, true] as $allow) {
+                $this->api('PATCH', '/hoc-sinh/'.$this->student->id.'/quyen-chinh-sua', [
+                    'cho_phep_chinh_sua' => $allow, 'phien_ban_hien_tai' => 1,
+                ], $token)->assertNotFound();
+            }
+        }
+        $this->assertSame($before, $this->student->fresh()->getAttributes());
+        $this->draft(['dia_chi' => 'Still editable'], 1)->assertOk();
     }
 
     public function test_completion_accepts_existing_inactive_choice_but_not_new_inactive_choice(): void
@@ -285,14 +253,14 @@ class HoSoCaNhanTest extends TestCase
             DB::table('nganh_hoc')->insert(['id' => $id, 'ma_nganh' => 'OLD'.$id, 'ten_nganh' => 'Ngành cũ '.$id, 'trang_thai' => 'NGUNG_HOAT_DONG']);
         }
         $this->student->forceFill(['nganh_mong_muon_id' => 1])->save();
-        $this->permission(true, 0)->assertOk();
+        $this->draft([], 0)->assertOk();
         $this->complete([...$this->personal(), 'nganh_mong_muon_id' => 2], 1)->assertUnprocessable()->assertJsonValidationErrors('nganh_mong_muon_id');
         $this->complete([...$this->personal(), 'nganh_mong_muon_id' => 1], 1)->assertOk()->assertJsonPath('data.nganh_mong_muon_id', 1);
     }
 
     public function test_student_cannot_submit_ids_account_or_profile_control_fields(): void
     {
-        $this->permission(true, 0)->assertOk();
+        $this->draft([], 0)->assertOk();
         $before = $this->student->fresh()->getAttributes();
         $accountBefore = $this->student->nguoiDung->getAttributes();
         foreach (['id', 'hoc_sinh_id', 'nguoi_dung_id', 'nguoi_dung', 'email', 'password', 'password_confirmation', 'role', 'trang_thai', 'cho_phep_chinh_sua', 'hoan_tat_luc', 'phien_ban_ho_so'] as $field) {
@@ -305,33 +273,26 @@ class HoSoCaNhanTest extends TestCase
         $this->assertSame($accountBefore, $this->student->nguoiDung->fresh()->getAttributes());
     }
 
-    public function test_stale_student_and_admin_writes_never_overwrite_newer_changes(): void
+    public function test_stale_student_and_admin_account_writes_never_overwrite_newer_changes(): void
     {
-        $this->permission(true, 0)->assertOk();
-        $this->draft(['dia_chi' => 'First tab'], 1)->assertOk();
-        $this->draft(['dia_chi' => 'Second tab'], 1)->assertConflict();
-        $this->complete($this->personal(), 1)->assertConflict();
+        $this->draft(['dia_chi' => 'First tab'], 0)->assertOk();
+        $this->draft(['dia_chi' => 'Second tab'], 0)->assertConflict();
+        $this->complete($this->personal(), 0)->assertConflict();
         $path = '/hoc-sinh/'.$this->student->id;
         $oldEmail = $this->student->nguoiDung->email;
-        $this->api('PUT', $path, ['email' => 'stale@profile.test', 'dia_chi' => 'Stale Admin', 'phien_ban_hien_tai' => 1], $this->adminToken)->assertConflict();
-        $this->permission(false, 1)->assertConflict();
+        $this->api('PUT', $path, ['email' => 'stale@profile.test', 'phien_ban_hien_tai' => 0], $this->adminToken)->assertConflict();
         $this->assertSame('First tab', $this->student->fresh()->dia_chi);
         $this->assertSame($oldEmail, $this->student->nguoiDung->fresh()->email);
-        $this->api('PUT', $path, ['dia_chi' => 'Fresh Admin', 'phien_ban_hien_tai' => 2], $this->adminToken)
-            ->assertOk()->assertJsonPath('data.cho_phep_chinh_sua', true)->assertJsonPath('data.phien_ban_ho_so', 3);
-        $this->draft(['dia_chi' => 'Older student'], 2)->assertConflict();
-        $this->permission(false, 3)->assertOk();
-        $this->permission(true, 4)->assertOk();
-        $this->draft(['dia_chi' => 'Before lock and reopen'], 3)->assertConflict();
-        $this->assertSame('Fresh Admin', $this->student->fresh()->dia_chi);
+        $this->api('PUT', $path, ['email' => 'fresh@profile.test', 'phien_ban_hien_tai' => 1], $this->adminToken)->assertOk();
+        $this->draft(['dia_chi' => 'Older student'], 1)->assertConflict();
+        $this->draft(['dia_chi' => 'Refreshed student'], 2)->assertOk();
     }
 
     public function test_expected_version_is_required_and_must_match_the_server(): void
     {
-        $this->permission(true, 0)->assertOk();
+        $this->draft([], 0)->assertOk();
         foreach ([['PATCH', self::PROFILE, $this->studentToken, []], ['POST', self::PROFILE.'/hoan-tat', $this->studentToken, $this->personal()],
-            ['PUT', '/hoc-sinh/'.$this->student->id, $this->adminToken, []],
-            ['PATCH', '/hoc-sinh/'.$this->student->id.'/quyen-chinh-sua', $this->adminToken, ['cho_phep_chinh_sua' => false]]] as [$method, $path, $token, $data]) {
+            ['PUT', '/hoc-sinh/'.$this->student->id, $this->adminToken, []]] as [$method, $path, $token, $data]) {
             $this->api($method, $path, $data, $token)->assertUnprocessable()->assertJsonValidationErrors('phien_ban_hien_tai');
             foreach ([-1, 1.5, 'invalid', null] as $version) {
                 $this->api($method, $path, [...$data, 'phien_ban_hien_tai' => $version], $token)
@@ -343,7 +304,7 @@ class HoSoCaNhanTest extends TestCase
 
     public function test_study_validation_uses_merged_data_and_preserves_null_versus_zero(): void
     {
-        $this->permission(true, 0)->assertOk();
+        $this->draft([], 0)->assertOk();
         $this->draft(['diem_trung_binh' => 8], 1)->assertUnprocessable()->assertJsonValidationErrors(['diem_trung_binh', 'thoi_diem_khai_bao']);
         $this->draft(['diem_trung_binh' => 8, 'thang_diem_gpa' => 10, 'thoi_diem_khai_bao' => '2026-01-01', 'trinh_do_topik' => 0], 1)
             ->assertOk()->assertJsonPath('data.trinh_do_topik', 0)->assertJsonPath('data.diem_trung_binh', '8.00');
@@ -359,7 +320,7 @@ class HoSoCaNhanTest extends TestCase
     public function test_drafts_validate_supplied_values_and_unique_cccd(): void
     {
         $this->account('STUDENT')->hocSinh()->create(['ho_ten' => 'Other', 'cccd' => 'EXISTING']);
-        $this->permission(true, 0)->assertOk();
+        $this->draft([], 0)->assertOk();
         foreach (['cccd' => 'EXISTING', 'ngay_sinh' => '2999-01-01', 'gioi_tinh' => 'INVALID', 'so_dien_thoai' => str_repeat('0', 21),
             'trinh_do_topik' => 7, 'diem_trung_binh' => 8.123, 'thang_diem_gpa' => 0,
             'nam_tot_nghiep' => -1, 'thoi_diem_khai_bao' => 'not-date', 'khoang_trong_hoc_tap' => -1,
@@ -386,7 +347,7 @@ class HoSoCaNhanTest extends TestCase
             $this->assertSame([1, 2], array_column($response->json('data.'.$key), 'id'));
             $this->assertSame(['id', $code, $name, 'trang_thai'], array_keys($response->json('data.'.$key.'.0')));
         }
-        $this->permission(true, 0)->assertOk();
+        $this->draft([], 0)->assertOk();
         $version = 1;
         foreach (array_keys(QuyTacHoSoHocSinh::DANH_MUC) as $field) {
             $this->draft([$field => 3], $version)->assertUnprocessable()->assertJsonValidationErrors($field);
@@ -399,28 +360,19 @@ class HoSoCaNhanTest extends TestCase
         $this->draft(['he_du_hoc_mong_muon_id' => 1], $version)->assertUnprocessable();
     }
 
-    public function test_admin_permission_validation_and_non_student_targets(): void
+    public function test_admin_cannot_submit_legacy_profile_controls_through_account_api(): void
     {
-        $path = '/hoc-sinh/'.$this->student->id.'/quyen-chinh-sua';
-        $this->api('PATCH', $path, ['phien_ban_hien_tai' => 0], $this->adminToken)->assertUnprocessable()->assertJsonValidationErrors('cho_phep_chinh_sua');
-        $this->api('PATCH', $path, ['phien_ban_hien_tai' => 0, 'cho_phep_chinh_sua' => 'yes'], $this->adminToken)->assertUnprocessable();
-        foreach (['email', 'password', 'role', 'trang_thai', 'nguoi_dung_id', 'hoan_tat_luc', 'phien_ban_ho_so'] as $field) {
-            $this->api('PATCH', $path, ['phien_ban_hien_tai' => 0, 'cho_phep_chinh_sua' => true, $field => null], $this->adminToken)
-                ->assertUnprocessable()->assertJsonValidationErrors($field);
-        }
-        foreach (['ADMIN', 'STAFF'] as $role) {
-            $profile = $this->account($role)->hocSinh()->create(['ho_ten' => 'Not student']);
-            $this->api('PATCH', '/hoc-sinh/'.$profile->id.'/quyen-chinh-sua', ['phien_ban_hien_tai' => 0, 'cho_phep_chinh_sua' => true], $this->adminToken)->assertNotFound();
-        }
+        $before = $this->student->fresh()->getAttributes();
         foreach (['cho_phep_chinh_sua' => true, 'hoan_tat_luc' => '2026-01-01', 'phien_ban_ho_so' => 999] as $field => $value) {
             $this->api('PUT', '/hoc-sinh/'.$this->student->id, ['phien_ban_hien_tai' => 0, $field => $value], $this->adminToken)
                 ->assertUnprocessable()->assertJsonValidationErrors($field);
         }
+        $this->assertSame($before, $this->student->fresh()->getAttributes());
     }
 
     public function test_account_lock_still_blocks_profile_read_and_write(): void
     {
-        $this->permission(true, 0)->assertOk();
+        $this->draft([], 0)->assertOk();
         $this->api('PATCH', '/hoc-sinh/'.$this->student->id.'/trang-thai', ['trang_thai' => 'BI_KHOA'], $this->adminToken)->assertOk();
         $this->api('GET', self::PROFILE, [], $this->studentToken)->assertUnauthorized();
         $this->api('GET', self::PROFILE.'/danh-muc', [], $this->studentToken)->assertUnauthorized();
@@ -435,12 +387,12 @@ class HoSoCaNhanTest extends TestCase
         }
         TruongSqliteSchema::createCheckedTable('chuong_trinh_truong', '2026_09_18_000008_create_chuong_trinh_truong_table.php');
         TruongSqliteSchema::createCheckedTable('ho_so_du_hoc', '2026_09_18_000009_create_ho_so_du_hoc_table.php');
-        $this->permission(true, 0)->assertOk();
+        $this->draft([], 0)->assertOk();
         $this->complete($this->personal(), 1)->assertOk();
         $this->assertDatabaseCount('ho_so_du_hoc', 0);
         DB::table('ho_so_du_hoc')->insert(['ma_ho_so' => 'HS-PROFILE', 'hoc_sinh_id' => $this->student->id, 'ngay_bat_dau' => '2026-01-01']);
         $before = (array) DB::table('ho_so_du_hoc')->first();
-        $this->permission(true, 2)->assertOk();
+        $this->draft(['dia_chi' => 'Draft after completion'], 2)->assertOk();
         $this->complete(['dia_chi' => 'Bổ sung'], 3)->assertOk();
         $this->assertDatabaseCount('ho_so_du_hoc', 1);
         $this->assertSame($before, (array) DB::table('ho_so_du_hoc')->first());
@@ -448,7 +400,7 @@ class HoSoCaNhanTest extends TestCase
 
     public function test_failed_completion_rolls_back_data_timestamp_permission_and_version(): void
     {
-        $this->permission(true, 0)->assertOk();
+        $this->draft([], 0)->assertOk();
         $before = $this->student->fresh()->getAttributes();
         HocSinh::saved(function () {
             throw new RuntimeException('After save failure');
@@ -465,16 +417,20 @@ class HoSoCaNhanTest extends TestCase
         $this->assertSame($before, $this->student->fresh()->getAttributes());
     }
 
-    public function test_registration_and_admin_creation_default_to_locked_incomplete_profiles(): void
+    public function test_registration_and_admin_creation_allow_immediate_student_edits(): void
     {
         $payload = ['ho_ten' => 'New student', 'email' => 'register@profile.test', 'password' => 'HocSinh@123', 'password_confirmation' => 'HocSinh@123'];
         $this->api('POST', '/register', $payload)->assertCreated();
         $registered = NguoiDung::where('email', $payload['email'])->firstOrFail();
         $token = $this->api('POST', '/login', ['email' => $payload['email'], 'password' => $payload['password']])->assertOk()->json('data.token');
-        $this->api('GET', self::PROFILE, [], $token)->assertOk()->assertJsonPath('data.cho_phep_chinh_sua', false)
+        $this->api('GET', self::PROFILE, [], $token)->assertOk()->assertJsonMissingPath('data.cho_phep_chinh_sua')
             ->assertJsonPath('data.hoan_tat_luc', null)->assertJsonPath('data.phien_ban_ho_so', 0);
         $this->api('POST', '/hoc-sinh', [...$payload, 'email' => 'admin-created@profile.test'], $this->adminToken)->assertCreated()
-            ->assertJsonPath('data.cho_phep_chinh_sua', false)->assertJsonPath('data.hoan_tat_luc', null)->assertJsonPath('data.phien_ban_ho_so', 0);
+            ->assertJsonMissingPath('data.cho_phep_chinh_sua')->assertJsonPath('data.hoan_tat_luc', null)->assertJsonPath('data.phien_ban_ho_so', 0);
+        $this->api('PATCH', self::PROFILE, ['dia_chi' => 'New student update', 'phien_ban_hien_tai' => 0], $token)->assertOk();
+        $created = NguoiDung::where('email', 'admin-created@profile.test')->firstOrFail();
+        $createdToken = app('tymon.jwt')->fromUser($created);
+        $this->api('PATCH', self::PROFILE, ['dia_chi' => 'Created by admin', 'phien_ban_hien_tai' => 0], $createdToken)->assertOk();
         $this->api('POST', '/hoc-sinh', $payload, $this->adminToken)->assertUnprocessable()->assertJsonValidationErrors('email');
         $this->assertSame(1, HocSinh::where('nguoi_dung_id', $registered->id)->count());
     }

@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\HocSinh;
+use App\Support\QuyTacHoSoHocSinh;
 use Illuminate\Validation\Rule;
 
 class CapNhatHocSinhRequest extends TaoHocSinhRequest
@@ -15,18 +16,20 @@ class CapNhatHocSinhRequest extends TaoHocSinhRequest
         $rules['email'] = ['sometimes', 'bail', 'required', 'string', 'email:rfc', 'max:254',
             Rule::unique('nguoi_dung', 'email')->ignore($this->hocSinh->nguoi_dung_id),
         ];
-        $rules['cccd'] = ['nullable', 'string', 'max:20', Rule::unique('hoc_sinh', 'cccd')->ignore($this->hocSinh->id)];
+        // Student declarations are owned by the student; Admin manages the account only.
+        foreach (array_keys(QuyTacHoSoHocSinh::rules()) as $field) {
+            $rules[$field] = ['missing'];
+        }
         $rules['password'] = ['missing'];
         $rules['password_confirmation'] = ['missing'];
         $rules['phien_ban_hien_tai'] = ['required', 'integer', 'min:0'];
-        array_unshift($rules['ho_ten'], 'sometimes');
 
         return $rules;
     }
 
     public function after(): array
     {
-        // Validate the merged study data only after the row/version is locked.
+        // Account updates do not validate or mutate the student's declarations.
         return [];
     }
 }

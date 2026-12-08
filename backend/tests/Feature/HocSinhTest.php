@@ -162,7 +162,7 @@ class HocSinhTest extends TestCase
         $this->api('GET', '/hoc-sinh/999', [], $token)->assertNotFound()->assertJsonPath('errors', null);
     }
 
-    public function test_update_preserves_password_validates_final_gpa_and_prevents_role_changes(): void
+    public function test_account_update_preserves_profile_password_and_prevents_role_changes(): void
     {
         $student = $this->student(['cccd' => '001234567890', 'diem_trung_binh' => 8, 'thang_diem_gpa' => 10, 'thoi_diem_khai_bao' => '2026-09-19']);
         $other = $this->student();
@@ -170,16 +170,15 @@ class HocSinhTest extends TestCase
         $token = $this->token();
         $response = $this->api('PUT', '/hoc-sinh/'.$student->id, [
             'phien_ban_hien_tai' => 0,
-            'email' => $student->nguoiDung->email, 'cccd' => $student->cccd, 'ho_ten' => 'Đã cập nhật',
-            'nganh_mong_muon_id' => 1,
+            'email' => 'updated@duhoc.test',
         ], $token);
-        $response->assertOk()->assertJsonPath('data.ho_ten', 'Đã cập nhật');
+        $response->assertOk()->assertJsonPath('data.ho_ten', $student->ho_ten)->assertJsonPath('data.cccd', $student->cccd);
         $this->assertSafe($response);
         $this->assertSame($hash, $student->nguoiDung->fresh()->password);
         $this->api('PUT', '/hoc-sinh/'.$student->id, ['email' => $other->nguoiDung->email, 'role' => 'STAFF', 'nguoi_dung_id' => $other->nguoi_dung_id], $token)
             ->assertUnprocessable()->assertJsonValidationErrors(['email', 'role', 'nguoi_dung_id']);
         $this->api('PUT', '/hoc-sinh/'.$student->id, ['thang_diem_gpa' => 4, 'phien_ban_hien_tai' => 1], $token)
-            ->assertUnprocessable()->assertJsonValidationErrors('diem_trung_binh');
+            ->assertUnprocessable()->assertJsonValidationErrors('thang_diem_gpa');
         $this->api('PUT', '/hoc-sinh/'.$student->id, ['thoi_diem_khai_bao' => null, 'phien_ban_hien_tai' => 1], $token)
             ->assertUnprocessable()->assertJsonValidationErrors('thoi_diem_khai_bao');
         $this->api('PUT', '/hoc-sinh/'.$student->id, ['email' => 'new@duhoc.test', 'phien_ban_hien_tai' => 1], $token)
@@ -256,7 +255,7 @@ class HocSinhTest extends TestCase
         $this->assertDatabaseCount('ho_so_du_hoc', 0);
         DB::table('ho_so_du_hoc')->insert(['ma_ho_so' => 'HS-TEST', 'hoc_sinh_id' => $student->id, 'ngay_bat_dau' => '2026-01-01']);
         $studyFile = (array) DB::table('ho_so_du_hoc')->first();
-        $this->api('PUT', '/hoc-sinh/'.$student->id, ['dia_chi' => 'Địa chỉ bổ sung', 'phien_ban_hien_tai' => 0], $token)->assertOk();
+        $this->api('PUT', '/hoc-sinh/'.$student->id, ['email' => 'account-update@duhoc.test', 'phien_ban_hien_tai' => 0], $token)->assertOk();
         $this->assertSame($hash, $student->nguoiDung->fresh()->password);
         $this->assertSame($studyFile, (array) DB::table('ho_so_du_hoc')->first());
         $this->assertDatabaseCount('hoc_sinh', 2);
@@ -349,7 +348,7 @@ class HocSinhTest extends TestCase
             throw new RuntimeException('Student save failed');
         });
         try {
-            foreach ([['POST', '/hoc-sinh', $this->payload()], ['PUT', '/hoc-sinh/'.$student->id, ['email' => 'rollback@duhoc.test', 'ho_ten' => 'Changed', 'phien_ban_hien_tai' => 0]]] as [$method, $path, $data]) {
+            foreach ([['POST', '/hoc-sinh', $this->payload()], ['PUT', '/hoc-sinh/'.$student->id, ['email' => 'rollback@duhoc.test', 'phien_ban_hien_tai' => 0]]] as [$method, $path, $data]) {
                 try {
                     $this->api($method, $path, $data, $token);
                     $this->fail('Expected student save failure.');

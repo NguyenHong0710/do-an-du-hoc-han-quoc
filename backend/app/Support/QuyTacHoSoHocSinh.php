@@ -14,6 +14,7 @@ class QuyTacHoSoHocSinh
 
     public const DANH_MUC = ['he_du_hoc_mong_muon_id' => 'he_du_hoc', 'nganh_mong_muon_id' => 'nganh_hoc', 'khu_vuc_mong_muon_id' => 'khu_vuc'];
 
+    // Student-owned declarations only. Dossier workflow data is managed separately in ho_so_du_hoc.
     public static function rules(?int $hocSinhId = null): array
     {
         return [
@@ -55,7 +56,7 @@ class QuyTacHoSoHocSinh
         if ($hocSinh->phien_ban_ho_so !== $phienBan) {
             throw new HttpResponseException(response()->json([
                 'success' => false,
-                'message' => 'Hồ sơ hoặc quyền chỉnh sửa đã thay đổi. Vui lòng tải lại dữ liệu trước khi tiếp tục.',
+                'message' => 'Hồ sơ đã thay đổi. Vui lòng tải lại dữ liệu trước khi tiếp tục.',
                 'errors' => null,
             ], 409));
         }
