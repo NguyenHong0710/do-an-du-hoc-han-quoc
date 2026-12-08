@@ -44,7 +44,7 @@ test('Debt UI: API totals, filters, pagination, transactions, polling, role guar
   const metrics=page.getByRole('region',{name:'Thống kê hợp đồng'}),workspace=page.getByRole('region',{name:'Quản lý công nợ và giao dịch'}),rows=page.locator('.hp-debt-table tbody > tr'),reload=page.getByRole('button',{name:'Tải lại danh sách',exact:true})
   const open=async()=>{await page.goto(origin+'/__debt__');await expect(metrics.locator('dd')).toHaveText(['120','87','33','7']);await expect(rows).toHaveCount(2)}
   await open()
-  assert.deepEqual(reads.filter(r=>r.path.endsWith('cong-no')).map(r=>r.params.state||'').sort(),['','','CAN_KIEM_TRA','CON_NO','DA_THU_DU'].sort())
+  assert.deepEqual(reads.filter(r=>r.path.endsWith('cong-no')).map(r=>r.params.state||'').sort(),['','CAN_KIEM_TRA','CON_NO','DA_THU_DU'].sort())
   await expect(rows.first().locator('.hp-debt-number')).toHaveText(['4.500 USD','1.000 USD','3.500 USD'])
   await expect(rows.nth(1).locator('.hp-debt-number')).toHaveText(['6.500,25 USD','1.000,1 USD','5.500,15 USD'])
   await expect(rows.first().locator('.hp-debt-stage')).toHaveCount(3);await expect(rows.first().locator('.debt-green svg')).toHaveCount(1)

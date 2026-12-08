@@ -1,6 +1,6 @@
 import ManagementPageTitle from '../../components/ManagementPageTitle.jsx'
 import { useEffect, useRef, useState } from 'react'
-import api from '../../api/client.js'
+import { readConcurrent } from '../../api/client.js'
 import AdminIcon from '../../components/AdminIcon.jsx'
 import TransactionFilters from '../contracts/TransactionFilters.jsx'
 import { DebtMetrics, DebtTable, TransactionTable } from './DebtPresentation.jsx'
@@ -16,7 +16,7 @@ export default function CongNoThanhToan() {
   const tabs = useRef(null)
   useEffect(() => {
     const controller = new AbortController()
-    api.get(`/thanh-toan/${tab}`, { params: { ...filters, page }, signal: controller.signal }).then(r => { if (!controller.signal.aborted) { setResult(r.data.data); setError(''); setSettledRequest(requestKey) } })
+    readConcurrent(`/thanh-toan/${tab}`, { params: { ...filters, page }, signal: controller.signal }).then(r => { if (!controller.signal.aborted) { setResult(r.data.data); setError(''); setSettledRequest(requestKey) } })
       .catch(e => { if (!controller.signal.aborted) { setResult(null); setSettledRequest(requestKey); setError(Object.values(e.response?.data?.errors || {}).flat().join(' ') || e.response?.data?.message || 'Không tải được danh sách.') } })
     return () => controller.abort()
   }, [tab, filters, page, revision, requestKey])

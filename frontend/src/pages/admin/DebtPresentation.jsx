@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import api from '../../api/client.js'
+import { readConcurrent } from '../../api/client.js'
 import AdminIcon from '../../components/AdminIcon.jsx'
 import DocumentIcon from '../documents/DocumentIcon.jsx'
 import { money, paymentTone, stageTitles } from '../contracts/ContractPresentation.jsx'
@@ -20,7 +20,7 @@ export function DebtMetrics({ revision }) {
     const controller = new AbortController()
     // The existing paginator total is global for each server-side state filter.
     // Do not count page rows or aggregate financial amounts across contracts.
-    Promise.all(metrics.map(({ state }) => api.get('/thanh-toan/cong-no', { params: { page: 1, ...(state ? { state } : {}) }, signal: controller.signal }))).then(responses => {
+    Promise.all(metrics.map(({ state }) => readConcurrent('/thanh-toan/cong-no', { params: { page: 1, ...(state ? { state } : {}) }, signal: controller.signal }))).then(responses => {
       const totals = responses.map(response => response.data.data.total)
       if (!totals.every(total => Number.isSafeInteger(total) && total >= 0)) throw new Error('Missing totals')
       if (!controller.signal.aborted) setSnapshot({ revision, counts: totals, error: false })
