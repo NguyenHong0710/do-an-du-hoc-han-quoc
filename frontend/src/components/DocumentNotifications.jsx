@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import api from '../api/client.js'
+import api, { readConcurrent } from '../api/client.js'
 import { dashboardPath } from '../api/session.js'
 import { useAuth } from './AuthContext.js'
 import './document-notifications.css'
@@ -28,7 +28,7 @@ export default function DocumentNotifications({ inline = false, fullPage = false
       request.current?.abort()
       const controller = new AbortController(); request.current = controller
       setLoading(true)
-      api.get('/thong-bao', { params: { page, chua_doc: unread ? 1 : 0 }, signal: controller.signal })
+      readConcurrent('/thong-bao', { params: { page, chua_doc: unread ? 1 : 0 }, signal: controller.signal })
         .then(({ data }) => { if (!controller.signal.aborted) {
           if (page > data.data.pagination.last_page) { setPage(Math.max(1, data.data.pagination.last_page)); return }
           setResult(data.data); setError('')

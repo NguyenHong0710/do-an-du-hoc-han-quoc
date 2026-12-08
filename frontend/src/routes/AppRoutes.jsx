@@ -1,56 +1,69 @@
-import ConsultationRequests from '../pages/ConsultationRequests.jsx'
-import ChatConversations from '../pages/ChatConversations.jsx'
-import SchoolEntry from '../pages/registrations/SchoolEntry.jsx'
-import { Link, Navigate, Route, Routes } from 'react-router-dom'
+import { lazy, Suspense, useState } from 'react'
+import { Link, Route, Routes, createRoutesFromElements, matchRoutes } from 'react-router-dom'
 import PublicLayout from '../layouts/PublicLayout.jsx'
 import AdminLayout from '../layouts/AdminLayout.jsx'
-import AdminOverview from '../pages/admin/AdminOverview.jsx'
-import AdminPlaceholder from '../pages/admin/AdminPlaceholder.jsx'
-import BannerManagement from '../pages/admin/BannerManagement.jsx'
-import ContentManagement from '../pages/admin/ContentManagement.jsx'
-import ContentPageEditor from '../pages/admin/ContentPageEditor.jsx'
-import AboutPageEditor from '../pages/admin/AboutPageEditor.jsx'
-import PublicAbout from '../pages/public/PublicAbout.jsx'
-import ServiceManagement from '../pages/admin/ServiceManagement.jsx'
-import NewsManagement from '../pages/admin/NewsManagement.jsx'
-import SchoolList from '../pages/admin/SchoolList.jsx'
-import SchoolEditor from '../pages/admin/SchoolEditor.jsx'
-import ProgramList from '../pages/admin/ProgramList.jsx'
-import ProgramEditor from '../pages/admin/ProgramEditor.jsx'
-import RegionManagement from '../pages/admin/RegionManagement.jsx'
-import IndustryManagement from '../pages/admin/IndustryManagement.jsx'
-import EmployeeList from '../pages/admin/EmployeeList.jsx'
-import EmployeeEditor from '../pages/admin/EmployeeEditor.jsx'
-import StudentList from '../pages/admin/StudentList.jsx'
-import StudentEditor from '../pages/admin/StudentEditor.jsx'
-import StudentDetail from '../pages/admin/StudentDetail.jsx'
-import AssignedStudentDetail from '../pages/staff/AssignedStudentDetail.jsx'
-import HoSoDanhSach from '../pages/admin/HoSoDanhSach.jsx'
-import HoSoChinhSua from '../pages/admin/HoSoChinhSua.jsx'
-import HoSoChiTiet from '../pages/admin/HoSoChiTiet.jsx'
-import CongNoThanhToan from '../pages/admin/CongNoThanhToan.jsx'
 import { adminSections } from './adminSections.js'
-import Home from '../pages/Home.jsx'
-import PublicSchoolList from '../pages/public/PublicSchoolList.jsx'
-import PublicSchoolDetail from '../pages/public/PublicSchoolDetail.jsx'
-import PublicSchoolCompare from '../pages/public/PublicSchoolCompare.jsx'
-import Login from '../pages/Login.jsx'
-import Register from '../pages/Register.jsx'
-import Dashboard from '../pages/Dashboard.jsx'
-import Notifications from '../pages/Notifications.jsx'
-import StudentProfile from '../pages/student/StudentProfile.jsx'
-import HoSoDangKy from '../pages/registrations/HoSoDangKy.jsx'
-import HoSoTienDo from '../pages/timeline/HoSoTienDo.jsx'
-import PublicContact from '../pages/public/PublicContact.jsx'
-import PublicServiceList from '../pages/public/PublicServiceList.jsx'
-import PublicServiceDetail from '../pages/public/PublicServiceDetail.jsx'
-import PublicNewsList from '../pages/public/PublicNewsList.jsx'
-import PublicNewsDetail from '../pages/public/PublicNewsDetail.jsx'
 import ProtectedRoute from './ProtectedRoute.jsx'
 
-export default function AppRoutes() {
-  return (
-    <Routes>
+const ConsultationRequests = lazyPage(() => import('../pages/ConsultationRequests.jsx'))
+const ChatConversations = lazyPage(() => import('../pages/ChatConversations.jsx'))
+const SchoolEntry = lazyPage(() => import('../pages/registrations/SchoolEntry.jsx'))
+const AdminOverview = lazyPage(() => import('../pages/admin/AdminOverview.jsx'))
+const AdminPlaceholder = lazyPage(() => import('../pages/admin/AdminPlaceholder.jsx'))
+const BannerManagement = lazyPage(() => import('../pages/admin/BannerManagement.jsx'))
+const ContentManagement = lazyPage(() => import('../pages/admin/ContentManagement.jsx'))
+const ContentPageEditor = lazyPage(() => import('../pages/admin/ContentPageEditor.jsx'))
+const AboutPageEditor = lazyPage(() => import('../pages/admin/AboutPageEditor.jsx'))
+const PublicAbout = lazyPage(() => import('../pages/public/PublicAbout.jsx'))
+const ServiceManagement = lazyPage(() => import('../pages/admin/ServiceManagement.jsx'))
+const NewsManagement = lazyPage(() => import('../pages/admin/NewsManagement.jsx'))
+const SchoolList = lazyPage(() => import('../pages/admin/SchoolList.jsx'))
+const SchoolEditor = lazyPage(() => import('../pages/admin/SchoolEditor.jsx'))
+const ProgramList = lazyPage(() => import('../pages/admin/ProgramList.jsx'))
+const ProgramEditor = lazyPage(() => import('../pages/admin/ProgramEditor.jsx'))
+const RegionManagement = lazyPage(() => import('../pages/admin/RegionManagement.jsx'))
+const IndustryManagement = lazyPage(() => import('../pages/admin/IndustryManagement.jsx'))
+const EmployeeList = lazyPage(() => import('../pages/admin/EmployeeList.jsx'))
+const EmployeeEditor = lazyPage(() => import('../pages/admin/EmployeeEditor.jsx'))
+const StudentList = lazyPage(() => import('../pages/admin/StudentList.jsx'))
+const StudentEditor = lazyPage(() => import('../pages/admin/StudentEditor.jsx'))
+const StudentDetail = lazyPage(() => import('../pages/admin/StudentDetail.jsx'))
+const AssignedStudentDetail = lazyPage(() => import('../pages/staff/AssignedStudentDetail.jsx'))
+const HoSoDanhSach = lazyPage(() => import('../pages/admin/HoSoDanhSach.jsx'))
+const HoSoChinhSua = lazyPage(() => import('../pages/admin/HoSoChinhSua.jsx'))
+const HoSoChiTiet = lazyPage(() => import('../pages/admin/HoSoChiTiet.jsx'))
+const CongNoThanhToan = lazyPage(() => import('../pages/admin/CongNoThanhToan.jsx'))
+const Home = lazyPage(() => import('../pages/Home.jsx'))
+const PublicSchoolList = lazyPage(() => import('../pages/public/PublicSchoolList.jsx'))
+const PublicSchoolDetail = lazyPage(() => import('../pages/public/PublicSchoolDetail.jsx'))
+const PublicSchoolCompare = lazyPage(() => import('../pages/public/PublicSchoolCompare.jsx'))
+const Login = lazyPage(() => import('../pages/Login.jsx'))
+const Register = lazyPage(() => import('../pages/Register.jsx'))
+const Dashboard = lazyPage(() => import('../pages/Dashboard.jsx'))
+const Notifications = lazyPage(() => import('../pages/Notifications.jsx'))
+const StudentProfile = lazyPage(() => import('../pages/student/StudentProfile.jsx'))
+const HoSoDangKy = lazyPage(() => import('../pages/registrations/HoSoDangKy.jsx'))
+const HoSoTienDo = lazyPage(() => import('../pages/timeline/HoSoTienDo.jsx'))
+const PublicContact = lazyPage(() => import('../pages/public/PublicContact.jsx'))
+const PublicServiceList = lazyPage(() => import('../pages/public/PublicServiceList.jsx'))
+const PublicServiceDetail = lazyPage(() => import('../pages/public/PublicServiceDetail.jsx'))
+const PublicNewsList = lazyPage(() => import('../pages/public/PublicNewsList.jsx'))
+const PublicNewsDetail = lazyPage(() => import('../pages/public/PublicNewsDetail.jsx'))
+
+// Keep the surrounding layout mounted while only the requested page loads.
+function lazyPage(load) {
+  let pending, loaded
+  const preload = () => pending ??= load().then(module => { loaded = module.default; return module })
+  const Page = lazy(preload)
+  function DeferredPage(props) {
+    const [Component] = useState(() => loaded || Page)
+    return <Suspense fallback={<p className="text-muted py-3" role="status">Đang tải…</p>}><Component {...props}/></Suspense>
+  }
+  DeferredPage.preload = preload
+  return DeferredPage
+}
+
+const pages = <>
       <Route element={<ProtectedRoute role="ADMIN" />}>
         <Route path="admin" element={<AdminLayout />}>
           <Route index element={<AdminOverview />} />
@@ -134,6 +147,10 @@ export default function AppRoutes() {
           </section>
         } />
       </Route>
-    </Routes>
-  )
-}
+    </>
+
+export default function AppRoutes() { return <Routes>{pages}</Routes> }
+// Preload just the initial URL to avoid a Suspense fallback delay on first render.
+// Route protection and all data fetching still run through the normal components.
+AppRoutes.preload = location => Promise.all((matchRoutes(createRoutesFromElements(pages), location) || [])
+  .map(({ route }) => route.element?.type?.preload?.()))
