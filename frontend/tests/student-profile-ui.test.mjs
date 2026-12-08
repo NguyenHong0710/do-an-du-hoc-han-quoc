@@ -23,7 +23,7 @@ test('profile layouts, role boundaries and existing actions', { timeout: 120000 
   const errors=[], unexpected=[]
   for (const role of (process.env.HP_PROFILE_ROLE ? [process.env.HP_PROFILE_ROLE] : ['ADMIN','STUDENT','STAFF'])) {
     const context=await browser.newContext({viewport:{width:1440,height:1000}})
-    let student={id:17,ho_ten:'Nguyễn Minh Anh',so_dien_thoai:'0901234567',ngay_sinh:'2004-07-12',gioi_tinh:'NU',cccd:'012345678901',dia_chi:'Thủy Nguyên, Hải Phòng',nguoi_lien_he:'Nguyễn Văn Minh',so_dien_thoai_nguoi_lien_he:'0912345678',truong_da_tot_nghiep:'THPT Bạch Đằng',nam_tot_nghiep:2022,diem_trung_binh:8.5,thang_diem_gpa:10,trinh_do_topik:0,khoang_trong_hoc_tap:0,thoi_diem_khai_bao:'2026-11-29',cho_phep_chinh_sua:true,phien_ban_ho_so:1,nguoi_dung:{email:'minhanh@example.test',trang_thai:'HOAT_DONG'}}
+    let student={id:17,ho_ten:'Nguyễn Minh Anh',so_dien_thoai:'0901234567',ngay_sinh:'2004-07-12',gioi_tinh:'NU',cccd:'012345678901',dia_chi:'Thủy Nguyên, Hải Phòng',nguoi_lien_he:'Nguyễn Văn Minh',so_dien_thoai_nguoi_lien_he:'0912345678',truong_da_tot_nghiep:'THPT Bạch Đằng',nam_tot_nghiep:2022,diem_trung_binh:8.5,thang_diem_gpa:10,trinh_do_topik:0,khoang_trong_hoc_tap:0,thoi_diem_khai_bao:'2026-11-29',cho_phep_chinh_sua:false,phien_ban_ho_so:1,nguoi_dung:{email:'minhanh@example.test',trang_thai:'HOAT_DONG'}}
     let conflict=false
     const writes=[],reads=[]
     await context.route('**/*',async route=>{
@@ -51,12 +51,13 @@ test('profile layouts, role boundaries and existing actions', { timeout: 120000 
     const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept())
     await page.goto(`${origin}${role==='ADMIN'?'/admin/hoc-sinh/17':role==='STUDENT'?'/hoc-sinh':'/staff'}?role=${role}`)
     if(role==='STAFF'){
-      await expect(page.getByRole('heading',{name:'Công việc của tôi',exact:true})).toBeVisible()
+      await expect(page.getByRole('heading',{name:'Tổng quan công việc',exact:true})).toBeVisible()
       await expect(page.locator('.sp-view')).toHaveCount(0)
       await page.goto(`${origin}/admin/hoc-sinh/17?role=STAFF`);await expect(page).toHaveURL(/\/staff$/)
       assert.equal(reads.includes('/hoc-sinh/17'),false);await context.close();continue
     }
     await expect(page.locator('.sp-avatar')).toHaveText('MA', {timeout:15000})
+    if (process.env.HP_PROFILE_PERMISSIONS_ONLY !== '1') {
     // Compare computed typography against the actual dossier styles loaded by AppRoutes.
     const typography = role === 'STUDENT' ? [] : await page.evaluate(() => {
       const reference = document.createElement('section')
@@ -98,20 +99,22 @@ test('profile layouts, role boundaries and existing actions', { timeout: 120000 
       }
       if([1440,390].includes(width))await page.screenshot({path:`../audits/student-profile-ui/${role}-${width}.png`,fullPage:true})
     }
+    }
     await page.setViewportSize({width:1440,height:1000})
     if(role==='ADMIN'){
-      await page.getByRole('button',{name:'Khóa quyền chỉnh sửa',exact:true}).click()
-      await expect(page.getByText('Chỉ được xem',{exact:true})).toBeVisible()
-      assert.deepEqual(writes[0].payload,{cho_phep_chinh_sua:false,phien_ban_hien_tai:1})
-      await page.getByRole('button',{name:'Mở quyền chỉnh sửa',exact:true}).click()
-      await expect(page.getByText('Được chỉnh sửa và lưu nháp',{exact:true})).toBeVisible()
-      conflict=true;await page.getByRole('button',{name:'Khóa quyền chỉnh sửa',exact:true}).click()
-      await expect(page.getByRole('button',{name:'Khóa quyền chỉnh sửa',exact:true})).toBeDisabled()
-      conflict=false;student.nguoi_dung.trang_thai='BI_KHOA'
-      await page.getByRole('button',{name:'Tải lại hồ sơ',exact:true}).click()
-      await expect(page.locator('.sp-account .sp-badge')).toHaveText('Bị khóa')
-      await page.getByRole('link',{name:'Chỉnh sửa',exact:true}).click();await expect(page).toHaveURL(/\/admin\/hoc-sinh\/17\/sua$/)
-      await page.goBack();await page.getByRole('link',{name:'Về danh sách',exact:true}).click();await expect(page).toHaveURL(/\/admin\/hoc-sinh$/)
+      await expect(page.getByRole('button',{name:/quyền chỉnh sửa/})).toHaveCount(0)
+      await expect(page.locator('.sp-view input,.sp-view textarea,.sp-view select')).toHaveCount(0)
+      await page.getByRole('link',{name:'Quản lý tài khoản',exact:true}).click()
+      await expect(page).toHaveURL(/\/admin\/hoc-sinh\/17\/sua$/)
+      await expect(page.getByRole('heading',{name:'Quản lý tài khoản học sinh',exact:true})).toBeVisible()
+      await expect(page.locator('form input')).toHaveCount(1)
+      await expect(page.locator('form textarea,form select,input[name="ho_ten"],input[name="password"]')).toHaveCount(0)
+      await page.getByLabel('Email *',{exact:true}).fill('updated@example.test')
+      await page.getByRole('button',{name:'Lưu thay đổi',exact:true}).click()
+      await expect(page).toHaveURL(/\/admin\/hoc-sinh\/17$/)
+      assert.deepEqual(writes[0],{path:'/hoc-sinh/17',method:'PUT',payload:{email:'updated@example.test',phien_ban_hien_tai:1}})
+      assert.equal(writes.some(write=>write.path.endsWith('/quyen-chinh-sua')),false)
+      await page.getByRole('link',{name:'Về danh sách',exact:true}).click();await expect(page).toHaveURL(/\/admin\/hoc-sinh$/)
     }else{
       const personal=page.getByRole('region',{name:'Thông tin cá nhân',exact:true})
       await personal.getByRole('button',{name:'Chỉnh sửa',exact:true}).click()
@@ -131,9 +134,15 @@ test('profile layouts, role boundaries and existing actions', { timeout: 120000 
       await personal.getByRole('button',{name:'Chỉnh sửa',exact:true}).click()
       await personal.getByRole('button',{name:'Hoàn tất thông tin',exact:true}).click()
       await expect(personal.getByText('Đã hoàn tất',{exact:true})).toBeVisible()
-      await expect(personal.getByRole('button',{name:'Chỉnh sửa',exact:true})).toHaveCount(0)
-      await expect(personal.getByText('Chỉ được xem',{exact:true})).toBeVisible()
+      await expect(personal.getByRole('button',{name:'Chỉnh sửa',exact:true})).toBeVisible()
+      await expect(personal.getByText('Được chủ động chỉnh sửa',{exact:true})).toBeVisible()
       assert.equal(writes.at(-1).path,'/student/ho-so-ca-nhan/hoan-tat')
+      await personal.getByRole('button',{name:'Chỉnh sửa',exact:true}).click()
+      await expect(personal.locator('input[name="email"],input[name="password"],select[name="role"],select[name="trang_thai"]')).toHaveCount(0)
+      await personal.getByLabel('Địa chỉ *',{exact:true}).fill('Địa chỉ sau hoàn tất')
+      await personal.getByRole('button',{name:'Lưu nháp',exact:true}).click()
+      await expect(personal.getByRole('status')).toContainText('Đã cập nhật hồ sơ.')
+      assert.deepEqual(writes.at(-1).payload,{dia_chi:'Địa chỉ sau hoàn tất',phien_ban_hien_tai:3})
     }
     await context.close()
   }

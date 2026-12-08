@@ -26,7 +26,7 @@ function StudentLoader({ id }) {
   }, [id, revision])
 
   return <section className="student-admin">
-    <div className="admin-page-heading management-intro"><ManagementPageTitle>{id ? 'Chỉnh sửa học sinh' : 'Thêm học sinh'}</ManagementPageTitle><p className="text-muted">Các trường có dấu * là bắt buộc. Có thể bổ sung thông tin còn thiếu sau.</p></div>
+    <div className="admin-page-heading management-intro"><ManagementPageTitle>{id ? 'Quản lý tài khoản học sinh' : 'Thêm học sinh'}</ManagementPageTitle><p className="text-muted">Các trường có dấu * là bắt buộc. Học sinh tự cập nhật thông tin cá nhân sau khi tài khoản được tạo.</p></div>
     {error ? <div className="alert alert-danger" role="alert">{error} <button className="btn btn-link btn-sm" onClick={() => { setError(''); setRevision((current) => current + 1) }}>Thử lại</button> <Link to={studentPath}>Về danh sách</Link></div>
       : !id || student ? <StudentForm key={revision} student={student} onReload={() => { setStudent(null); setRevision((current) => current + 1) }} /> : <p className="text-muted" role="status">Đang tải thông tin học sinh…</p>}
   </section>
@@ -34,7 +34,7 @@ function StudentLoader({ id }) {
 
 function StudentForm({ student, onReload }) {
   const navigate = useNavigate()
-  const [initial] = useState(() => studentValues(student))
+  const [initial] = useState(() => student ? { email: student.nguoi_dung.email } : studentValues(student))
   const [values, setValues] = useState(() => ({ ...initial, ...(!student ? { password: '', password_confirmation: '' } : {}) }))
   const [catalogs, setCatalogs] = useState(null)
   const [catalogError, setCatalogError] = useState('')
@@ -48,6 +48,7 @@ function StudentForm({ student, onReload }) {
 
   useEffect(() => { emailInput.current?.focus() }, [])
   useEffect(() => {
+    if (student) return
     const controller = new AbortController()
     loadStudentCatalogs(controller.signal).then((result) => {
       if (!controller.signal.aborted) setCatalogs(result)
@@ -55,7 +56,7 @@ function StudentForm({ student, onReload }) {
       if (!controller.signal.aborted) setCatalogError('Không tải được danh mục nguyện vọng. Bạn vẫn có thể lưu thông tin khác; nguyện vọng hiện có được giữ nguyên.')
     })
     return () => controller.abort()
-  }, [catalogRevision])
+  }, [catalogRevision, student])
 
   function change(event) {
     setValues((current) => ({ ...current, [event.target.name]: event.target.value }))
@@ -65,7 +66,7 @@ function StudentForm({ student, onReload }) {
     event.preventDefault()
     if (submitting.current || conflict) return
     const validation = {}
-    if (!values.ho_ten.trim()) validation.ho_ten = ['Vui lòng nhập họ và tên.']
+    if (!student && !values.ho_ten.trim()) validation.ho_ten = ['Vui lòng nhập họ và tên.']
     if (!student && values.password !== values.password_confirmation) validation.password_confirmation = ['Xác nhận mật khẩu không khớp.']
     if (!student && new TextEncoder().encode(values.password).length > 72) validation.password = ['Mật khẩu tối đa 72 byte.']
     if (Object.keys(validation).length) { setErrors(validation); setError('Vui lòng kiểm tra các trường được báo lỗi.'); return }
@@ -116,7 +117,7 @@ function StudentForm({ student, onReload }) {
 
   return <form onSubmit={submit} aria-busy={busy}>
     {!student && <div className="alert alert-info">Học sinh đã tự đăng ký? <Link to={`${studentPath}?search=${encodeURIComponent(values.email.trim())}`}>Tìm trong danh sách và mở bản ghi hiện có</Link> trước khi tạo mới.</div>}
-    {student && <div className="alert alert-info">Khi sửa thông tin hồ sơ, dữ liệu đầy đủ và hợp lệ sẽ được đánh dấu hoàn tất; nếu đã hoàn tất thì giữ mốc cũ. Thiếu thông tin bắt buộc sẽ chuyển về chưa hoàn tất. Quyền chỉnh sửa của học sinh được giữ nguyên. Chỉ đổi email không thay đổi trạng thái hoàn tất.</div>}
+    {student && <div className="alert alert-info">Admin quản lý email đăng nhập. Thông tin cá nhân do học sinh tự cập nhật; trạng thái hoàn tất được giữ nguyên khi đổi email.</div>}
     {error && <div className="alert alert-danger" role="alert">{error}{errors.email && <div><Link to={`${studentPath}?search=${encodeURIComponent(values.email.trim())}`}>Tìm email này trong danh sách học sinh</Link>. Nếu không có kết quả, hãy kiểm tra lại email; hệ thống không tạo thêm tài khoản với email đã được sử dụng.</div>}</div>}
     {conflict && <div className="alert alert-warning">Thông tin đang nhập chưa được lưu. Có thể sao chép lại trước khi tải dữ liệu mới. <button type="button" className="btn btn-outline-primary btn-sm" onClick={() => { if (window.confirm('Bỏ thay đổi chưa lưu và tải lại hồ sơ mới nhất?')) onReload() }}>Tải lại hồ sơ</button></div>}
     <fieldset disabled={busy} className="student-panel">
@@ -127,7 +128,7 @@ function StudentForm({ student, onReload }) {
         {!student && <>{renderField({ name: 'password', label: 'Mật khẩu', type: 'password', minLength: 8, maxLength: 72, required: true })}{renderField({ name: 'password_confirmation', label: 'Xác nhận mật khẩu', type: 'password', maxLength: 72, required: true })}</>}
       </div>
     </fieldset>
-    {studentGroups.map((group) => <fieldset disabled={busy} className="student-panel" key={group.title}>
+    {!student && studentGroups.map((group) => <fieldset disabled={busy} className="student-panel" key={group.title}>
       <legend>{group.title}</legend>
       {group.help && <p className="text-muted small">{group.help}</p>}
       {group.title === 'Nguyện vọng du học' && catalogError && <div className="alert alert-warning" role="alert">{catalogError} <button type="button" className="btn btn-link btn-sm" onClick={() => { setCatalogError(''); setCatalogRevision((current) => current + 1) }}>Thử tải lại</button></div>}

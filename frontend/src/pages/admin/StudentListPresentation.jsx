@@ -42,7 +42,7 @@ function StudentStatus({ student }) {
 }
 function StudentActions({ student, busyId, changeStatus }) {
   const active = student.nguoi_dung.trang_thai === 'HOAT_DONG'
-  return <div className="student-actions student-row-actions"><Link className="btn student-view" to={`${studentPath}/${student.id}`} aria-label={`Xem ${student.ho_ten}`}>Xem</Link><Link className="btn student-edit" to={`${studentPath}/${student.id}/sua`} aria-label={`Sửa ${student.ho_ten}`}>Sửa</Link><button type="button" className={`btn ${active ? 'student-lock' : 'student-unlock'}`} disabled={busyId !== null} onClick={() => changeStatus(student)} aria-label={`${active ? 'Khóa' : 'Mở khóa'} ${student.ho_ten}`}>{busyId === student.id ? 'Đang xử lý…' : active ? 'Khóa' : 'Mở khóa'}</button></div>
+  return <div className="student-actions student-row-actions"><Link className="btn student-view" to={`${studentPath}/${student.id}`} aria-label={`Xem ${student.ho_ten}`}>Xem</Link><Link className="btn student-edit" to={`${studentPath}/${student.id}/sua`} aria-label={`Quản lý tài khoản ${student.ho_ten}`}>Tài khoản</Link><button type="button" className={`btn ${active ? 'student-lock' : 'student-unlock'}`} disabled={busyId !== null} onClick={() => changeStatus(student)} aria-label={`${active ? 'Khóa' : 'Mở khóa'} ${student.ho_ten}`}>{busyId === student.id ? 'Đang xử lý…' : active ? 'Khóa' : 'Mở khóa'}</button></div>
 }
 export function StudentResults({ result, search, status, busyId, changeStatus }) {
   const { items, pagination } = result

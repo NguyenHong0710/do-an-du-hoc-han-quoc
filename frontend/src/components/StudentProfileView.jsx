@@ -38,7 +38,7 @@ export function StudentSummary({ student, showId = true }) {
 
 export function ProfilePermissionStatus({ student, blocked = false }) {
   return <dl className="sp-permissions">
-    <div><dt>Quyền của học sinh</dt><dd><ProfileBadge tone={blocked ? 'warning' : student.cho_phep_chinh_sua ? 'info' : 'neutral'}>{blocked ? 'Cần tải lại để kiểm tra quyền hiện tại' : student.cho_phep_chinh_sua ? 'Được chỉnh sửa và lưu nháp' : 'Chỉ được xem'}</ProfileBadge></dd></div>
+    <div><dt>Quyền của học sinh</dt><dd><ProfileBadge tone={blocked ? 'warning' : 'info'}>{blocked ? 'Cần tải lại dữ liệu mới nhất' : 'Được chủ động chỉnh sửa'}</ProfileBadge></dd></div>
     <div><dt>Trạng thái thông tin</dt><dd><ProfileBadge tone={student.hoan_tat_luc ? 'success' : 'warning'}>{student.hoan_tat_luc ? 'Đã hoàn tất' : 'Chưa hoàn tất'}</ProfileBadge>{student.hoan_tat_luc && <time className="sp-completed" dateTime={student.hoan_tat_luc}>{new Date(student.hoan_tat_luc).toLocaleString('vi-VN')}</time>}</dd></div>
   </dl>
 }

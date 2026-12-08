@@ -52,7 +52,7 @@ function ProfileContent({ initialStudent, onReload }) {
   const [blocked, setBlocked] = useState(false)
   const submitting = useRef(false)
   const errorSummary = useRef(null)
-  const editable = student.cho_phep_chinh_sua && !blocked
+  const editable = !blocked
 
   useEffect(() => {
     const controller = new AbortController()
@@ -71,7 +71,7 @@ function ProfileContent({ initialStudent, onReload }) {
 
   async function save(complete) {
     if (submitting.current || !editable) return
-    if (complete && !window.confirm('Hoàn tất thông tin và khóa chỉnh sửa? Hãy kiểm tra thông tin cá nhân và khai báo học vấn, nguyện vọng đúng thực tế. Sau khi hoàn tất, cần Admin mở lại để bổ sung.')) return
+    if (complete && !window.confirm('Hoàn tất thông tin? Hãy kiểm tra thông tin cá nhân và khai báo học vấn, nguyện vọng đúng thực tế. Bạn vẫn có thể chỉnh sửa sau khi hoàn tất.')) return
     submitting.current = true
     setBusy(true)
     setError('')
@@ -123,9 +123,9 @@ function ProfileContent({ initialStudent, onReload }) {
     </div>
   }
 
-  const permission = <ProfileCard title="Quyền chỉnh sửa hồ sơ cá nhân" icon="folder">
+  const permission = <ProfileCard title="Trạng thái hồ sơ cá nhân" icon="folder">
     <ProfilePermissionStatus student={student} blocked={blocked} />
-    <p className="sp-help">Hoàn tất thông tin không có nghĩa là Admin đã xác minh. Nếu cần sửa khi đang bị khóa, vui lòng liên hệ Admin. Email đăng nhập được quản lý riêng bởi Admin.</p>
+    <p className="sp-help">Bạn có thể chỉnh sửa thông tin cá nhân bất cứ lúc nào, kể cả sau khi hoàn tất. Email đăng nhập được quản lý riêng bởi Admin. Thông tin này không thay đổi tiến độ xử lý hồ sơ du học.</p>
     <div className="profile-actions">
       
       <button type="button" className="btn btn-outline-primary" disabled={busy} onClick={reload}>Tải lại hồ sơ</button>
@@ -138,7 +138,7 @@ function ProfileContent({ initialStudent, onReload }) {
     {error && <div className="alert alert-danger" role="alert" tabIndex={-1} ref={errorSummary}>{error}
       {Object.keys(errors).length > 0 && <ul className="mb-0 mt-2">{Object.entries(errors).map(([name, messages]) => <li key={name}><a href={`#profile-${name}`}>{studentGroups.flatMap(({ fields }) => fields).find((field) => field.name === name)?.label || name}: {messages[0]}</a></li>)}</ul>}
     </div>}
-    {blocked && <div className="alert alert-warning">Thông tin đang nhập được giữ trên màn hình để bạn sao chép, nhưng không thể lưu tiếp từ bản này. Hãy tải lại hồ sơ để xem dữ liệu và quyền hiện tại.</div>}
+    {blocked && <div className="alert alert-warning">Thông tin đang nhập được giữ trên màn hình để bạn sao chép, nhưng không thể lưu tiếp từ bản này. Hãy tải lại hồ sơ để xem dữ liệu mới nhất.</div>}
     {editing ? <form noValidate onSubmit={(event) => { event.preventDefault(); save(false) }} aria-busy={busy}>
       <p className="text-muted">Dấu * là thông tin cần có khi Hoàn tất. Bạn có thể lưu nháp trước để bổ sung sau. Khai báo học vấn và nguyện vọng đúng thực tế; nếu chưa tốt nghiệp, chưa có TOPIK hoặc chưa xác định ngành, có thể để trống.</p>
       <StudentProfileLayout student={student} permission={permission} renderGroup={(group, _index, icon) => <fieldset className="profile-panel sp-card" key={group.title} disabled={busy || blocked}>
