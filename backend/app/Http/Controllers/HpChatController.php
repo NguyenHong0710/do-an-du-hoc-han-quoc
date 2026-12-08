@@ -77,9 +77,10 @@ final class HpChatController extends Controller {
             ->selectSub(Message::select('created_at')->whereColumn('id','hp_chat_threads.last_message_id'),'last_message_at');
         $items = $q->orderByDesc('last_message_at')->orderByDesc('last_message_id')->orderByDesc('id')->paginate(20);
         $lastMessages = Message::whereIn('id',$items->getCollection()->pluck('last_message_id'))->get()->keyBy('id');
-        $rows = $items->getCollection()->map(function($t) use($lastMessages) {
+        $names = $this->chat->names($items->getCollection()->flatMap(fn($t)=>[$t->user_id,$t->staff_id])->all());
+        $rows = $items->getCollection()->map(function($t) use($lastMessages,$names) {
             $last = $lastMessages->get($t->last_message_id);
-            return [...$this->chat->summary($t),'last_text'=>mb_substr($last?->text ?? '',0,120),
+            return [...$this->chat->summary($t,$names),'last_text'=>mb_substr($last?->text ?? '',0,120),
                 'last_message_at'=>$last?->created_at?->toISOString()];
         })->all();
         return $this->json(['items'=>$rows,'counts'=>$counts,'page'=>$items->currentPage(),'last_page'=>$items->lastPage()]);
@@ -87,6 +88,8 @@ final class HpChatController extends Controller {
     public function staff(Request $r) {
         $this->ready();
         abort_unless($r->user()->role === 'ADMIN',403);
-        return $this->json(['items'=>NguoiDung::where('role','STAFF')->where('trang_thai','HOAT_DONG')->whereHas('nhanVien', fn ($employee) => $employee->where('trang_thai', 'DANG_LAM'))->get(['id'])->map(fn($s)=>['id'=>$s->id,'name'=>$this->chat->name($s->id)])]);
+        $staff = NguoiDung::where('role','STAFF')->where('trang_thai','HOAT_DONG')->whereHas('nhanVien', fn ($employee) => $employee->where('trang_thai', 'DANG_LAM'))->get(['id']);
+        $names = $this->chat->names($staff->pluck('id')->all());
+        return $this->json(['items'=>$staff->map(fn($s)=>['id'=>$s->id,'name'=>$names[$s->id] ?? null])]);
     }
 }

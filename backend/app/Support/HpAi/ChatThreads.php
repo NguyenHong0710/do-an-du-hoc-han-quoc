@@ -15,6 +15,14 @@ final class ChatThreads {
             ->leftJoin('nhan_vien as n','n.nguoi_dung_id','=','u.id')->where('u.id',$id)
             ->selectRaw('COALESCE(n.ho_ten, s.ho_ten, u.email) AS name')->value('name');
     }
+    // Names are read once for this response only; no cross-request cache.
+    public function names(array $ids): array {
+        $ids = array_values(array_unique(array_filter($ids)));
+        if (!$ids) return [];
+        return DB::table('nguoi_dung as u')->leftJoin('hoc_sinh as s','s.nguoi_dung_id','=','u.id')
+            ->leftJoin('nhan_vien as n','n.nguoi_dung_id','=','u.id')->whereIn('u.id',$ids)
+            ->selectRaw('u.id, COALESCE(n.ho_ten, s.ho_ten, u.email) AS name')->pluck('name','id')->all();
+    }
     private function pastAssignment($query, int $user): void {
         $query->where('staff_id',$user)->orWhereExists(function($messages) use($user) {
             $messages->selectRaw('1')->from('hp_chat_messages as assignment')
@@ -70,10 +78,10 @@ final class ChatThreads {
         }
         return $t;
     }
-    public function summary(Thread $t): array {
+    public function summary(Thread $t, ?array $names = null): array {
         return [
-            'id'=>$t->id,'user_id'=>$t->user_id,'name'=>$this->name($t->user_id),
-            'mode'=>$t->mode,'staff_id'=>$t->staff_id,'staff_name'=>$this->name($t->staff_id),
+            'id'=>$t->id,'user_id'=>$t->user_id,'name'=>$names === null ? $this->name($t->user_id) : ($names[$t->user_id] ?? null),
+            'mode'=>$t->mode,'staff_id'=>$t->staff_id,'staff_name'=>$names === null ? $this->name($t->staff_id) : ($names[$t->staff_id] ?? null),
             'revision'=>$t->revision,'last_message_id'=>$t->last_message_id,
             'staff_read_id'=>(int)$t->staff_read_id,'customer_read_id'=>(int)$t->customer_read_id,
             'unread_count'=>(int)($t->unread_count ?? Message::where('thread_id',$t->id)->where('role','user')->where('id','>',$t->staff_read_id)->count()),
@@ -89,15 +97,16 @@ final class ChatThreads {
         if (!empty($cursor['before'])) $query->where('id','<',$cursor['before']);
         if (!empty($cursor['after'])) $query->where('id','>',$cursor['after']);
         $rows = !empty($cursor['after']) ? $query->orderBy('id')->limit(100)->get() : $query->orderByDesc('id')->limit(50)->get()->reverse()->values();
+        $names = $this->names([$t->user_id, $t->staff_id, ...$rows->where('role','staff')->pluck('sender_id')->all()]);
         $messages = $rows->map(fn($m)=>[
             'id'=>$m->id, 'role'=>$m->role, 'text'=>$m->text, 'payload'=>$m->payload ?: [],
-            'sender_name'=>$m->role === 'staff' ? $this->name($m->sender_id) : null,
+            'sender_name'=>$m->role === 'staff' ? ($names[$m->sender_id] ?? null) : null,
             'client_id'=>str_starts_with($m->dedupe_key,'user:') || str_starts_with($m->dedupe_key,'staff:') ? substr($m->dedupe_key,-36) : null,
             'delivery'=>$m->delivery,'created_at'=>$m->created_at->toISOString(),
         ])->all();
         // Include pending/failed delivery updates even when the polling cursor is already past their ID.
         $updates = Message::where('thread_id',$t->id)->where('role','user')->orderByDesc('id')->limit(20)->get(['id','delivery'])->toArray();
-        return ['thread'=>$this->summary($t),'messages'=>$messages,'deliveries'=>$updates,
+        return ['thread'=>$this->summary($t,$names),'messages'=>$messages,'deliveries'=>$updates,
             'has_older'=>$rows->isNotEmpty() && Message::where('thread_id',$t->id)->where('id','<',$rows->first()->id)->exists(),
             'criteria'=>$t->ai_context['criteria'] ?? []];
     }
@@ -118,7 +127,7 @@ final class ChatThreads {
             if ($action === 'handoff') {
                 if ($t->mode !== 'AI') return $t;
                 $t->mode = 'WAITING'; $t->staff_id = null; $t->ended_at = null;
-                $text = 'HP đã nhận được yêu cầu tư vấn của bạn. Vui lòng chờ trong giây lát nhé!';
+                $text = 'Cảm ơn bạn đã quan tâm! Nhân viên tư vấn HP sẽ hỗ trợ bạn trong thời gian sớm nhất nhé!';
             } elseif ($action === 'claim') {
                 abort_unless($t->mode === 'WAITING' && $t->staff_id === null,409,'Hội thoại đã được nhân viên khác tiếp nhận.');
                 $t->mode = 'HUMAN'; $t->staff_id = $actor->id;

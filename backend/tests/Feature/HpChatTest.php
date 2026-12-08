@@ -13,7 +13,7 @@ class HpChatTest extends TestCase {
         $this->assertSame(':memory:',DB::connection()->getDatabaseName());
         config(['hp_ai.key'=>'only-test-key','hp_ai.cache_store'=>'array','hp_ai.per_minute'=>100,'hp_ai.daily_calls'=>100]);
         Schema::create('nguoi_dung',function(Blueprint $t){$t->id();$t->string('email')->unique();$t->string('password');$t->string('role');$t->string('trang_thai');$t->timestamps();});
-        foreach(['hoc_sinh','nhan_vien'] as $table) Schema::create($table,function(Blueprint $t) use ($table){$t->id();$t->unsignedBigInteger('nguoi_dung_id');$t->string('ho_ten');if ($table === 'nhan_vien') $t->string('trang_thai')->default('DANG_LAM');});
+        foreach(['hoc_sinh','nhan_vien'] as $table) Schema::create($table,function(Blueprint $t) use ($table){$t->id();$t->unsignedBigInteger('nguoi_dung_id')->unique();$t->string('ho_ten');if ($table === 'nhan_vien') $t->string('trang_thai')->default('DANG_LAM');});
         (require database_path('migrations/2026_11_16_000001_create_hp_chat.php'))->up();
         foreach(['customer'=>'STUDENT','other'=>'STUDENT','staff1'=>'STAFF','staff2'=>'STAFF','admin'=>'ADMIN','locked'=>'STAFF'] as $name=>$role){
             $u=new NguoiDung; $u->forceFill(['email'=>$name.'@chat.test','password'=>'test12345','role'=>$role,'trang_thai'=>$name==='locked'?'BI_KHOA':'HOAT_DONG'])->save();
@@ -142,7 +142,7 @@ class HpChatTest extends TestCase {
 
     public function test_admin_replies_directly_without_false_claim_or_transfer():void {
         $this->action('customer','handoff')->assertOk();$id=Thread::first()->id;
-        $this->assertSame('HP đã nhận được yêu cầu tư vấn của bạn. Vui lòng chờ trong giây lát nhé!',Message::first()->text);
+        $this->assertSame('Cảm ơn bạn đã quan tâm! Nhân viên tư vấn HP sẽ hỗ trợ bạn trong thời gian sớm nhất nhé!',Message::first()->text);
         $uuid=(string)Str::uuid();
         $r=$this->send('admin','Admin hỗ trợ trực tiếp.',$id,$uuid)->assertOk()->assertJsonPath('data.thread.mode','HUMAN')->assertJsonPath('data.thread.staff_id',$this->users['admin']->id);
         $r->assertJsonPath('data.messages.1.sender_name','admin@chat.test')->assertJsonPath('data.messages.1.role','staff');
@@ -160,8 +160,8 @@ class HpChatTest extends TestCase {
         $this->assertSame(2,Message::where('role','system')->count());Http::assertNothingSent();
     }
     public function test_staff_privacy_admin_assistance_and_previous_staff_closed_history():void {
-        DB::table('nhan_vien')->insert(['nguoi_dung_id'=>$this->users['staff1']->id,'ho_ten'=>'Trường']);
-        DB::table('nhan_vien')->insert(['nguoi_dung_id'=>$this->users['staff2']->id,'ho_ten'=>'Lan']);
+        DB::table('nhan_vien')->where('nguoi_dung_id',$this->users['staff1']->id)->update(['ho_ten'=>'Trường']);
+        DB::table('nhan_vien')->where('nguoi_dung_id',$this->users['staff2']->id)->update(['ho_ten'=>'Lan']);
         $this->action('customer','handoff')->assertOk();$id=Thread::first()->id;
         foreach(['staff1','staff2'] as $staff)$this->apiCall($staff,'GET','/chat/manage?status=WAITING')->assertJsonCount(1,'data.items');
         $this->action('staff1','claim',$id)->assertOk();
@@ -284,5 +284,38 @@ class HpChatTest extends TestCase {
         $this->action('admin','transfer',$id,$this->users['staff2']->id)->assertUnprocessable();
         $this->assertSame($before,Thread::findOrFail($id)->getAttributes());$this->assertSame($messages,Message::count());
         $this->action('admin','transfer',$id,$this->users['staff1']->id)->assertOk();
+    }
+
+    public function test_inbox_names_are_batched_and_fresh_without_widening_staff_scope(): void {
+        for ($i=0; $i<20; $i++) {
+            $u=NguoiDung::forceCreate(['email'=>'batch'.$i.'@chat.test','password'=>'fixture','role'=>'STUDENT','trang_thai'=>'HOAT_DONG']);
+            Thread::forceCreate(['user_id'=>$u->id,'mode'=>'HUMAN','staff_id'=>$this->users[$i%2?'staff1':'staff2']->id]);
+        }
+        DB::enableQueryLog(); DB::flushQueryLog();
+        $this->apiCall('admin','GET','/chat/manage')->assertOk()->assertJsonCount(20,'data.items');
+        $names=array_filter(DB::getQueryLog(),fn($q)=>str_contains($q['query'],'COALESCE(n.ho_ten'));
+        $this->assertCount(1,$names,'Twenty threads must read all display names in one query.');
+        $threads=Thread::select('hp_chat_threads.*')->selectRaw('0 as unread_count')->orderBy('id')->get();
+        $chat=app(ChatThreads::class); DB::flushQueryLog();
+        $reference=$threads->map(fn($t)=>$chat->summary($t))->all();
+        $this->assertCount(40,DB::getQueryLog(),'Reference performs two name queries per assigned thread.');
+        DB::flushQueryLog();
+        $batch=$chat->names($threads->flatMap(fn($t)=>[$t->user_id,$t->staff_id])->all());
+        $this->assertSame($reference,$threads->map(fn($t)=>$chat->summary($t,$batch))->all());
+        $this->assertCount(1,DB::getQueryLog(),'Batch response must be identical using one name query.');
+        DB::disableQueryLog();
+        DB::table('nhan_vien')->where('nguoi_dung_id',$this->users['staff1']->id)->update(['ho_ten'=>'Fresh name']);
+        $r=$this->apiCall('staff1','GET','/chat/manage')->assertOk()->assertJsonCount(10,'data.items');
+        foreach ($r->json('data.items') as $row) { $this->assertSame($this->users['staff1']->id,$row['staff_id']); $this->assertSame('Fresh name',$row['staff_name']); }
+        $this->apiCall('customer','GET','/chat/manage')->assertForbidden();
+    }
+    public function test_message_sender_names_are_batched_and_unchanged(): void {
+        $thread=Thread::forceCreate(['user_id'=>$this->users['customer']->id,'mode'=>'HUMAN','staff_id'=>$this->users['staff1']->id]);
+        for ($i=0; $i<50; $i++) Message::forceCreate(['thread_id'=>$thread->id,'role'=>'staff','sender_id'=>$this->users['staff1']->id,'dedupe_key'=>'staff:'.Str::uuid(),'text'=>'Hello','delivery'=>'sent']);
+        DB::enableQueryLog(); DB::flushQueryLog();
+        $r=$this->apiCall('customer','GET','/chat/conversation')->assertOk()->assertJsonCount(50,'data.messages');
+        $this->assertCount(1,array_filter(DB::getQueryLog(),fn($q)=>str_contains($q['query'],'COALESCE(n.ho_ten')));
+        foreach ($r->json('data.messages') as $message) $this->assertSame('staff1',$message['sender_name']);
+        DB::disableQueryLog();
     }
 }
