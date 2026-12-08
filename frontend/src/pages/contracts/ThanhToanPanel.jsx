@@ -112,6 +112,10 @@ function PaymentPanel({ hoSoId, role, children, embedded }) {
       })}</div>
       {checkout && active && <section className="hp-payment-checkout" aria-label="QR thanh toán" aria-live="polite">
         {canPay(active) ? <>
+          <p className="hp-payment-demo-notice" role="note">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z M12 9v5 M12 17h.01"/></svg>
+            <span><strong>Lưu ý:</strong> Chức năng thanh toán chỉ phục vụ đồ án tốt nghiệp, không mang tính thương mại. Vui lòng không quét mã QR hoặc chuyển tiền thực tế.</span>
+          </p>
           <img src={qr} alt="QR thanh toán của đợt đang đến hạn" width="280" height="280" referrerPolicy="no-referrer" onError={() => setError('Không tải được QR. Không chuyển tiền khi chưa kiểm tra được thông tin.')} />
           <div><h4>{data.mode !== 'live' ? 'QR mô phỏng' : 'Quét VietQR'}</h4><p>{checkout.ngan_hang_nhan} · {checkout.tai_khoan_nhan}<br />{checkout.ten_nguoi_nhan}</p>
             <p>Số tiền: <strong>{money(checkout.vnd)} VNĐ</strong><br />Nội dung: <code>{checkout.ma_thanh_toan}</code></p>

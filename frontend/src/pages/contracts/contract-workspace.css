@@ -90,6 +90,9 @@
 .hp-finance-content .hp-payment-table .btn { padding: 3px; min-height: 30px; font-size: 12px; white-space: nowrap; }
 .hp-finance-content .hp-payment-receipt-detail { background: #f8fafc; }
 .hp-finance-content .hp-payment-checkout { margin-top: 18px; }
+.hp-payment-checkout .hp-payment-demo-notice { flex: 0 0 100%; display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 10px 12px; border: 1px solid #ead69c; border-radius: 8px; background: #fff8e1; color: #725315; line-height: 1.55; }
+.hp-payment-demo-notice > svg { flex: 0 0 18px; width: 18px; height: 18px; margin-top: 2px; }
+
 :is(.hp-contract-workspace, .hp-finance-content) .hp-contract-form { max-width: 100%; gap: 12px; }
 :is(.hp-contract-workspace, .hp-finance-content) .hp-contract-form :is(input,textarea,select) { max-width: 100%; min-width: 0; border-radius: 8px; font-size: 13px; padding: 9px 10px; }
 :is(.hp-contract-workspace, .hp-finance-content) .hp-contract-form label { font-size: 13px; font-weight: 500; }
