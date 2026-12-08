@@ -83,11 +83,13 @@ export default function useConversation({ enabled, id = null }) {
       if (!mounted.current || epoch !== sendEpoch.current) return
       accept(result.data)
       setPending(null); attempt.current = null
-      if (result.data.send_error) setError(result.data.send_error)
+      if (result.data.send_error) setError(result.data.thread.mode !== 'AI' || result.data.messages.some(message => message.client_id === uuid && message.delivery === 'failed') ? '' : 'Mình chưa thể trả lời lúc này. Bạn muốn kết nối với nhân viên tư vấn HP không?')
     } catch (failure) {
       if (!mounted.current || controller.signal.aborted || epoch !== sendEpoch.current) return
       if ([401,403,404].includes(failure.response?.status)) { setError(chatError(failure)); revoke(); return }
-      setError(chatError(failure)); setPending({ text, client_id: uuid, failed: true })
+      setError(failure.response?.status >= 500 || failure.response?.status === 429
+        ? 'Mình chưa thể trả lời lúc này. Bạn muốn kết nối với nhân viên tư vấn HP không?' : chatError(failure))
+      setPending({ text, client_id: uuid, failed: true })
     } finally {
       if (mounted.current && epoch === sendEpoch.current) { sendingRef.current = false; setSending(false) }
     }

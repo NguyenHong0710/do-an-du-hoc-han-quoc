@@ -16,7 +16,7 @@ try {
   const makePage=async(who,path)=>{const p=await browser.newPage({viewport:{width:1440,height:1000}});p.on('pageerror',e=>errors.push(e.message));await p.addInitScript(token=>sessionStorage.setItem('hp_token',token),tokens[who]);await p.goto(harness.origin+path);return p}
   const one=await makePage('staff1','/staff/hoi-thoai'),two=await makePage('staff2','/staff/hoi-thoai'),admin=await makePage('admin','/admin/hoi-thoai')
   const row=p=>p.locator('.hp-chat-inbox-list>button').filter({hasText:'customer@chat.test'})
-  for(const p of [one,two,admin]){await expect(row(p)).toBeVisible();await row(p).click();await expect(p.locator('.hp-chat-system')).toHaveText(/HP đã nhận được yêu cầu tư vấn của bạn/)}
+  for(const p of [one,two,admin]){await expect(row(p)).toBeVisible();await row(p).click();await expect(p.locator('.hp-chat-system')).toHaveText(/Cảm ơn bạn đã quan tâm! Nhân viên tư vấn HP/)}
   await expect(admin.getByRole('button',{name:'Tiếp nhận',exact:true})).toHaveCount(0)
   await expect(admin.getByRole('textbox',{name:'Câu hỏi của bạn',exact:true})).toBeEnabled()
   await expect(admin.locator('.hp-chat-transfer')).toHaveCount(0)
@@ -35,14 +35,14 @@ try {
   await expect(one.locator('.hp-ai-messages').getByText('Nhân viên tiếp tục tư vấn.',{exact:true})).toBeVisible()
   let snapshot=(await history()).data.data
   assert.equal(snapshot.thread.staff_id,owner);assert.equal(snapshot.messages.filter(m=>m.role==='system').length,systemBefore)
-  assert.deepEqual(snapshot.messages.filter(m=>m.role==='staff').map(m=>m.sender_name),['admin@chat.test','staff1@chat.test'])
+  assert.deepEqual(snapshot.messages.filter(m=>m.role==='staff').map(m=>m.sender_name),['admin@chat.test','staff1'])
   const oldMessages=snapshot.messages.map(m=>({id:m.id,text:m.text,role:m.role,sender_name:m.sender_name}))
   const options=(await api('admin','GET','/chat/manage/staff')).data.data.items
   await admin.getByRole('button',{name:'Chuyển giao',exact:true}).click()
-  await admin.getByLabel('Nhân viên nhận chuyển giao',{exact:true}).selectOption(String(options.find(s=>s.name==='staff2@chat.test').id))
+  await admin.getByLabel('Nhân viên nhận chuyển giao',{exact:true}).selectOption(String(options.find(s=>s.name==='staff2').id))
   await admin.getByRole('button',{name:'Xác nhận chuyển giao',exact:true}).click()
   await expect(admin.locator('.hp-chat-transfer')).toHaveCount(0)
-  await expect(admin.locator('.hp-chat-system').filter({hasText:'Tư vấn viên staff2@chat.test sẽ tiếp tục hỗ trợ bạn nhé!'})).toHaveCount(1)
+  await expect(admin.locator('.hp-chat-system').filter({hasText:'Tư vấn viên staff2 sẽ tiếp tục hỗ trợ bạn nhé!'})).toHaveCount(1)
   await expect(row(one)).toHaveCount(0);await expect(one.locator('.hp-chat-desk-thread')).toHaveCount(0)
   await two.getByRole('button',{name:'Đang tư vấn',exact:true}).click();await row(two).click()
   await two.getByRole('button',{name:'Kết thúc tư vấn',exact:true}).click()
@@ -74,7 +74,7 @@ try {
   await expect(admin.locator('.hp-chat-inbox-list>button')).toHaveCount(0)
   await admin.getByRole('button',{name:'Đang tư vấn',exact:true}).click();await row(admin).click()
   await expect(admin.locator('.hp-chat-desk-heading h2')).toHaveText('customer@chat.test')
-  await expect(admin.locator('.hp-ai-message').filter({hasText:'HP đã nhận được yêu cầu tư vấn'})).toHaveCount(0)
+  await expect(admin.locator('.hp-ai-message').filter({hasText:'Cảm ơn bạn đã quan tâm! Nhân viên tư vấn HP'})).toHaveCount(0)
   await expect(admin.locator('.hp-chat-system').first()).toHaveCSS('text-align','center')
   await expect(admin.locator('.hp-ai-message').filter({hasText:'Admin hỗ trợ cùng nhân viên.'}).locator('.hp-ai-message-label')).toHaveText('admin@chat.test')
   await admin.screenshot({path:fileURLToPath(new URL('permissions-admin.png',output)),fullPage:true})

@@ -10,24 +10,30 @@ export default function ConversationPane({ chat, staffView = false, onNavigate, 
     if (!el || !thread || document.hidden || !document.hasFocus()) return
     const rect = el.getBoundingClientRect()
     if (!el.clientHeight || rect.bottom <= 0 || rect.top >= window.innerHeight || rect.right <= 0 || rect.left >= window.innerWidth) return
-    if (last.current === null || (last.current !== lastId && stick.current)) el.scrollTop = el.scrollHeight
+    if (last.current === null || (stick.current && (staffView || last.current !== lastId))) el.scrollTop = el.scrollHeight
     else if (last.current !== lastId) setUnread(true)
     last.current = lastId
     if (el.scrollHeight - el.scrollTop - el.clientHeight < 45) {
+      if (staffView) stick.current = true
       setUnread(false)
       if (canMarkRead) markRead(lastId)
     }
-  }, [thread, lastId, canMarkRead, markRead])
+  }, [thread, lastId, canMarkRead, markRead, staffView])
   useLayoutEffect(() => {
     let frame
-    const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(syncView) }
+    const schedule = () => { cancelAnimationFrame(frame); if (staffView) syncView(); else frame = requestAnimationFrame(syncView) }
     const observer = new ResizeObserver(schedule)
     if (area.current) observer.observe(area.current)
     window.addEventListener('focus', schedule); window.addEventListener('resize', schedule)
     document.addEventListener('visibilitychange', schedule)
     schedule()
     return () => { cancelAnimationFrame(frame); observer.disconnect(); window.removeEventListener('focus', schedule); window.removeEventListener('resize', schedule); document.removeEventListener('visibilitychange', schedule) }
-  }, [syncView])
+  }, [syncView, staffView])
+  // Pending bubbles and a growing composer change only the visible layout.
+  // Keep managers at the end only when they were already following the conversation.
+  useLayoutEffect(() => {
+    if (staffView && stick.current && area.current) area.current.scrollTop = area.current.scrollHeight
+  }, [staffView, chat.pending])
   async function older() {
     const height = area.current.scrollHeight, top = area.current.scrollTop
     stick.current = false

@@ -73,8 +73,8 @@ function Conversations({ initialStatus }) {
     const fit = () => {
       if (!grid.current) return
       const viewport = window.visualViewport
-      const available = (viewport?.height ?? window.innerHeight) + (viewport?.offsetTop ?? 0) - grid.current.getBoundingClientRect().top - 16
-      grid.current.style.setProperty('--hp-chat-height', Math.max(280, Math.floor(available)) + 'px')
+      const available = (viewport?.height ?? window.innerHeight) + (viewport?.offsetTop ?? 0) - grid.current.getBoundingClientRect().top - 8
+      grid.current.style.setProperty('--hp-chat-height', Math.max(0, Math.floor(available)) + 'px')
     }
     let frame
     const observer = new ResizeObserver(() => {
@@ -82,6 +82,9 @@ function Conversations({ initialStatus }) {
       frame = requestAnimationFrame(fit)
     })
     observer.observe(desk.current)
+    // The shared title/nav can resize independently (wrapping, zoom, mobile menu).
+    const shell = desk.current.closest('.admin-shell, .hp-workspace-shell')
+    shell?.querySelectorAll('.admin-topbar, .admin-sidebar, .hp-site-header, .hp-dossier-nav, .management-workspace-header').forEach(el => observer.observe(el))
     window.addEventListener('resize', fit); window.visualViewport?.addEventListener('resize', fit)
     fit()
     return () => { observer.disconnect(); cancelAnimationFrame(frame); window.removeEventListener('resize', fit); window.visualViewport?.removeEventListener('resize', fit) }
@@ -125,7 +128,7 @@ function Conversations({ initialStatus }) {
   function switchTab(value) { if (value === status) return; setSelected(null); setShowInbox(true); setStatus(value); setPage(1); setError('') }
   const visibleSelection = items.some(t => t.id === selected) ? selected : null
   const connection = !surface.online ? 'offline' : error ? 'error' : surface.hidden ? 'paused' : lastSync ? 'ready' : 'loading'
-  const connectionText = { offline: 'Mất kết nối mạng', error: 'Kết nối gián đoạn', paused: 'Tạm dừng cập nhật', ready: 'Đồng bộ lúc ' + lastSync?.toLocaleTimeString('vi-VN'), loading: 'Đang kết nối…' }[connection]
+  const connectionText = { offline: 'Mất kết nối mạng', error: 'Kết nối gián đoạn', paused: 'Tạm dừng cập nhật', ready: 'Đồng bộ ' + lastSync?.toLocaleTimeString('vi-VN'), loading: 'Đang kết nối…' }[connection]
   return <section className="hp-chat-desk" ref={desk}>
     <header className="hp-chat-desk-title"><ManagementPageTitle>Hội thoại tư vấn</ManagementPageTitle><span className={'hp-chat-connection is-' + connection} role="status" title="Trạng thái đồng bộ danh sách theo phản hồi API gần nhất"><i aria-hidden="true"/>{connectionText}</span></header>
     <div ref={grid} className={'hp-chat-desk-grid' + (visibleSelection && !showInbox ? ' has-open-thread' : '')}>

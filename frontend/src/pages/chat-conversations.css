@@ -140,3 +140,90 @@
 .hp-chat-row-top time { font-size: 12px; }
 .hp-chat-row-preview { font-size: 13px; }
 .hp-chat-row-bottom { font-size: 12px; }
+
+/* Compact management workspace. These scoped rules also override the shared
+   reading-scale defaults without shrinking the public/customer chat widget. */
+#root .admin-shell:has(.hp-chat-desk) { height:100dvh; min-height:0; grid-template-rows:auto minmax(0,1fr); }
+#root .admin-shell:has(.hp-chat-desk) .admin-sidebar { position:sticky; top:0; height:100dvh; min-height:0; overflow-y:auto; overscroll-behavior:contain; }
+#root .management-layout #admin-content:has(>.hp-chat-desk) { padding:6px 20px 8px; min-height:0; }
+#root .hp-chat-desk { max-width:none; padding:0 16px 8px; }
+#root .admin-content>.hp-chat-desk { padding:0; }
+#root .hp-workspace-shell:has(>main>.hp-chat-desk)>.hp-site-header .topbar { display:none; }
+#root .hp-workspace-shell:has(>main>.hp-chat-desk)>.hp-site-header .navbar { min-height:64px; }
+#root .hp-workspace-shell:has(>main>.hp-chat-desk)>.hp-site-header .brand-logo { width:48px; }
+#root .hp-workspace-shell:has(>main>.hp-chat-desk)>.hp-dossier-nav { margin-top:6px; padding:4px 6px; gap:4px; border-radius:10px; box-shadow:none; }
+#root .hp-workspace-shell:has(>main>.hp-chat-desk)>.hp-dossier-nav a { padding:5px 12px; min-height:34px; border-radius:7px; box-shadow:none; }
+#root .hp-workspace-shell:has(>main>.hp-chat-desk)>.management-workspace-header { padding-top:8px; padding-bottom:2px; }
+#root .hp-chat-desk-title { flex-direction:row; align-items:center; justify-content:flex-end; gap:8px; margin-bottom:4px; min-height:16px; }
+#root .hp-chat-desk-title>h1 { margin-right:auto; }
+#root .hp-chat-desk .hp-chat-connection { font-size:11px; line-height:16px; gap:5px; }
+#root .hp-chat-desk-grid { min-height:0; grid-template-columns:300px minmax(0,1fr); grid-template-rows:minmax(0,1fr); border-radius:10px; }
+#root .hp-chat-desk .hp-chat-search { margin:10px 10px 8px; }
+#root .hp-chat-desk .hp-chat-search input { height:36px; padding-block:6px; box-shadow:none; }
+#root .hp-chat-desk .hp-chat-search>svg { top:10px; }
+#root .hp-chat-desk .hp-chat-tabs { margin:0 10px 8px; padding:3px; }
+#root .hp-chat-desk .hp-chat-tabs button { padding:5px 2px; font-size:13px; line-height:1.4; box-shadow:none; }
+#root .hp-chat-inbox-list { overflow-x:hidden; }
+#root .hp-chat-inbox-list>button { padding:10px 8px; gap:8px; margin-bottom:2px; border-left:3px solid transparent; border-radius:7px; }
+#root .hp-chat-inbox-list>button.is-selected { border-left-color:#0874c8; box-shadow:none; }
+#root .hp-chat-desk .hp-chat-row-copy { gap:2px; }
+#root .hp-chat-desk .hp-chat-pages { padding:5px 10px; }
+#root .hp-chat-desk-heading { padding:8px 12px; gap:6px 10px; }
+#root .hp-chat-desk-heading .hp-chat-avatar { width:32px; height:32px; font-size:12px; }
+#root .hp-chat-desk .hp-chat-person { gap:8px; }
+#root .hp-chat-desk-heading .hp-chat-person-copy h2 { margin:0; font-size:16px; line-height:1.3; }
+#root .hp-chat-desk .hp-chat-person-meta { font-size:12px; line-height:1.4; gap:3px 8px; }
+#root .hp-chat-desk .hp-chat-state { padding:1px 5px; font-size:11px; line-height:1.4; }
+#root .hp-chat-desk-heading .hp-chat-desk-actions { gap:6px; }
+#root .hp-chat-desk-heading button { min-height:32px; padding:4px 8px; font-size:12px; line-height:1.4; }
+#root .hp-chat-desk .hp-chat-transfer { padding:8px 12px; gap:6px 10px; max-height:35%; overflow-y:auto; flex-shrink:1; min-height:0; }
+#root .hp-chat-desk .hp-chat-transfer select { padding:6px 8px; }
+#root .hp-chat-desk .hp-chat-desk-thread>.hp-ai-conversation { padding:10px 14px; min-height:0; }
+#root .hp-chat-desk .hp-ai-messages { gap:8px; }
+#root .hp-chat-desk .hp-ai-message { position:relative; max-width:min(85%,76ch); }
+#root .hp-chat-desk .hp-ai-message--continued { margin-top:-5px; }
+#root .hp-chat-desk .hp-ai-message-label { font-size:12px; line-height:1.35; margin:0 2px 2px; }
+#root .hp-chat-desk .hp-ai-message-label.hp-ai-sr-only { margin:-1px; }
+#root .hp-chat-desk .hp-ai-message-body { padding:5px 9px; border-radius:3px 9px 9px; }
+#root .hp-chat-desk .hp-ai-message--staff .hp-ai-message-body { border-radius:9px 3px 9px 9px; }
+#root .hp-chat-desk :is(.hp-ai-message-body,.hp-ai-message-body p) { font-size:16px; line-height:1.5; }
+#root .hp-chat-desk .hp-chat-message-meta { display:flex; align-items:baseline; justify-content:flex-end; flex-wrap:wrap; gap:2px 7px; margin-top:2px; white-space:normal; }
+#root .hp-chat-desk .hp-chat-message-meta :is(.hp-chat-time,.hp-chat-delivery) { display:inline; margin:0; font-size:11px; line-height:1.3; color:#526b80; }
+#root .hp-chat-desk .hp-chat-system { max-width:95%; padding:1px 6px; white-space:normal; }
+#root .hp-chat-desk .hp-chat-system p { display:inline; white-space:pre-wrap; font-size:12px; line-height:1.4; }
+#root .hp-chat-desk .hp-chat-system time { display:inline; margin:0 0 0 6px; font-size:11px; line-height:1.4; }
+#root .hp-chat-desk .hp-chat-older { margin-bottom:8px; padding:4px 10px; }
+#root .hp-chat-desk .hp-chat-new { padding:5px 10px; box-shadow:none; }
+#root .hp-chat-desk .hp-ai-compose-footer { padding:6px 12px; }
+#root .hp-chat-desk .hp-ai-compose-row { padding:3px 4px 3px 9px; gap:6px; border-radius:8px; }
+#root .hp-chat-desk .hp-ai-compose-row:focus-within { box-shadow:none; border-color:#1686d8; }
+#root .hp-chat-desk .hp-ai-compose-row textarea { min-height:30px; max-height:96px; padding:3px 0; font-size:16px; line-height:24px; }
+#root .hp-chat-desk .hp-ai-compose-row button { width:32px; height:32px; border-radius:6px; }
+#root .hp-chat-desk .hp-ai-compose-hint { margin-top:3px; font-size:11px; line-height:1.3; gap:2px 6px; }
+#root .hp-chat-desk .hp-chat-desk-notice { padding:8px 12px; font-size:13px; line-height:1.4; }
+@media(max-width:1100px) {
+  #root .hp-chat-desk-grid { grid-template-columns:minmax(0,1fr); }
+}
+@media(max-width:1023px) {
+  #root .admin-shell:has(.hp-chat-desk) { grid-template-rows:auto auto minmax(0,1fr); }
+  #root .admin-shell:has(.hp-chat-desk) .admin-sidebar { position:static; height:auto; max-height:40dvh; }
+}
+@media(max-width:600px) {
+  #root .management-layout #admin-content:has(>.hp-chat-desk) { padding:4px 8px 8px; }
+  #root .hp-chat-desk { padding:0 8px 8px; }
+  #root .admin-content>.hp-chat-desk { padding:0; }
+  #root .hp-workspace-shell:has(>main>.hp-chat-desk)>.hp-dossier-nav { width:calc(100% - 16px); }
+  #root .hp-chat-desk .hp-chat-person { flex-basis:auto; }
+  #root .hp-chat-desk-heading { padding:6px 8px; gap:4px 8px; }
+  #root .hp-chat-desk-heading .hp-chat-desk-actions { margin-left:40px; justify-content:flex-start; }
+  #root .hp-chat-desk .hp-chat-desk-thread>.hp-ai-conversation { padding:8px; }
+  #root .hp-chat-desk .hp-ai-message { max-width:94%; }
+  #root .hp-chat-desk .hp-ai-compose-footer { padding:5px 8px; }
+}
+@media(max-height:500px) {
+  #root .hp-chat-desk .hp-chat-person-meta { display:flex; }
+  #root .hp-chat-desk-heading .hp-chat-avatar { display:none; }
+  #root .hp-chat-desk .hp-ai-compose-hint { display:none; }
+  #root .hp-chat-desk .hp-chat-desk-actions { margin-left:0; }
+  #root .hp-chat-desk .hp-ai-compose-row textarea { max-height:72px; }
+}
