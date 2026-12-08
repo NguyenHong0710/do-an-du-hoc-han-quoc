@@ -37,6 +37,18 @@ return [
 
     'mailers' => [
 
+        // OTPs never use the log/failover mailers. Credentials stay in local environment config.
+        'hp_otp' => [
+            'transport' => 'smtp',
+            'scheme' => env('MAIL_SCHEME', 'smtp'),
+            'host' => env('MAIL_HOST', 'smtp.gmail.com'),
+            'port' => env('MAIL_PORT', 587),
+            'username' => env('MAIL_USERNAME'),
+            'password' => env('MAIL_PASSWORD'),
+            'timeout' => 10,
+            'require_tls' => true,
+        ],
+
         'smtp' => [
             'transport' => 'smtp',
             'scheme' => env('MAIL_SCHEME'),

@@ -31,6 +31,10 @@ use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:dang-nhap');
 Route::post('/register', DangKyController::class)->middleware('throttle:dang-ky');
+// Public recovery is independent of login and admin staff password changes.
+Route::post('/password/otp', [\App\Http\Controllers\PasswordRecoveryController::class, 'send']);
+Route::post('/password/verify', [\App\Http\Controllers\PasswordRecoveryController::class, 'verify']);
+Route::post('/password/reset', [\App\Http\Controllers\PasswordRecoveryController::class, 'reset']);
 Route::post('/webhooks/sepay', \App\Http\Controllers\SePayWebhookController::class);
 
 Route::get('/public/banner', PublicBannerController::class);
