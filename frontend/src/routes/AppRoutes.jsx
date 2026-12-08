@@ -38,6 +38,7 @@ const PublicSchoolList = lazyPage(() => import('../pages/public/PublicSchoolList
 const PublicSchoolDetail = lazyPage(() => import('../pages/public/PublicSchoolDetail.jsx'))
 const PublicSchoolCompare = lazyPage(() => import('../pages/public/PublicSchoolCompare.jsx'))
 const Login = lazyPage(() => import('../pages/Login.jsx'))
+const ForgotPassword = lazyPage(() => import('../pages/ForgotPassword.jsx'))
 const Register = lazyPage(() => import('../pages/Register.jsx'))
 const Dashboard = lazyPage(() => import('../pages/Dashboard.jsx'))
 const Notifications = lazyPage(() => import('../pages/Notifications.jsx'))
@@ -104,6 +105,7 @@ const pages = <>
         <Route index element={<Home />} />
         <Route path="gioi-thieu" element={<PublicAbout />} />
         <Route path="dang-nhap" element={<Login />} />
+        <Route path="quen-mat-khau" element={<ForgotPassword />} />
         <Route path="dang-ky" element={<Register />} />
         <Route path="truong-hoc" element={<PublicSchoolList />} />
         <Route path="truong-hoc/:id" element={<PublicSchoolDetail />} />

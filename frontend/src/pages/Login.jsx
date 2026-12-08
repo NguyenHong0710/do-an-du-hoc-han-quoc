@@ -57,6 +57,7 @@ export default function Login() {
             <p className="text-muted mb-4">Đăng nhập bằng tài khoản HP của bạn.</p>
             {location.state?.registrationSuccess && <div className="alert alert-success" role="status">Đăng ký thành công. Vui lòng đăng nhập bằng tài khoản vừa tạo.</div>}
             {location.state?.notice && <div className="alert alert-warning" role="status">{location.state.notice}</div>}
+            {location.state?.passwordResetSuccess && <div className="alert alert-success" role="status">Đặt lại mật khẩu thành công. Vui lòng đăng nhập bằng mật khẩu mới.</div>}
             {error && <div className="alert alert-danger" role="alert">{error}</div>}
 
             <form onSubmit={handleSubmit} aria-busy={busy}>
@@ -95,6 +96,7 @@ export default function Login() {
                 </div>
                 {errors.password && <div id="password-error" className="text-danger small mt-1">{errors.password[0]}</div>}
               </div>
+              <p className="text-end mb-3"><Link to="/quen-mat-khau">Quên mật khẩu?</Link></p>
               <button className="btn btn-primary btn-lg w-100" type="submit" disabled={busy}>
                 {busy ? (
                   <><span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />Đang đăng nhập…</>

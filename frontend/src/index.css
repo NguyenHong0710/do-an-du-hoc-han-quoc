@@ -85,6 +85,7 @@ main { flex: 1; }
 .login-form-wrap h1 { font-family: var(--hp-font-sans); font-size: 32px; letter-spacing: -.6px; }
 .login-form-wrap > .text-muted { font-size: 13px; line-height: 1.8; }
 .form-label { font-size: 13px; font-weight: 600; margin-bottom: 10px; }
+.register-page .register-required-mark { display: inline-block; margin-inline-start: 4px; color: #b42318; font-size: 1em; font-weight: 600; line-height: inherit; }
 .form-control { min-height: 49px; background: var(--surface); border-color: var(--border-strong); font-size: 13px; border-radius: 5px; padding: 12px 14px; }
 .form-control::placeholder { color: var(--placeholder); }
 .form-control:focus { border-color: var(--brand-primary); box-shadow: 0 0 0 3px var(--focus-ring); }

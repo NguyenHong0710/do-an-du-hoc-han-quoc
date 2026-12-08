@@ -5,12 +5,13 @@ import api from '../api/client.js'
 import { dashboardPath } from '../api/session.js'
 import { useAuth } from '../components/AuthContext.js'
 import AuthStatus from '../components/AuthStatus.jsx'
+import { PasswordMatch, PasswordStrength, PasswordToggle } from '../components/PasswordFeedback.jsx'
 import SeoulIllustration from '../assets/SeoulIllustration.jsx'
 
 const fields = [
   { name: 'ho_ten', label: 'Họ và tên', type: 'text', autoComplete: 'name', maxLength: 255, required: true },
   { name: 'email', label: 'Email', type: 'email', autoComplete: 'email', maxLength: 254, required: true },
-  { name: 'so_dien_thoai', label: 'Số điện thoại (không bắt buộc)', type: 'tel', autoComplete: 'tel', maxLength: 20 },
+  { name: 'so_dien_thoai', label: 'Số điện thoại', type: 'tel', autoComplete: 'tel', maxLength: 20 },
   { name: 'password', label: 'Mật khẩu', type: 'password', autoComplete: 'new-password', minLength: 8, maxLength: 72, required: true },
   { name: 'password_confirmation', label: 'Xác nhận mật khẩu', type: 'password', autoComplete: 'new-password', maxLength: 72, required: true },
 ]
@@ -40,7 +41,7 @@ export default function Register() {
       return
     }
     if (new TextEncoder().encode(values.password).length > 72) {
-      setErrors({ password: ['Mật khẩu không được vượt quá 72 byte.'] })
+      setErrors({ password: ['Mật khẩu quá dài. Vui lòng rút ngắn.'] })
       return
     }
     submitting.current = true
@@ -74,7 +75,7 @@ export default function Register() {
     }
   }
 
-  return <section className="login-section">
+  return <section className="login-section register-page">
     <div className="container">
       <div className="login-panel row g-0">
         <aside className="col-lg-6 login-story">
@@ -91,22 +92,22 @@ export default function Register() {
           {error && <div className="alert alert-danger" role="alert">{error}</div>}
           <form onSubmit={handleSubmit} aria-busy={busy}>
             {fields.map(({ name, label, type, ...attributes }) => <div className="mb-3" key={name}>
-              <label className="form-label" htmlFor={`register-${name}`}>{label}</label>
-              <input {...attributes} id={`register-${name}`} name={name}
-                type={type === 'password' && visible ? 'text' : type}
-                className={`form-control ${errors[name] ? 'is-invalid' : ''}`}
-                value={values[name]} disabled={busy}
-                onChange={(event) => setValues((current) => ({ ...current, [name]: event.target.value }))}
-                aria-invalid={Boolean(errors[name])}
-                aria-describedby={[name === 'password' && 'register-password-help', errors[name] && `register-${name}-error`].filter(Boolean).join(' ') || undefined}
-              />
-              {name === 'password' && <p id="register-password-help" className="text-muted small mt-2 mb-0">Ít nhất 8 ký tự, gồm chữ và số; tối đa 72 byte.</p>}
+              <label className="form-label" htmlFor={`register-${name}`}>{label}{attributes.required && <span className="register-required-mark" aria-hidden="true">*</span>}</label>
+              <div className={type === 'password' ? `hp-password-input${name === 'password_confirmation' ? ' hp-password-confirmation' : ''}` : undefined}>
+                <input {...attributes} id={`register-${name}`} name={name}
+                  type={type === 'password' && visible ? 'text' : type}
+                  className={`form-control ${errors[name] ? 'is-invalid' : ''}`}
+                  value={values[name]} disabled={busy}
+                  onChange={(event) => setValues((current) => ({ ...current, [name]: event.target.value }))}
+                  aria-invalid={Boolean(errors[name])}
+                  aria-describedby={[name === 'password' && 'register-password-help', name === 'password_confirmation' && 'register-password-match', errors[name] && `register-${name}-error`].filter(Boolean).join(' ') || undefined}
+                />
+                {type === 'password' && <PasswordToggle visible={visible} onToggle={() => setVisible(current => !current)} label={label} disabled={busy} controls="register-password register-password_confirmation" />}
+                {name === 'password_confirmation' && <PasswordMatch id="register-password-match" password={values.password} confirmation={values.password_confirmation} />}
+              </div>
+              {name === 'password' && <PasswordStrength id="register-password-help" password={values.password} />}
               {errors[name] && <div id={`register-${name}-error`} className="invalid-feedback d-block" role="alert">{errors[name][0]}</div>}
             </div>)}
-            <div className="form-check mb-4">
-              <input className="form-check-input" id="register-show-password" type="checkbox" checked={visible} disabled={busy} onChange={(event) => setVisible(event.target.checked)} />
-              <label className="form-check-label small" htmlFor="register-show-password">Hiện mật khẩu</label>
-            </div>
             <button className="btn btn-primary btn-lg w-100" type="submit" disabled={busy}>
               {busy ? <><span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />Đang đăng ký…</> : 'Đăng ký'}
             </button>
