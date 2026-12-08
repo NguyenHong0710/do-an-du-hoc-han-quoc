@@ -103,8 +103,8 @@ test('Finance tab: roles, completed signing, document history, receipts, API tot
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),role+' overflow '+width)
       const rows=await round.locator('.hp-contract-document-row').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {x:r.x,y:r.y,bottom:r.bottom}}))
       assert(rows.every((r,i)=>i===0 || (Math.abs(r.x-rows[0].x)<1 && r.y>=rows[i-1].bottom)), 'Documents must be vertical rows')
-      const meta=await round.locator('.hp-contract-current-meta > div').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().y))
-      assert(Math.abs(meta[0]-meta[1])<20,'Amount and completion time share a row')
+      const meta=await round.locator('.hp-contract-current-meta > div').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return r.y+r.height/2}))
+      assert(Math.abs(meta[0]-meta[1])<2,'Amount and completion time share a vertically centered row, including wrapped mobile text')
       if(width===1440) {
         const sizes=await page.locator('.hp-payment-stage').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().height))
         assert(Math.max(...sizes)-Math.min(...sizes)<2)
