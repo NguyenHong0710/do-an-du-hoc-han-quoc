@@ -75,6 +75,7 @@ test('payment polling in React: idle, source events, QR, hidden tab, resume, pai
       Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' })
       document.dispatchEvent(new Event('visibilitychange'))
     })
+    await page.evaluate(() => { window.paymentEvents = 0; window.addEventListener('ho-so:nguon-thay-doi', () => window.paymentEvents++) })
     state = 'DA_THANH_TOAN'
     await page.clock.runFor(300000); assert.equal(reads, 3)
     await page.evaluate(() => {
@@ -84,10 +85,11 @@ test('payment polling in React: idle, source events, QR, hidden tab, resume, pai
     await page.clock.runFor(100)
     await qr.getByText('Thanh toán thành công', { exact: true }).waitFor()
     assert.equal(reads, 4); assert.equal(await qr.getByRole('img').count(), 0)
-    // The paid source event triggers one coalesced refresh, then polling stays idle.
-    await page.clock.runFor(300000); assert.equal(reads, 5)
+    // Broadcast the changed payment to other panels without reloading this already-current poller.
+    await page.clock.runFor(300000); assert.equal(reads, 4)
+    assert.equal(await page.evaluate(() => window.paymentEvents), 1)
     await page.evaluate(() => window.disposePanel())
-    await changed('2'); await page.clock.runFor(300000); assert.equal(reads, 5)
+    await changed('2'); await page.clock.runFor(300000); assert.equal(reads, 4)
     assert.deepEqual(errors, []); assert.deepEqual(unexpected, [])
   } finally { await browser?.close(); await server.close() }
 })

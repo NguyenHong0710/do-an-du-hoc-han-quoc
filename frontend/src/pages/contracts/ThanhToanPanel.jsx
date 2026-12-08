@@ -28,6 +28,7 @@ function PaymentPanel({ hoSoId, role, children, embedded }) {
   const confirmedFirstPayment = useRef(null)
   useEffect(() => () => { generation.current++ }, [])
   useEffect(() => {
+    let publishingPaymentChange = false
     const current = createPaymentPoller({
       load: async signal => (await api.get(base, { signal })).data.data,
       onData: result => {
@@ -36,7 +37,10 @@ function PaymentPanel({ hoSoId, role, children, embedded }) {
         const key = first ? result.hop_dong_id + '-' + first.id : null
         if (key && key !== confirmedFirstPayment.current) {
           confirmedFirstPayment.current = key
-          window.dispatchEvent(new CustomEvent('ho-so:nguon-thay-doi', { detail: String(hoSoId) }))
+          // Other panels must refresh, but this poller already has the new payment snapshot.
+          publishingPaymentChange = true
+          try { window.dispatchEvent(new CustomEvent('ho-so:nguon-thay-doi', { detail: String(hoSoId) })) }
+          finally { publishingPaymentChange = false }
         }
       },
       onError: e => {
@@ -46,7 +50,7 @@ function PaymentPanel({ hoSoId, role, children, embedded }) {
       getCheckoutId: () => checkoutId.current,
     })
     poller.current = current
-    const unwatch = watchHoSoSources(hoSoId, current.reload, { watchVisibility: false })
+    const unwatch = watchHoSoSources(hoSoId, () => { if (!publishingPaymentChange) current.reload() }, { watchVisibility: false })
     return () => { unwatch(); current.stop(); poller.current = null }
   }, [base, hoSoId])
   function reload() { poller.current?.reload() }
