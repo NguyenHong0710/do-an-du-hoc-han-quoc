@@ -35,9 +35,8 @@ audits/
 # Local working artifacts, downloads, and additional database formats.
 /work/
 /docs/
+/deploy/
+/Start-HP.vbs
 *.db
 *.db.*
 *.db-*
-
-# Local production acceptance state.
-/deploy/windows/*.pending.json

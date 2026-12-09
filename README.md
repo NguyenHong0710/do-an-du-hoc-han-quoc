@@ -6,7 +6,6 @@ Mã nguồn đồ án tốt nghiệp xây dựng website hỗ trợ tư vấn v�
 
 - `backend/`: API Laravel, nghiệp vụ và kiểm thử.
 - `frontend/`: giao diện React/Vite.
-- `deploy/windows/` và `Start-HP.vbs`: công cụ vận hành trên Windows.
 
 ## Cài đặt
 
