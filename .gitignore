@@ -1,10 +1,13 @@
-﻿.vscode/
+.vscode/
 
 # Local environment and private connection credentials.
 .env
 .env.*
 !.env.example
 *.private.*
+*.secret.*
+credentials.*
+secrets.*
 auth.json
 .npmrc
 .netrc
@@ -12,6 +15,10 @@ auth.json
 *.key
 *.p12
 *.pfx
+*.jks
+*.keystore
+id_rsa
+id_ed25519
 
 # Database copies and local audit evidence must never be published.
 *.sql
@@ -27,6 +34,10 @@ audits/
 
 # Local working artifacts, downloads, and additional database formats.
 /work/
+/docs/
 *.db
 *.db.*
 *.db-*
+
+# Local production acceptance state.
+/deploy/windows/*.pending.json
